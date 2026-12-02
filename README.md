@@ -77,8 +77,7 @@ except where it says laptop.
    ignition on, so the dongle is powered. Then press its button and run
    `bluetoothctl`, then `power on`, `scan on`, `pair <MAC>`, `trust <MAC>` and `quit`.
 5. **Bind it to `/dev/obd` at every boot:** `scripts/provision_pi.sh <MAC>`. It ends by
-   listing `/dev/rfcomm0` and `/dev/obd`. A key-on logger starts too, and step 7 retires
-   it.
+   listing `/dev/rfcomm0` and `/dev/obd`.
 6. **Build and test:** `make && make test`. Both must pass with no warnings. Later, run
    the tests only with the box stopped (`sudo systemctl stop carwatch`): the end-to-end
    tests use the box's own ring name.

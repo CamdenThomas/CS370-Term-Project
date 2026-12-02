@@ -10,8 +10,9 @@
 #
 # Run it on the Pi, as the box's user, from the repository root, after
 # scripts/provision_pi.sh <MAC> has bound the dongle to /dev/obd. It builds the daemons,
-# makes the log directory, installs systemd/carwatch.service in place of the key-on logger
-# (both would open /dev/obd), starts it, and waits up to 60 s for its first heartbeat
+# makes the log directory, installs systemd/carwatch.service (retiring the old Python key-on
+# logger on a Pi that still runs it: both would open /dev/obd), starts it, and waits up to
+# 60 s for its first heartbeat
 # (CLAUDE.md 2.6). The daemons run from build/bin in this tree. Running it again rebuilds
 # and restarts.
 #
@@ -87,10 +88,11 @@ sed -e "s|@USER@|$USER_NAME|g" -e "s|@GROUPS@|$GROUPS_WANTED|g" \
     -e "s|@ARGS@|$ARGS|g" \
     "$REPO/systemd/carwatch.service" | sudo tee "$UNITS/carwatch.service" >/dev/null
 
-# The logger and obdd cannot share the dongle: the product takes over from the logger.
+# A Pi provisioned before 2026-12-02 runs tools/obdlog.py at boot (carwatch-obdlog). It and
+# obdd cannot share the dongle, so the product takes over.
 if systemctl list-unit-files carwatch-obdlog.service >/dev/null 2>&1 &&
    systemctl is-enabled --quiet carwatch-obdlog.service 2>/dev/null; then
-    echo "== retiring the key-on logger (pilogger) =="
+    echo "== retiring the old key-on logger (carwatch-obdlog) =="
     sudo systemctl disable --now carwatch-obdlog.service
 fi
 
