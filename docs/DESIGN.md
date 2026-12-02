@@ -83,10 +83,12 @@ All our code (handout §3.3). Per committed sample, `analyzed` (1) bins by rpm �
 coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps per-bin
 running mean and covariance (Welford), in A/B checkpoints; (3) scores the Mahalanobis
 distance from the bin's baseline, which fires when a *partnership* breaks; (4) fits
-Theil–Sen slopes of residuals across drives; (5) names the area by a rule we write: the
-sensor group in the table below that carries most of the residual, with no trained model
-(decided 2026-10-28); (6) surfaces verdicts through a hysteresis-and-dwell state machine,
-and the phone page shows the trends and statistics behind each one.
+Theil–Sen slopes of each area's residual across drives, shown on the page but not part of
+the claim, since one week of drives is not weeks of normal (Camden, 2026-12-02); (5)
+names the area by a rule we write: the sensor group in the table below that carries most
+of the residual, with no trained model (decided 2026-10-28); (6) surfaces verdicts through
+a hysteresis-and-dwell state machine, and the phone page shows the trends and statistics
+behind each one.
 
 The Forester publishes every sensor below (`hardware/pid-survey.md`); the CR-V is not yet
 surveyed.

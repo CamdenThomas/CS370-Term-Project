@@ -283,7 +283,8 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
 - [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
       `persist` <!-- #51 -->
 - [ ] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
-- [ ] M4 analysis: robust trend estimation (Theil-Sen) `trend` <!-- #53 -->
+- [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
+      (2026-12-02) `trend` <!-- #53 -->
 - [ ] M4 analysis: state machine with hysteresis and dwell `fsm` <!-- #54 -->
 - [x] M4 tools: training pipeline and weights format with provenance header (cut
       2026-10-28: no trained model) `train` <!-- #55 -->
