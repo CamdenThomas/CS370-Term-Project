@@ -306,6 +306,8 @@ by 8 pm 2026-12-07 to end before submission.
       agreed 2026-12-02: Lance, by 2026-12-07 `realsrc`
 - [ ] M4 supervisor: answer `status` on /run/carwatch/ctl.sock (docs/API.md §4.1)
       `ctlstatus`
+- [ ] M4 process: Lance reviews the merged #222 (supervisor) and #224 (analyzed) on
+      GitHub; follow-up fixes are new PRs (agreed 2026-12-02) `latereview`
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
