@@ -118,7 +118,8 @@ STATUS_ARGS ?= --bind 127.0.0.1 --port 8080
 run-status: $(BIN)/statusd
 	$(BIN)/statusd $(STATUS_ARGS)
 
-deploy: all
+# Copies the source and builds on the Pi; nothing is built here, so it runs from a Mac.
+deploy:
 	@test -n "$(PI)" || { echo "usage: make deploy PI=pi@<host>"; exit 1; }
 	@# Source only: no build trees, no Mac venv, no raw drive data or soak logs, no transcripts.
 	rsync -a --exclude /build --exclude /.git --exclude /.venv --exclude /data \
