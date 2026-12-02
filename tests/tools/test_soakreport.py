@@ -18,7 +18,7 @@ import unittest
 
 import cwlog
 import soakreport
-from test_cwlog import Writer, ev, sample
+from cwlog import Writer, ev, sample
 
 H = 3600 * 10**9
 WALL0 = 1_764_850_000 * 10**9          # 2025-12-04, a time with no meaning but its order

@@ -5,35 +5,7 @@ import tempfile
 import unittest
 
 import cwlog
-from cwlog import BEGIN, BOOT, COMMIT, EVENT, SAMPLE, encode
-
-
-class Writer:
-    """Batches into one segment, as storaged writes them."""
-
-    def __init__(self, path):
-        self.path, self.seq = path, 0
-
-    def rec(self, kind, body, src="live", boot=1, mono=0, wall=0, flags=0):
-        b = encode(kind, body, self.seq, mono, wall, src, boot, flags)
-        self.seq += 1
-        return b
-
-    def batch(self, items, commit=True, **kw):
-        out = [self.rec(BEGIN, struct.pack("<Q", self.seq), **kw)]
-        out += [self.rec(k, b, **kw) for k, b in items]
-        if commit:
-            out.append(self.rec(COMMIT, struct.pack("<QII", 0, len(items), 0), **kw))
-        with open(self.path, "ab") as f:
-            f.write(b"".join(out))
-
-
-def ev(code, text):
-    return EVENT, struct.pack("<HH", code, len(text)) + text.encode()
-
-
-def sample(pid, value):
-    return SAMPLE, struct.pack("<BBB5sf", 1, pid, 0, b"", value)
+from cwlog import BOOT, EVENT, SAMPLE, Writer, ev, sample
 
 
 class Events(unittest.TestCase):
@@ -42,6 +14,14 @@ class Events(unittest.TestCase):
         self.assertEqual(cwlog.EV_ANA_ALERT, 0x0401)
         self.assertEqual(cwlog.event_name(cwlog.EV_OBD_LINK_LOST), "link_lost")
         self.assertEqual(cwlog.event_name(0x7FFF), "0x7fff")
+
+    def test_one_record_can_carry_its_own_label(self):
+        with tempfile.TemporaryDirectory() as d:
+            Writer(os.path.join(d, "log-0000000000000000.cwr")).batch(
+                [sample(0x0C, 1.0), sample(0x0C, 2.0) + ({"src": "replay", "mono": 7},)],
+                src="synth")
+            recs, _ = cwlog.read_dir(d)
+        self.assertEqual([(r.src, r.mono_ns) for r in recs], [("synth", 0), ("replay", 7)])
 
 
 class Read(unittest.TestCase):

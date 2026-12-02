@@ -15,12 +15,12 @@ import time
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from test_obdd_e2e import BIN, REC_EVENT, REC_SAMPLE, RING, ROOT, records  # noqa: E402
+import cwlog  # noqa: E402
+from test_obdd_e2e import BIN, RING, ROOT, read_log  # noqa: E402
 
 SYNTH = os.path.join(ROOT, "fixtures", "synth", "drive-cycle-synth.jsonl")
 FORESTER = os.path.join(ROOT, "captures", "forester", "20261028T220659.957", "drive.jsonl")
-SRC_REPLAY, SRC_SYNTH = 2, 3
-EV_SESSION, EV_REPLAY = 0x0201, 0x020D
+EV_SESSION, EV_REPLAY = cwlog.EV_OBD_SESSION, cwlog.EV_OBD_REPLAY
 
 
 def capture(path):
@@ -53,43 +53,39 @@ class Replay(unittest.TestCase):
         r = subprocess.run([os.path.join(ROOT, "scripts", "replay.sh"), path, str(speed), out],
                            cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
         elapsed = time.monotonic() - t
-        recs = []
-        if os.path.isdir(out):
-            for name in sorted(os.listdir(out)):
-                if name.endswith(".cwr"):
-                    recs += list(records(os.path.join(out, name)))
+        recs = read_log(out) if os.path.isdir(out) else []
         return r, recs, elapsed
 
     def check(self, path, speed, label):
         want, t0, t1 = capture(path)
         r, recs, elapsed = self.replay(path, speed)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        samples = [(src, body) for kind, src, body in recs if kind == REC_SAMPLE]
+        samples = [r for r in recs if r.kind == cwlog.SAMPLE]
         self.assertEqual(len(samples), len(want), "every sample of the capture, once")
-        self.assertTrue(all(src == label for src, _ in samples), "the label the rule gives")
+        self.assertTrue(all(r.src == label for r in samples), "the label the rule gives")
 
         # In order, with obdlog's value for every PID it decoded (NaN where it wrote null).
-        for (_, body), row in zip(samples, want):
-            _mode, pid, _n, _raw, value = struct.unpack("<BBB5sf", body)
+        for rec, row in zip(samples, want):
+            _mode, pid, value = rec.sample()
             self.assertEqual(pid, int(row["pid"], 16))
             if row["val"] is None:
                 self.assertNotEqual(value, value, f"PID {row['pid']} has no formula: NaN")
             else:
                 self.assertEqual(value, f32(row["val"]), f"PID {row['pid']} {row['raw']}")
 
-        codes = [struct.unpack_from("<H", b)[0] for k, _, b in recs if k == REC_EVENT]
+        codes = [r.event()[0] for r in recs if r.kind == cwlog.EVENT]
         self.assertIn(EV_REPLAY, codes, "the replay says what it replayed")
         self.assertIn(EV_SESSION, codes, "and the recorded session")
         self.assertGreater(elapsed, (t1 - t0) / speed * 0.9, "the recorded spacing is kept")
         return elapsed
 
     def test_a_live_capture_comes_out_replay_with_the_logged_values(self):
-        e = self.check(FORESTER, 50, SRC_REPLAY)
+        e = self.check(FORESTER, 50, "replay")
         print(f"\n  forester: 1113 samples, 53.8 s of drive at 50x in {e:.1f} s",
               file=sys.stderr)
 
     def test_a_synth_capture_stays_synth(self):
-        self.check(SYNTH, 50, SRC_SYNTH)
+        self.check(SYNTH, 50, "synth")
 
     def test_an_unlabeled_capture_is_refused(self):
         bad = os.path.join(self.dir.name, "bad.jsonl")
@@ -99,7 +95,7 @@ class Replay(unittest.TestCase):
         r, recs, _ = self.replay(bad, 1)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("refused", r.stderr)
-        self.assertEqual([k for k, _, _ in recs if k == REC_SAMPLE], [])
+        self.assertEqual([r for r in recs if r.kind == cwlog.SAMPLE], [])
 
         # obdd itself refuses it too, not only the script in front of it.
         sock = os.path.join(self.dir.name, "ev.sock")

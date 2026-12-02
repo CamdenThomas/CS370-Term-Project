@@ -9,7 +9,8 @@ last COMMIT). storaged's own recovery truncates both at its next start, so on a 
 reopened both are zero.
 
 The event codes are read from include/common/events.h, the one table of them, and named
-as it names them: cwlog.EV_SUP_STATS, cwlog.EV_ANA_ALERT and the rest.
+as it names them: cwlog.EV_SUP_STATS, cwlog.EV_ANA_ALERT and the rest. Writer, ev and
+sample write a log as storaged does, for tests and fixtures.
 
 This is for tools and tests only: the product's reader is C (src/analysis/logread.c).
 """
@@ -129,3 +130,38 @@ def read_dir(path):
         uncommitted += u
     return records, {"torn_bytes": torn, "uncommitted": uncommitted}
 
+
+def ev(code, text):
+    """(EVENT, body) of one event, for Writer.batch."""
+    t = text.encode()
+    return EVENT, struct.pack("<HH", code, len(t)) + t
+
+
+def sample(pid, value, mode=1):
+    """(SAMPLE, body) of one Mode 01 reading, for Writer.batch."""
+    return SAMPLE, SAMPLE_BODY.pack(mode, pid, 0, b"", value)
+
+
+class Writer:
+    """Appends batches to one segment as storaged writes them: for tests and fixtures."""
+
+    def __init__(self, path):
+        self.path, self.seq, self.txn = path, 0, 0
+
+    def rec(self, kind, body, src="live", boot=1, mono=0, wall=0, flags=0):
+        b = encode(kind, body, self.seq, mono, wall, src, boot, flags)
+        self.seq += 1
+        return b
+
+    def batch(self, items, commit=True, **kw):
+        """items are (kind, body), or (kind, body, {field: value}) to give one record its
+        own src, mono, wall or flags; kw sets them for the batch. BEGIN, the items, and a
+        COMMIT unless commit is False."""
+        out = [self.rec(BEGIN, struct.pack("<Q", self.txn), **kw)]
+        for kind, body, *own in items:
+            out.append(self.rec(kind, body, **{**kw, **(own[0] if own else {})}))
+        if commit:
+            out.append(self.rec(COMMIT, struct.pack("<QII", self.txn, len(items), 0), **kw))
+        self.txn += 1
+        with open(self.path, "ab") as f:
+            f.write(b"".join(out))
