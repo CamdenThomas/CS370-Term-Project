@@ -19,7 +19,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/30 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/31 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/9 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/4 |
 
@@ -277,7 +277,7 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
       #123 -->
 - [ ] **`make asan` and `make memcheck` clean everywhere** `sanitize` <!-- #70 -->
 - [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
-      scripted** `soak1` <!-- #68 -->
+      scripted: the Forester, from 2026-12-03, every daemon running** `soak1` <!-- #68 -->
 - [ ] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
 - [ ] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
 - [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
@@ -303,6 +303,8 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
       running `expcrash` <!-- #60 -->
 - [ ] M4 experiment: fsync batch size — per record, 1 s and 10 s: latency, wear, loss
       `expbatch` <!-- #165 -->
+- [ ] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
+      false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
 - [ ] M4 ground truth: induce and label a vacuum leak on a testbed car `fvac` <!-- #62 -->
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->

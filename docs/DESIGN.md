@@ -190,7 +190,7 @@ and `analyzed` keeps learning bins but holds cross-drive trends.
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
-| 48 continuous hours | 48 h of normal use across key cycles (D-023) | sessions with gaps; the professor confirmed this reading |
+| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from 2026-12-03, every daemon running | sessions with gaps; the professor confirmed this reading |
 | Recording from key-on | a ~30 s Pi 4 boot (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
@@ -206,7 +206,7 @@ and `analyzed` keeps learning bins but holds cross-drive trends.
 | RSS over the soak | heartbeats at start, hourly, end, per session | slope < 100 KB per running hour |
 | fsync batch size (`expbatch`) | per record, 1 s, 10 s on the Pi's SD: `fsync` p99, bytes written, loss per cut | 1 s: ≤ 1 s lost, ≤ ⅕ the bytes |
 | Every failure-table row (§4) | inject each (EVALUATION.md §5) | its event logged; capture never stops for another's fault |
-| Detection per fault area | 5 induced events per area | ≥ 4 of 5; ≤ 1 false verdict per 10 h |
+| Detection per fault area | 5 induced events per area, on the soak's later drives after a day of normal; each start and end in a ground-truth log (`faultlog`) | ≥ 4 of 5; ≤ 1 false verdict per 10 h |
 | Recovery after a cut mid-write | pull the USB-C cable, 50 times, engine running | 50 / 50 recover; ≤ 1 batch lost |
 | Key-cycle recovery (`keycyc`) | N real drives; unclean endings and records lost, from the boot records | every session recovered; ≤ 1 s lost each |
 | Boot to first durable sample | log time against power-on | ≤ 45 s |
