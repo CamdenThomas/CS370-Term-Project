@@ -43,6 +43,13 @@ const char *log_src_name(data_src_t src)
     return "invalid";
 }
 
+data_src_t log_src_parse(const char *name)
+{
+    for (data_src_t s = SRC_LIVE; s <= SRC_SYNTH; s++)
+        if (strcmp(name, log_src_name(s)) == 0) return s;
+    return SRC_INVALID;
+}
+
 static void stamp(char *buf, size_t n)
 {
     struct timespec ts;
