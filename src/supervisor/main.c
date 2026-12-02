@@ -44,6 +44,7 @@
  * docs/API.md §4.1), at most CTL_PER_TICK clients a tick, each from this same loop: a
  * socket it cannot make is logged and the box runs without it.
  */
+#include "common/clock.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
@@ -131,16 +132,6 @@ static void wake(void)
 
 static void on_chld(int sig) { (void)sig; wake(); }
 static void on_stop(int sig) { g_stop = sig; wake(); }
-
-static int64_t mono_ms(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
-        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
-        return 0;
-    }
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 static int usage(void)
 {
