@@ -230,8 +230,8 @@ A subsystem belongs to whoever lands its first substantive commit (D-026).
 | `tools/` OBD2 logging and analysis tools; `scripts/capture.sh` and `captures/` | Camden | M2: PR #155, #183 |
 | `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd`; `obdctl` (`src/interface/main.c`) | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184); `obdctl` intended, a stub today |
 | `src/obd/` (`obdd`, the capture daemon: ELM327 session, Mode 01 decoding, schedule, replay) | Camden | M3: c66e8e6, c20ff5f, 8c94cc2, 5a0ce8e, 616ba41 (PRs #207–#213) |
-| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden, intended | a stub on 2026-12-02, when Camden took it so the soak could start on 12-03 with every daemon running; the first substantive commit is the claim (D-026) |
-| `src/analysis/` (`analyzed`: bins, baselines, residuals, trends, the area rule, the state machine) | Camden, intended | a stub today; the first substantive commit is the claim (D-026) |
+| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden | M4: 5a3e2f3, e8705da, 072a0ec, b645fe9, 1579741, 11b17d6 (PR #222). Taken from "Lance, intended" on 2026-12-02 so the soak could run with every daemon; Lance has not yet confirmed the handover |
+| `src/analysis/` (`analyzed`: bins, baselines, residuals, the area rule, the state machine) | Camden | M4: 528ee99, d8736f1, c76b3c4, 73f61b5 (PR #224); trends are not built (shown, not claimed) |
 
 ## 10. AI-use plan
 
