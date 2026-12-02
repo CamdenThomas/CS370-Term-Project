@@ -153,8 +153,9 @@ docs/               everything written — start at docs/README.md
 partners/           each partner's PROMPTLOG, REFLECTION, raw transcripts
 ```
 
-`fixtures/` holds labeled captures for tests (one `synth` drive so far). `build/` and
-`soak/logs/` are created when their first file lands, and both are git-ignored.
+`fixtures/` holds labeled captures for tests (one `synth` drive so far). `build/` is
+created by `make` and git-ignored; `soak/logs/` holds the soak's raw logs, committed as
+copied (`soak/README.md`).
 
 ## The boundary
 

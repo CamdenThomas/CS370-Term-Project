@@ -3,7 +3,6 @@ build/
 *.d
 *.so
 *.elf
-soak/logs/
 fixtures/raw/
 __pycache__/
 .venv/
