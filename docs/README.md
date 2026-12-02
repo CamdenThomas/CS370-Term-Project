@@ -25,6 +25,7 @@ last entry.
 | Testbed cars | [`hardware/pid-survey.md`](hardware/pid-survey.md) | README, PROBLEM |
 | What was cut on 2026-10-28 and why | [`../CLAUDE.md`](../CLAUDE.md) §3, [`DESIGN.md`](DESIGN.md) §7 | README, PROBLEM |
 | Processes, rings and sockets | [`DESIGN.md`](DESIGN.md) §1 | README query interface |
+| Query verbs and reply records (draft until signed) | [`API.md`](API.md) | README query interface, `include/interface/kv.h` |
 | On-disk format, fsync, retention | [`DESIGN.md`](DESIGN.md) §5 | — |
 | The 48-hour soak's definition | [`../soak/README.md`](../soak/README.md) | DESIGN §7 |
 | Evaluation targets | [`DESIGN.md`](DESIGN.md) §8 | `EVALUATION.md` |

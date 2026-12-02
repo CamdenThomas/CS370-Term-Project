@@ -83,10 +83,12 @@ All our code (handout §3.3). Per committed sample, `analyzed` (1) bins by rpm �
 coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps per-bin
 running mean and covariance (Welford), in A/B checkpoints; (3) scores the Mahalanobis
 distance from the bin's baseline, which fires when a *partnership* breaks; (4) fits
-Theil–Sen slopes of residuals across drives; (5) names the area by a rule we write: the
-sensor group in the table below that carries most of the residual, with no trained model
-(decided 2026-10-28); (6) surfaces verdicts through a hysteresis-and-dwell state machine,
-and the phone page shows the trends and statistics behind each one.
+Theil–Sen slopes of each area's residual across drives, shown on the page but not part of
+the claim, since one week of drives is not weeks of normal (Camden, 2026-12-02); (5)
+names the area by a rule we write: the sensor group in the table below that carries most
+of the residual, with no trained model (decided 2026-10-28); (6) surfaces verdicts through
+a hysteresis-and-dwell state machine, and the phone page shows the trends and statistics
+behind each one.
 
 The Forester publishes every sensor below (`hardware/pid-survey.md`); the CR-V is not yet
 surveyed.
@@ -169,7 +171,12 @@ clean shutdown; mechanism D is designed for exactly that, and the root filesyste
 mounted read-only so a cut cannot corrupt the operating system (`rofs`). A clock module on
 I2C keeps wall time while the box is off (`rtcspec`); without one, records carry
 `WALL_UNTRUSTED`, time is monotonic within a boot and ordered across boots by `boot_id`,
-and `analyzed` keeps learning bins but holds cross-drive trends.
+and `analyzed` keeps learning bins but holds cross-drive trends. A DS3231 is to be ordered
+on 2026-12-02 (`rtc`). Until it is fitted, the soak's calendar comes from a written key-on
+and key-off log, cross-checked against counters the car keeps across key cycles: warm-ups
+(PID 30), distance (31) and engine run time (1F this start, 4E since codes cleared). OBD2
+carries no date or time of day, and none of these counts while the engine is off, so they
+order and time drives but cannot measure the gaps between them.
 
 | State | Entered when | Supervisor does | Light (D-027) |
 | --- | --- | --- | --- |
@@ -188,7 +195,7 @@ and `analyzed` keeps learning bins but holds cross-drive trends.
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
-| 48 continuous hours | 48 h of normal use across key cycles (D-023) | sessions with gaps; the professor confirmed this reading |
+| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from 2026-12-03, every daemon running | sessions with gaps; the professor confirmed this reading |
 | Recording from key-on | a ~30 s Pi 4 boot (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
@@ -204,7 +211,7 @@ and `analyzed` keeps learning bins but holds cross-drive trends.
 | RSS over the soak | heartbeats at start, hourly, end, per session | slope < 100 KB per running hour |
 | fsync batch size (`expbatch`) | per record, 1 s, 10 s on the Pi's SD: `fsync` p99, bytes written, loss per cut | 1 s: ≤ 1 s lost, ≤ ⅕ the bytes |
 | Every failure-table row (§4) | inject each (EVALUATION.md §5) | its event logged; capture never stops for another's fault |
-| Detection per fault area | 5 induced events per area | ≥ 4 of 5; ≤ 1 false verdict per 10 h |
+| Detection per fault area | 5 induced events per area, on the soak's later drives after a day of normal; each start and end in a ground-truth log (`faultlog`) | ≥ 4 of 5; ≤ 1 false verdict per 10 h |
 | Recovery after a cut mid-write | pull the USB-C cable, 50 times, engine running | 50 / 50 recover; ≤ 1 batch lost |
 | Key-cycle recovery (`keycyc`) | N real drives; unclean endings and records lost, from the boot records | every session recovered; ≤ 1 s lost each |
 | Boot to first durable sample | log time against power-on | ≤ 45 s |
@@ -218,8 +225,8 @@ A subsystem belongs to whoever lands its first substantive commit (D-026).
 | `src/ipc/` ring and shared memory; `src/store/` record format, CRC32, write-ahead log and `storaged`; `src/common/` logging; build and `board_sync` | Camden | M0: 0e66851, 269e2c5; M3: 3860d8e, 9b145d4, aaac098, 972015a |
 | `tools/` OBD2 logging and analysis tools; `scripts/capture.sh` and `captures/` | Camden | M2: PR #155, #183 |
 | `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd`; `obdctl` (`src/interface/main.c`) | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184); `obdctl` intended, a stub today |
-| `src/obd/` (`obdd`, the capture daemon) | Camden, intended | a stub today; the first substantive commit is the claim (D-026) |
-| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Lance, intended | a stub today; the first substantive commit is the claim (D-026) |
+| `src/obd/` (`obdd`, the capture daemon: ELM327 session, Mode 01 decoding, schedule, replay) | Camden | M3: c66e8e6, c20ff5f, 8c94cc2, 5a0ce8e, 616ba41 (PRs #207–#213) |
+| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden, intended | a stub on 2026-12-02, when Camden took it so the soak could start on 12-03 with every daemon running; the first substantive commit is the claim (D-026) |
 | `src/analysis/` (`analyzed`: bins, baselines, residuals, trends, the area rule, the state machine) | Camden, intended | a stub today; the first substantive commit is the claim (D-026) |
 
 ## 10. AI-use plan

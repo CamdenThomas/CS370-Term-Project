@@ -18,18 +18,20 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 8/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-11-29 | 30–40 | 🟡 5/30 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-06 | 10–14 | ⬜ 0/9 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-18 | — | ⬜ 0/4 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/36 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/10 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/6 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
-its Canvas date, 2026-10-28.</sub>
+its Canvas date, 2026-10-28. On 2026-12-02 Canvas's TPD3 (M4, M5 and M6 in one team
+submission) set M5 to 8 pm 2026-12-09 and demos to 12-09 through 12-16 in CSB120, signup
+closing 12-06; M4 is the soak's start in the Forester.</sub>
 <!-- /board-sync:milestones -->
 
-Note: M4 lands on Thanksgiving week. Pull the soak start earlier if at all possible —
-the handout explicitly recommends leaving margin to run the soak **twice**.
+Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin to run it
+**twice**: a second 48 hours must start by 8 pm 2026-12-07 to end before submission.
 
 ## M0 — Team formed; hardware ordered; repo + CLAUDE.md initialized
 
@@ -199,25 +201,25 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [ ] **Overnight soak-style runs already happening at small scale** `nightly` <!-- #46
       -->
-- [ ] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
+- [x] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
       #45 -->
 - [x] M3 capture: interrupt-driven read path for the Pi-side sensor (cut 2026-10-28)
       `canirq` <!-- #36 -->
 - [x] M3 capture: --poll variant behind a flag for the mechanism-B comparison (cut
       2026-10-28) `canpoll` <!-- #37 -->
-- [ ] M3 obd: `obdd`: Mode 01 requester on `/dev/obd`, one request outstanding, at the
+- [x] M3 obd: `obdd`: Mode 01 requester on `/dev/obd`, one request outstanding, at the
       logger's measured 20.7 replies/s `canreq` <!-- #88 -->
-- [ ] M3 obd: ELM327 reply parsing, Mode 01 decoding and the VIN hash in C, ported from
+- [x] M3 obd: ELM327 reply parsing, Mode 01 decoding and the VIN hash in C, ported from
       `obdlib.py` with its tests `obddecode` <!-- #200 -->
-- [ ] M3 obd: one ELM327 session over a tty in C: prompt, timeout, resync, link lost,
+- [x] M3 obd: one ELM327 session over a tty in C: prompt, timeout, resync, link lost,
       ported from `elm.py` `obdelm` <!-- #201 -->
-- [ ] M3 ipc: every daemon's events reach `storaged` over one `SOCK_SEQPACKET` socket
+- [x] M3 ipc: every daemon's events reach `storaged` over one `SOCK_SEQPACKET` socket
       (D-042, signed by Camden 2026-11-08) `eventsock` <!-- #202 -->
-- [ ] M3 ipc: `ring_depth` can report more than the capacity to an observer; `test_ring`
+- [x] M3 ipc: `ring_depth` can report more than the capacity to an observer; `test_ring`
       failed 40 of 200 runs on arm64 Linux `ringdepth` <!-- #203 -->
 - [ ] M3 obd: drop `obdd --create-ring`, the bench stand-in, once the supervisor creates
       the ring `benchring` <!-- #204 -->
-- [ ] M3 tests: `test_elm.py` compares two reads of a moving simulated rpm; it failed 3 of
+- [x] M3 tests: `test_elm.py` compares two reads of a moving simulated rpm; it failed 3 of
       200 runs under load `elmrace` <!-- #210 -->
 - [x] M3 ambient: `ambientd` reads the DS18B20 into its own ring, labeled live (D-037)
       (cut 2026-10-28) `ambientd` <!-- #175 -->
@@ -236,10 +238,10 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] M3 interface: obdctl UDS transport + status verb `obdstatus` <!-- #44 -->
 - [x] M3 tools: fake OBD2 port — an ELM327 emulator on a pty, labeled synth `obdsim` <!--
       #90 -->
-- [ ] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
+- [x] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
       timing, labeled replay (synth stays synth); `replay.py` retired `replayjsonl`
       <!-- #160 -->
-- [ ] M3 tools: run obdlog on the Pi at every key-on until obdd exists, for baseline
+- [x] M3 tools: run obdlog on the Pi at every key-on until obdd exists, for baseline
       `pilogger` <!-- #164 -->
 - [x] M3 supervisor: power-event handling and clean shutdown (cut 2026-10-28) `pwrmon`
       <!-- #145 -->
@@ -275,13 +277,14 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
       #123 -->
 - [ ] **`make asan` and `make memcheck` clean everywhere** `sanitize` <!-- #70 -->
 - [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
-      scripted** `soak1` <!-- #68 -->
+      scripted: the Forester, from 2026-12-03, every daemon running** `soak1` <!-- #68 -->
 - [ ] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
 - [ ] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
 - [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
       `persist` <!-- #51 -->
 - [ ] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
-- [ ] M4 analysis: robust trend estimation (Theil-Sen) `trend` <!-- #53 -->
+- [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
+      (2026-12-02) `trend` <!-- #53 -->
 - [ ] M4 analysis: state machine with hysteresis and dwell `fsm` <!-- #54 -->
 - [x] M4 tools: training pipeline and weights format with provenance header (cut
       2026-10-28: no trained model) `train` <!-- #55 -->
@@ -290,6 +293,10 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] M4 interface: remaining four obdctl verbs `obdrest` <!-- #57 -->
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
+- [ ] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
+      source included, and `baseline` left unserved `apisign` <!-- #225 -->
+- [ ] M4 question: who answers history queries: D-043's three sockets, or statusd
+      following the log (docs/API.md §5) `apiroute` <!-- #226 -->
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
@@ -300,10 +307,19 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
       running `expcrash` <!-- #60 -->
 - [ ] M4 experiment: fsync batch size — per record, 1 s and 10 s: latency, wear, loss
       `expbatch` <!-- #165 -->
+- [ ] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
+      false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
 - [ ] M4 ground truth: induce and label a vacuum leak on a testbed car `fvac` <!-- #62 -->
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->
 - [x] M4: capture across a real oil change on the CR-V (cut, D-021) `foil` <!-- #65 -->
+- [ ] M4 hardware: order a DS3231 real-time clock and fit it on the Pi's I2C `rtc`
+      <!-- #215 -->
+- [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
+      cleared), the car's own run-time witness for the soak's timeline `pid4e`
+      <!-- #216 -->
+- [ ] M4 hardware: wire the tri-color light to the Pi's GPIO and record the pin numbers
+      `ledpins` <!-- #217 -->
 - [ ] M4 hardware: the box: shell, vents, USB-C port, light, mounting `encl` <!-- #66 -->
 - [x] M4 experiment: clean-shutdown time distribution and supercapacitor margin (cut
       2026-10-28) `expshut` <!-- #150 -->
@@ -325,6 +341,8 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
       <!-- #75 -->
 - [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
+- [ ] M5 docs: PROBLEM.md as a product for any modern-car owner, with a named first user
+      `memofinal` <!-- #218 -->
 - [ ] M5 process: PROMPTLOG.md complete, both partners `promptlog` <!-- #76 -->
 - [ ] M5 process: REFLECTION.md, both partners `reflection` <!-- #77 -->
 - [ ] M5 submit: assemble the tarball and M5 transcript copy-out `tarball` <!-- #79 -->
@@ -339,7 +357,12 @@ modification** (each partner alone at the keyboard makes one small unseen change
 own subsystem).
 
 - [ ] M6 demo: a running car with live sensors at the demo, since the box is off at rest
-      `democar` <!-- #153 -->
+      (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
+- [ ] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 `demoslot`
+      <!-- #219 -->
+- [ ] M6 demo: bench rig for CSB120: the Pi, obdsim replaying Forester drives labeled
+      replay, the phone page, and live fault injection (kill -9, USB-C pull, dongle
+      silent, a PID dropped) `demobench` <!-- #220 -->
 - [ ] M6 demo: full rehearsal with surprise fault injection `demorehearse` <!-- #80 -->
 - [ ] M6 demo: live-modification practice `livemod` <!-- #81 -->
 - [ ] M6 demo: cross-boundary quiz `crossquiz` <!-- #82 -->
