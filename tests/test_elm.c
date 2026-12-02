@@ -2,6 +2,7 @@
  * against obdsim: init and the banner, a reply that arrives after its timeout (and must
  * not be taken for the next one), a busy adapter stopped by a bare CR, a bus that is
  * asleep, the supported-PID walk, and a hangup. Real syscalls: poll, read, tcflush. */
+#include "check.h"
 #include "common/log.h"
 #include "obd/elm.h"
 
@@ -14,12 +15,6 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 /* --- the fake adapter ------------------------------------------------------------------- */
 

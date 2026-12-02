@@ -3,6 +3,7 @@
  * and a SIGTERM must end the log cleanly. Mechanism D and E's promise, end to end. An
  * event sent while storaged is down must reach the log after it restarts, with its label
  * (D-042). */
+#include "check.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
@@ -19,12 +20,6 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 #define TOTAL   1000u
 #define KILL_AT 300u

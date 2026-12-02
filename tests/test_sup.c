@@ -1,16 +1,11 @@
 /* The supervisor's restart policy (include/supervisor/sup.h): backoff and the storm guard;
  * and its reply to the control socket's requests (docs/API.md §4.1). */
+#include "check.h"
 #include "interface/kv.h"
 #include "supervisor/sup.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static void backoff_doubles_to_the_cap(void)
 {

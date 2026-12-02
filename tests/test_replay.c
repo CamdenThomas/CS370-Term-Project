@@ -1,15 +1,10 @@
 /* src/obd/replay.c: reading obdlog's lines, and the label a replay carries. */
+#include "check.h"
 #include "common/log.h"
 #include "obd/replay.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 /* Lines as obdlog writes them (captures/forester/20261028T220659.957/drive.jsonl). */
 static const char *k_header =

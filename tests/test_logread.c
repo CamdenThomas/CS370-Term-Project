@@ -1,5 +1,6 @@
 /* analyzed's log reader (include/analysis/logread.h): committed batches only, in order,
  * across segments, and a torn or open tail read again whole once it is committed. */
+#include "check.h"
 #include "analysis/logread.h"
 #include "common/log.h"
 
@@ -8,12 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static char g_dir[64];
 static uint64_t g_seq;

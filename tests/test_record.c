@@ -1,17 +1,12 @@
 /* The record format is the file format (D-034): every kind must round-trip, and no
  * damaged or partial record may ever decode as valid, because recovery trusts exactly
  * that. */
+#include "check.h"
 #include "store/record.h"
 #include "common/log.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static rec_hdr_t hdr(uint16_t kind, uint16_t body_len)
 {

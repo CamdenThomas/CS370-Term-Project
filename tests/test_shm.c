@@ -1,6 +1,7 @@
 /* The ring across a real process boundary (D-039): a forked producer attaches by name
  * and pushes; the parent consumes in storaged's peek-then-release pattern. Every slot
  * must arrive once, in order, intact. Attach must refuse what it cannot trust. */
+#include "check.h"
 #include "ipc/ring.h"
 #include "common/log.h"
 
@@ -8,12 +9,6 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 #define CROSS_N 200000u
 #define BATCH   64u
