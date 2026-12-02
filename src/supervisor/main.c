@@ -494,7 +494,8 @@ int main(int argc, char **argv)
     const char *obdd_live[] = { "--port", port, "--events", events, NULL };
     const char *obdd_replay[] = { "--replay", replay, "--speed", speed, "--events", events,
                                   NULL };
-    const char *analyzed_args[] = { NULL };
+    const char *analyzed_args[] = { "--dir", log_dir, "--events", events, "--src", src_name,
+                                    NULL };
     const char *statusd_args[] = { "--bind", http_bind, "--port", http_port, NULL };
     if (set_args(&s.c[CH_STORAGED], bin, "storaged", storaged_args) != 0 ||
         set_args(&s.c[CH_OBDD], bin, "obdd", replay != NULL ? obdd_replay : obdd_live) != 0 ||
