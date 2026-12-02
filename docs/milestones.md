@@ -18,7 +18,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 8/39 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
 | M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-11-29 | 30–40 | 🟡 5/30 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-06 | 10–14 | ⬜ 0/9 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-18 | — | ⬜ 0/4 |
@@ -199,25 +199,25 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [ ] **Overnight soak-style runs already happening at small scale** `nightly` <!-- #46
       -->
-- [ ] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
+- [x] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
       #45 -->
 - [x] M3 capture: interrupt-driven read path for the Pi-side sensor (cut 2026-10-28)
       `canirq` <!-- #36 -->
 - [x] M3 capture: --poll variant behind a flag for the mechanism-B comparison (cut
       2026-10-28) `canpoll` <!-- #37 -->
-- [ ] M3 obd: `obdd`: Mode 01 requester on `/dev/obd`, one request outstanding, at the
+- [x] M3 obd: `obdd`: Mode 01 requester on `/dev/obd`, one request outstanding, at the
       logger's measured 20.7 replies/s `canreq` <!-- #88 -->
-- [ ] M3 obd: ELM327 reply parsing, Mode 01 decoding and the VIN hash in C, ported from
+- [x] M3 obd: ELM327 reply parsing, Mode 01 decoding and the VIN hash in C, ported from
       `obdlib.py` with its tests `obddecode` <!-- #200 -->
-- [ ] M3 obd: one ELM327 session over a tty in C: prompt, timeout, resync, link lost,
+- [x] M3 obd: one ELM327 session over a tty in C: prompt, timeout, resync, link lost,
       ported from `elm.py` `obdelm` <!-- #201 -->
-- [ ] M3 ipc: every daemon's events reach `storaged` over one `SOCK_SEQPACKET` socket
+- [x] M3 ipc: every daemon's events reach `storaged` over one `SOCK_SEQPACKET` socket
       (D-042, signed by Camden 2026-11-08) `eventsock` <!-- #202 -->
-- [ ] M3 ipc: `ring_depth` can report more than the capacity to an observer; `test_ring`
+- [x] M3 ipc: `ring_depth` can report more than the capacity to an observer; `test_ring`
       failed 40 of 200 runs on arm64 Linux `ringdepth` <!-- #203 -->
 - [ ] M3 obd: drop `obdd --create-ring`, the bench stand-in, once the supervisor creates
       the ring `benchring` <!-- #204 -->
-- [ ] M3 tests: `test_elm.py` compares two reads of a moving simulated rpm; it failed 3 of
+- [x] M3 tests: `test_elm.py` compares two reads of a moving simulated rpm; it failed 3 of
       200 runs under load `elmrace` <!-- #210 -->
 - [x] M3 ambient: `ambientd` reads the DS18B20 into its own ring, labeled live (D-037)
       (cut 2026-10-28) `ambientd` <!-- #175 -->
@@ -236,10 +236,10 @@ the handout explicitly recommends leaving margin to run the soak **twice**.
 - [ ] M3 interface: obdctl UDS transport + status verb `obdstatus` <!-- #44 -->
 - [x] M3 tools: fake OBD2 port — an ELM327 emulator on a pty, labeled synth `obdsim` <!--
       #90 -->
-- [ ] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
+- [x] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
       timing, labeled replay (synth stays synth); `replay.py` retired `replayjsonl`
       <!-- #160 -->
-- [ ] M3 tools: run obdlog on the Pi at every key-on until obdd exists, for baseline
+- [x] M3 tools: run obdlog on the Pi at every key-on until obdd exists, for baseline
       `pilogger` <!-- #164 -->
 - [x] M3 supervisor: power-event handling and clean shutdown (cut 2026-10-28) `pwrmon`
       <!-- #145 -->
