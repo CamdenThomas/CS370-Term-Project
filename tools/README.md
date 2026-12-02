@@ -17,13 +17,8 @@ product's runtime path.
 | `obdview.py` | One offline HTML page per drive log to scrub, zoom and read every PID at once. |
 | `obdbins.py` | Operating-point binning prototype: per rpm x load cell, each PID's mean and spread. A look at the data, not the product's analysis. |
 | `faultlog.py` | The soak's phone notes (`14:02 vac on`, `14:12 vac off`) to the ground-truth CSV of induced faults: one row per fault with its start, end, expected area and `src`. Refuses any line it cannot read for certain. |
-| `obdlib.py`, `elm.py`, `macgps.py` | Shared code: reply parsing and PID decoding; one adapter session; optional Mac location. |
-
-**Planned — not written yet.** Listed so nobody looks for them:
-
-| Tool | Purpose | Board item |
-| --- | --- | --- |
-| `plot_soak.py` | RSS / CPU / event-count series from soak heartbeats → the figure docs/EVALUATION.md §3 requires. | `plots` |
+| `soakreport.py` | The soak's figures from storaged's log: sessions and recovery losses, supervisor and obdd events, per-process CPU and RSS against DESIGN 8's targets, verdicts; `report.txt`, three CSVs and `rss.png`. |
+| `obdlib.py`, `elm.py`, `macgps.py`, `cwlog.py` | Shared code: reply parsing and PID decoding; one adapter session; optional Mac location; storaged's log, committed batches only. |
 
 Replaying a capture through the real pipeline is not a tool here: it is `obdd --replay`, in
 C, run by `make replay FIX=<capture>.jsonl` (`scripts/replay.sh`).
