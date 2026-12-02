@@ -40,14 +40,6 @@ static volatile sig_atomic_t g_stop;
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
 
-static int parse_src(const char *s, uint8_t *out)
-{
-    if (strcmp(s, "live") == 0)   { *out = SRC_LIVE;   return 0; }
-    if (strcmp(s, "replay") == 0) { *out = SRC_REPLAY; return 0; }
-    if (strcmp(s, "synth") == 0)  { *out = SRC_SYNTH;  return 0; }
-    return -1;
-}
-
 typedef struct {
     const char *name;
     ring_t     *ring;
@@ -155,7 +147,7 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--events") == 0 && i + 1 < argc) {
             events_path = argv[++i];
         } else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc &&
-                   parse_src(argv[i + 1], &src) == 0) {
+                   (src = (uint8_t)log_src_parse(argv[i + 1])) != SRC_INVALID) {
             i++;
         } else {
             fprintf(stderr, "usage: storaged [--dir DIR] [--src live|replay|synth] "
