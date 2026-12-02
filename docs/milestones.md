@@ -19,7 +19,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/31 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/33 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/9 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/4 |
 
@@ -309,6 +309,11 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->
 - [x] M4: capture across a real oil change on the CR-V (cut, D-021) `foil` <!-- #65 -->
+- [ ] M4 hardware: order a DS3231 real-time clock and fit it on the Pi's I2C `rtc`
+      <!-- #215 -->
+- [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
+      cleared), the car's own run-time witness for the soak's timeline `pid4e`
+      <!-- #216 -->
 - [ ] M4 hardware: the box: shell, vents, USB-C port, light, mounting `encl` <!-- #66 -->
 - [x] M4 experiment: clean-shutdown time distribution and supercapacitor margin (cut
       2026-10-28) `expshut` <!-- #150 -->
