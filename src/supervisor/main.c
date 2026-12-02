@@ -8,7 +8,8 @@
  * statusd as children, in that order, and restarts any that exits after the delay
  * include/supervisor/sup.h decides: backoff while a child keeps dying young, and FAILED,
  * retried every five minutes, after a restart storm. Every start, exit and storm is an
- * event (D-042), so the log itself shows what mechanism E did.
+ * event (D-042), so the log itself shows what mechanism E did; so is each process's CPU
+ * time and RSS, at start and at every heartbeat (hourly), for the soak's figures.
  *
  * A child starts with nothing of the supervisor's but stdin, stdout and stderr: every
  * other descriptor is closed before exec, its signal mask and handlers are the defaults,
@@ -281,14 +282,48 @@ static void stop_child(child_t *c)
     c->state = C_STOPPED;
 }
 
+/* One process's CPU and RSS, as an event: EVALUATION 3's per-process figures come from
+ * these, at start and hourly, so they are in the log itself and not only the journal. */
+static void report_stats(sup_t *s, const char *name, pid_t pid)
+{
+    char path[64], text[512];
+    snprintf(path, sizeof path, "/proc/%d/stat", (int)pid);
+    FILE *f = fopen(path, "re");
+    if (f == NULL) {
+        LOG_W("stat_unreadable name=%s path=%s errno=%d (%s)", name, path, errno,
+              strerror(errno));
+        return;
+    }
+    size_t n = fread(text, 1, sizeof text - 1, f);
+    (void)fclose(f);
+    text[n] = '\0';
+    sup_stat_t st;
+    if (sup_parse_stat(text, &st) != 0) {
+        LOG_W("stat_unparsed name=%s pid=%d", name, (int)pid);
+        return;
+    }
+    long tck = sysconf(_SC_CLK_TCK), page = sysconf(_SC_PAGESIZE);
+    if (tck <= 0 || page <= 0) {
+        LOG_W("sysconf_failed clk_tck=%ld pagesize=%ld", tck, page);
+        return;
+    }
+    ev_send(&s->ev, EV_SUP_STATS, s->src, "name=%s pid=%d utime_ms=%" PRIu64 " stime_ms=%"
+            PRIu64 " rss_kib=%" PRIu64, name, (int)pid, st.utime_ticks * 1000u / (uint64_t)tck,
+            st.stime_ticks * 1000u / (uint64_t)tck, st.rss_pages * (uint64_t)page / 1024u);
+}
+
 static void heartbeat(sup_t *s, int64_t now)
 {
     if (now < s->next_beat_ms) return;
     log_heartbeat(s->restarts, ring_overruns(s->ring));
-    for (int i = 0; i < N_CHILDREN; i++)
-        if (s->c[i].enabled)
-            LOG_I("child name=%s state=%s pid=%d starts=%u", s->c[i].name,
-                  cstate_name(s->c[i].state), (int)s->c[i].pid, s->c[i].starts);
+    report_stats(s, "supervisor", getpid());
+    for (int i = 0; i < N_CHILDREN; i++) {
+        const child_t *c = &s->c[i];
+        if (!c->enabled) continue;
+        LOG_I("child name=%s state=%s pid=%d starts=%u", c->name, cstate_name(c->state),
+              (int)c->pid, c->starts);
+        if (c->state == C_RUNNING) report_stats(s, c->name, c->pid);
+    }
     s->next_beat_ms = now + (int64_t)s->heartbeat_s * 1000;
 }
 

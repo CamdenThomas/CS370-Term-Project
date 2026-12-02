@@ -74,6 +74,19 @@ static void zero_minimum_means_the_default(void)
     CHECK(sup_on_exit(&p, 0, 0, &storm) == SUP_BACKOFF_MIN_MS, "min 0 is the default");
 }
 
+static void stat_fields_are_counted_from_the_last_paren(void)
+{
+    sup_stat_t st;
+    /* proc(5)'s layout, with an awkward name: spaces and a ')' inside it. */
+    const char *line = "4242 (a b) c) S 1 4242 4242 0 -1 4194560 172 0 0 0 "
+                       "37 12 0 0 20 0 1 0 1234 2306048 448 18446744073709551615";
+    CHECK(sup_parse_stat(line, &st) == 0, "a stat line parses");
+    CHECK(st.utime_ticks == 37 && st.stime_ticks == 12, "utime and stime are fields 14, 15");
+    CHECK(st.rss_pages == 448, "rss is field 24");
+    CHECK(sup_parse_stat("4242 (x) S 1 2", &st) == -1, "a short line is refused");
+    CHECK(sup_parse_stat("no paren at all", &st) == -1, "a line with no name is refused");
+}
+
 int main(void)
 {
     backoff_doubles_to_the_cap();
@@ -81,5 +94,6 @@ int main(void)
     five_exits_in_a_minute_is_a_storm();
     exits_spread_past_the_window_are_not_a_storm();
     zero_minimum_means_the_default();
+    stat_fields_are_counted_from_the_last_paren();
     return failures == 0 ? 0 : 1;
 }

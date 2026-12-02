@@ -21,7 +21,7 @@ import unittest
 import obdsim
 from test_obdd_e2e import BIN, RING, REC_EVENT, REC_SAMPLE, records
 
-EV_CHILD_START, EV_CHILD_EXIT, EV_CHILD_FAILED = 0x0102, 0x0103, 0x0104
+EV_CHILD_START, EV_CHILD_EXIT, EV_CHILD_FAILED, EV_STATS = 0x0102, 0x0103, 0x0104, 0x0105
 START = re.compile(r"event code=0x0102 src=\w+ name=(\w+) pid=(\d+) start=(\d+)")
 
 
@@ -115,7 +115,7 @@ class SupervisorE2E(unittest.TestCase):
 
     def test_kill_9_of_each_child_is_survived_without_leaking_a_descriptor(self):
         names = ("obdd", "storaged", "statusd")
-        self.start(BIN, "--without", "analyzed", "--backoff-ms", "200")
+        self.start(BIN, "--without", "analyzed", "--backoff-ms", "200", "--heartbeat-s", "1")
         self.wait_for(lambda: all(self.starts(n) for n in names), "every child started")
         time.sleep(2.0)                              # samples flowing, sockets connected
         baseline = fds(self.sup.pid)
@@ -147,6 +147,12 @@ class SupervisorE2E(unittest.TestCase):
         for name in names:
             self.assertTrue(any(f"name={name} " in t and "signal=9" in t for t in exits),
                             f"the log says {name} died of SIGKILL: {exits}")
+        stats = [text for code, _, text in events if code == EV_STATS]
+        for name in (*names, "supervisor"):
+            rss = [int(m.group(1)) for t in stats if f"name={name} " in t
+                   for m in [re.search(r"rss_kib=(\d+)", t)] if m]
+            self.assertTrue(rss and all(r > 0 for r in rss),
+                            f"CPU and RSS of {name} are in the log: {stats}")
         sup_events = [src for code, src, _ in events if code >> 8 == 0x01]
         self.assertTrue(sup_events, "the supervisor's own events reached the log")
         self.assertTrue(all(src == 3 for src in sup_events),

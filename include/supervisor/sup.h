@@ -38,4 +38,15 @@ void sup_policy_init(sup_policy_t *p, int64_t min_ms);
  * so the retry gets a fresh window. */
 int64_t sup_on_exit(sup_policy_t *p, int64_t now_ms, int64_t up_ms, bool *storm);
 
+/* One process's CPU and memory from /proc/<pid>/stat: the soak's per-process CPU and RSS
+ * (DESIGN 8, EVALUATION 3). Ticks are clock ticks (sysconf(_SC_CLK_TCK)); rss is pages. */
+typedef struct {
+    uint64_t utime_ticks, stime_ticks;
+    uint64_t rss_pages;
+} sup_stat_t;
+
+/* Parses the text of /proc/<pid>/stat. The name field may hold spaces and parentheses, so
+ * the fields are counted from its last ')'. Returns 0, or -1 if the text is not one. */
+int sup_parse_stat(const char *text, sup_stat_t *out);
+
 #endif

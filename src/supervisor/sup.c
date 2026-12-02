@@ -1,5 +1,7 @@
 #include "supervisor/sup.h"
 
+#include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 
 void sup_policy_init(sup_policy_t *p, int64_t min_ms)
@@ -32,4 +34,35 @@ int64_t sup_on_exit(sup_policy_t *p, int64_t now_ms, int64_t up_ms, bool *storm)
     if (delay > SUP_BACKOFF_MAX_MS) delay = SUP_BACKOFF_MAX_MS;
     p->streak++;
     return delay;
+}
+
+int sup_parse_stat(const char *text, sup_stat_t *out)
+{
+    const char *p = strrchr(text, ')');
+    if (p == NULL) return -1;
+    p++;
+    /* After the name: state is field 3; utime 14, stime 15, rss 24 (proc(5)). */
+    uint64_t want[3] = { 0, 0, 0 };
+    static const int at[3] = { 14, 15, 24 };
+    int field = 3, got = 0;
+    while (got < 3) {
+        while (*p == ' ') p++;
+        if (*p == '\0') return -1;
+        if (field == at[got]) {
+            char *end;
+            errno = 0;
+            unsigned long long v = strtoull(p, &end, 10);
+            if (errno != 0 || end == p || (*end != ' ' && *end != '\0' && *end != '\n'))
+                return -1;
+            want[got++] = v;
+            p = end;
+        } else {
+            while (*p != ' ' && *p != '\0') p++;
+        }
+        field++;
+    }
+    out->utime_ticks = want[0];
+    out->stime_ticks = want[1];
+    out->rss_pages = want[2];
+    return 0;
 }
