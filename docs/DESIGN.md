@@ -222,7 +222,9 @@ cannot measure the gaps between them.
 
 ## 9. Ownership map
 
-A subsystem belongs to whoever lands its first substantive commit (D-026).
+A subsystem belongs to whoever lands its first substantive commit (D-026). At the
+individual defense each partner answers for the subsystems listed as theirs here (Camden
+and Lance, 2026-12-02).
 
 | Subsystem | Owner | Evidence |
 | --- | --- | --- |
