@@ -293,7 +293,6 @@
     "signum",
     "SIGSTOP",
     "SIMCARWATCH",
-    "soakcheck",
     "soakq",
     "soakreport",
     "socketpair",

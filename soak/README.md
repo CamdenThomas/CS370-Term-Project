@@ -31,16 +31,14 @@ notice.
 
 Start soak-style runs at small scale from **M3**, not M4: daily drives, plus overnight
 bench runs on a home charger against `obdsim` (labeled `synth`) to find leaks. Every leak
-found in Week 9 is a crisis avoided in Week 14. `make soakcheck` runs a one-hour bench
-miniature.
+found in Week 9 is a crisis avoided in Week 14.
 
 Leave margin to run the graded soak **twice**. You will want to.
 
 ## Runbook: Friday 2026-12-04 to Sunday 2026-12-06, the Forester
 
 The box runs as its installed service, `carwatch.service`, and records every drive on its
-own. `run_soak.sh` is still a scaffold and is not used for this run. What a person does
-is below, in order. Times are local (Mountain).
+own. What a person does is below, in order. Times are local (Mountain).
 
 ### Thursday night: freeze
 

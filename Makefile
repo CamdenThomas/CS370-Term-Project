@@ -33,7 +33,7 @@ DAEMON_BIN = $(addprefix $(BIN)/,$(DAEMONS))
 TEST_SRC   = $(wildcard tests/test_*.c)
 TEST_BIN   = $(TEST_SRC:tests/%.c=$(BIN)/%)
 
-.PHONY: all test asan memcheck soakcheck replay deploy clean boundary boardcheck \
+.PHONY: all test asan memcheck replay deploy clean boundary boardcheck \
         toolcheck run-status
 
 all: $(DAEMON_BIN)
@@ -104,9 +104,6 @@ memcheck: $(TEST_BIN)
 	@command -v valgrind >/dev/null 2>&1 || { \
 		echo "valgrind not found: run make memcheck on the Pi or Linux (macOS has none)"; exit 1; }
 	@for t in $(TEST_BIN); do valgrind --error-exitcode=1 --leak-check=full $$t || exit 1; done
-
-soakcheck: all
-	./soak/run_soak.sh --mini
 
 # A capture through obdd --replay and storaged (handout §5). A live capture comes out
 # labeled replay, a synth one synth; SPEED divides the recorded spacing.
