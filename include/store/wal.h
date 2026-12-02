@@ -69,7 +69,7 @@ int  wal_open(wal_t *w, const char *dir, uint8_t src, uint8_t flags);
 
 /* Adds one record to the open batch, opening it with a BEGIN if needed. Returns 0, or -1
  * if the record is invalid or the batch is full (commit first). */
-int  wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono_ns, uint64_t wall_ns,
+int  wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
              const void *body, uint16_t body_len);
 
 /* True when the open batch holds 64 samples or is a second old (D-035). */
@@ -82,8 +82,5 @@ int  wal_commit(wal_t *w);
 
 /* Commits any open batch, then a batch holding a SHUTDOWN record, and closes. */
 int  wal_close(wal_t *w, rec_shutdown_reason_t reason);
-
-uint64_t wal_now_mono(void);
-uint64_t wal_now_wall(void);
 
 #endif

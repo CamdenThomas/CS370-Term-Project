@@ -1,5 +1,6 @@
 #include "store/wal.h"
 
+#include "common/clock.h"
 #include "common/log.h"
 
 #include <dirent.h>
@@ -10,22 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <time.h>
 #include <unistd.h>
-
-uint64_t wal_now_mono(void)
-{
-    struct timespec ts;
-    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
-    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
-}
-
-uint64_t wal_now_wall(void)
-{
-    struct timespec ts;
-    if (clock_gettime(CLOCK_REALTIME, &ts) != 0) return 0;
-    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
-}
 
 /* ---------------------------------------------------------------- scan (recovery) */
 
@@ -237,13 +223,13 @@ out:
 
 /* ---------------------------------------------------------------- batches */
 
-static int append(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono_ns, uint64_t wall_ns,
+static int append(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
                   const void *body, uint16_t body_len)
 {
     rec_hdr_t h;
     memset(&h, 0, sizeof h);
     h.kind = kind; h.body_len = body_len; h.seq = w->next_seq;
-    h.mono_ns = mono_ns; h.wall_ns = wall_ns; h.src = src; h.flags = w->flags;
+    h.mono_ns = mono; h.wall_ns = wall; h.src = src; h.flags = w->flags;
     h.boot_id = w->boot_id;
     size_t n = rec_encode(w->buf + w->len, sizeof w->buf - w->len, &h, body);
     if (n == 0) return -1;
@@ -252,7 +238,7 @@ static int append(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono_ns, uint64
     return 0;
 }
 
-int wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono_ns, uint64_t wall_ns,
+int wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
             const void *body, uint16_t body_len)
 {
     /* Keep room for the COMMIT that must close the batch. */
@@ -262,13 +248,13 @@ int wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono_ns, uint64_t wal
     if (!w->open_batch) {
         w->batch_seq0 = w->next_seq;
         rec_begin_t b = { .txn_id = w->next_txn };
-        if (append(w, REC_BEGIN, w->src, wal_now_mono(), wal_now_wall(), &b, sizeof b) != 0)
+        if (append(w, REC_BEGIN, w->src, mono_ns(), wall_ns(), &b, sizeof b) != 0)
             return -1;
         w->open_batch = true;
-        w->batch_mono = wal_now_mono();
+        w->batch_mono = mono_ns();
         w->batch_samples = 0;
     }
-    if (append(w, kind, src, mono_ns, wall_ns, body, body_len) != 0) return -1;
+    if (append(w, kind, src, mono, wall, body, body_len) != 0) return -1;
     if (kind == REC_SAMPLE) w->batch_samples++;
     return 0;
 }
@@ -291,7 +277,7 @@ int wal_commit(wal_t *w)
 {
     if (!w->open_batch) return 0;
     rec_commit_t c = { .txn_id = w->next_txn, .records = w->batch_samples, .reserved = 0 };
-    if (append(w, REC_COMMIT, w->src, wal_now_mono(), wal_now_wall(), &c, sizeof c) != 0) {
+    if (append(w, REC_COMMIT, w->src, mono_ns(), wall_ns(), &c, sizeof c) != 0) {
         LOG_E("wal_commit_encode_failed txn=%" PRIu64, w->next_txn);
         drop_batch(w);
         return -1;
@@ -372,7 +358,7 @@ int wal_open(wal_t *w, const char *dir, uint8_t src, uint8_t flags)
     b.prev_end = (uint8_t)w->prev_end;
     b.records_lost = w->recovered.records_lost;
     b.bytes_truncated = w->truncated > UINT32_MAX ? UINT32_MAX : (uint32_t)w->truncated;
-    if (wal_add(w, REC_BOOT, src, wal_now_mono(), wal_now_wall(), &b, sizeof b) != 0 ||
+    if (wal_add(w, REC_BOOT, src, mono_ns(), wall_ns(), &b, sizeof b) != 0 ||
         wal_commit(w) != 0) {
         LOG_E("wal_boot_record_failed dir=%s", dir);
         if (w->fd >= 0 && close(w->fd) != 0)
@@ -392,7 +378,7 @@ int wal_close(wal_t *w, rec_shutdown_reason_t reason)
     memset(&s, 0, sizeof s);
     s.reason = (uint8_t)reason;
     if (rc == 0 &&
-        (wal_add(w, REC_SHUTDOWN, w->src, wal_now_mono(), wal_now_wall(), &s, sizeof s) != 0 ||
+        (wal_add(w, REC_SHUTDOWN, w->src, mono_ns(), wall_ns(), &s, sizeof s) != 0 ||
          wal_commit(w) != 0))
         rc = -1;
     if (w->fd >= 0 && close(w->fd) != 0) {

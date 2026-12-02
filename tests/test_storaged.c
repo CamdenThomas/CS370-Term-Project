@@ -4,6 +4,7 @@
  * event sent while storaged is down must reach the log after it restarts, with its label
  * (D-042). */
 #include "check.h"
+#include "common/clock.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
@@ -80,7 +81,7 @@ static void push(ring_t *r, uint32_t i)
     memset(&s, 0, sizeof s);
     s.mode = 0x01; s.pid = 0x0C; s.len = 2;
     s.src = SRC_SYNTH;   /* test data is synthesized; label it (CLAUDE.md §2.7) */
-    s.mono_ns = wal_now_mono();
+    s.mono_ns = mono_ns();
     s.value = (float)i;
     memcpy(s.data, &i, 2);
     while (!ring_push(r, &s)) sleep_ms(1);
