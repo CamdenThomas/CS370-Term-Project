@@ -36,6 +36,14 @@ def sample(pid, value):
     return SAMPLE, struct.pack("<BBB5sf", 1, pid, 0, b"", value)
 
 
+class Events(unittest.TestCase):
+    def test_codes_come_from_events_h(self):
+        self.assertEqual(cwlog.EV_SUP_STATS, 0x0105)
+        self.assertEqual(cwlog.EV_ANA_ALERT, 0x0401)
+        self.assertEqual(cwlog.event_name(cwlog.EV_OBD_LINK_LOST), "link_lost")
+        self.assertEqual(cwlog.event_name(0x7FFF), "0x7fff")
+
+
 class Read(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

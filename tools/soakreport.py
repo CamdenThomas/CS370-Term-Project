@@ -25,13 +25,16 @@ import sys
 from collections import Counter, defaultdict
 
 import cwlog
+from cwlog import (EV_ANA_ALERT as EV_ALERT, EV_ANA_CLEAR as EV_CLEAR,
+                   EV_SUP_BOX_STATE as EV_BOX, EV_SUP_CHILD_EXIT as EV_CHILD_EXIT,
+                   EV_SUP_CHILD_FAILED as EV_CHILD_FAILED,
+                   EV_SUP_CHILD_START as EV_CHILD_START, EV_SUP_STATS as EV_STATS)
 
-EV_CHILD_START, EV_CHILD_EXIT, EV_CHILD_FAILED = 0x0102, 0x0103, 0x0104
-EV_STATS, EV_BOX = 0x0105, 0x0106
-EV_ALERT, EV_CLEAR = 0x0401, 0x0402
-OBD_EVENTS = {0x0203: "link_lost", 0x0204: "reconnected", 0x0205: "reply_bad",
-              0x0206: "adapter_reset", 0x0207: "ecu_silent", 0x0208: "ecu_awake",
-              0x0209: "pid_absent", 0x020A: "pid_present", 0x020B: "mil_on"}
+# obdd's link and sensor events, counted by name.
+OBD_EVENTS = {cwlog.EV[n]: cwlog.event_name(cwlog.EV[n]) for n in (
+    "EV_OBD_LINK_LOST", "EV_OBD_RECONNECTED", "EV_OBD_REPLY_BAD", "EV_OBD_ADAPTER_RESET",
+    "EV_OBD_ECU_SILENT", "EV_OBD_ECU_AWAKE", "EV_OBD_PID_ABSENT", "EV_OBD_PID_PRESENT",
+    "EV_OBD_MIL_ON")}
 PROCESSES = ("supervisor", "storaged", "obdd", "analyzed", "statusd")
 
 # DESIGN 8's targets.
