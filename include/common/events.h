@@ -32,6 +32,13 @@
 #define EV_OBD_SUPPORTED    0x020Eu   /* n= pids=01,03,...: what the ECUs list (43 on the
                                          Forester: too long to share the session event) */
 
+/* analyzed (Camden, 2026-12-02): verdicts, labeled like the data they judge. */
+#define EV_ANA_ALERT        0x0401u   /* area= pid= score= bin= secs= why= boot= wall_s= */
+#define EV_ANA_CLEAR        0x0402u   /* the same fields; secs= is how long the alert lasted */
+#define EV_ANA_COLDSOAK     0x0403u   /* area=sensor pid=: one temperature off the other two */
+#define EV_ANA_BIN_READY    0x0404u   /* bin= ready=<n>: a bin has learned enough to judge */
+#define EV_ANA_FEATURES     0x0405u   /* from= cool= airfuel=: the sensors each group uses */
+
 /* storaged's own (wal.h names them for the write-ahead log). */
 #define EV_STORE_RING_GEN   0x0501u   /* "ns=<0|1> gen=<hex>": which ring instance fed us */
 #define EV_STORE_RING_SEQ   0x0502u   /* "ns=<0|1> seq=<hex>": last ring slot in this batch */
