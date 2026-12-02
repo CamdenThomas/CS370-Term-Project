@@ -195,7 +195,7 @@ order and time drives but cannot measure the gaps between them.
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
-| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from 2026-12-03, every daemon running | sessions with gaps; the professor confirmed this reading |
+| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from the morning of 2026-12-04, every daemon running | sessions with gaps; the professor confirmed this reading |
 | Recording from key-on | a ~30 s Pi 4 boot (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
