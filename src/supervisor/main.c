@@ -4,25 +4,448 @@
  * it is on duty. Any child may be kill -9'd at any time; the system degrades, logs,
  * and recovers.
  *
- * The subtle requirement: a PHYSICALLY UNPLUGGED sensor is not a crash. Restarting a
- * child in a tight loop because its hardware is gone is a restart storm, and it is the
- * failure mode most likely to appear at hour 31 of the soak.
+ * The supervisor makes obdd's ring (D-039), then starts storaged, obdd, analyzed and
+ * statusd as children, in that order, and restarts any that exits after the delay
+ * include/supervisor/sup.h decides: backoff while a child keeps dying young, and FAILED,
+ * retried every five minutes, after a restart storm. Every start, exit and storm is an
+ * event (D-042), so the log itself shows what mechanism E did.
+ *
+ * A child starts with nothing of the supervisor's but stdin, stdout and stderr: every
+ * other descriptor is closed before exec, its signal mask and handlers are the defaults,
+ * and it gets SIGTERM if the supervisor dies (PR_SET_PDEATHSIG), so no restart orphans a
+ * descriptor or a process. A physically absent adapter is not a crash: obdd stays up and
+ * retries /dev/obd itself (src/obd/main.c), so only a real exit reaches the backoff.
+ *
+ * On SIGTERM or SIGINT it stops the children in reverse order, storaged last so it
+ * drains what obdd pushed, each with SIGTERM and then, after 5 s, SIGKILL.
+ *
+ *   supervisor [--bin DIR] [--log-dir DIR] [--events PATH] [--port PATH]
+ *              [--replay CAPTURE [--speed X]] [--src live|replay|synth]
+ *              [--http-bind ADDR] [--http-port N] [--without NAME]...
+ *              [--backoff-ms N] [--heartbeat-s N]
+ *
+ * --bin is where the daemons are (default: the supervisor's own directory). --replay runs
+ * obdd on a capture instead of /dev/obd: the demo's bench rig. --src labels the
+ * supervisor's and storaged's own records (default live, replay with --replay). --without
+ * leaves a daemon out. --backoff-ms sets the first restart delay (default 1000), so tests
+ * and the demo need not wait. Exit codes: 0 after SIGTERM or SIGINT, 1 if it cannot start,
+ * 2 on bad arguments.
  */
+#include "common/events.h"
 #include "common/log.h"
+#include "ipc/ring.h"
+#include "ipc/uds.h"
+#include "supervisor/sup.h"
 
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <limits.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/prctl.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
 
-int main(void)
+#define TICK_MS        100
+#define STOP_GRACE_MS  5000
+#define MAX_ARGS       12
+
+typedef enum { C_WAITING, C_RUNNING, C_FAILED, C_STOPPED } cstate_t;
+
+static const char *cstate_name(cstate_t s)
 {
-    log_init("supervisor", LOG_INFO);
-    LOG_I("start");
+    switch (s) {
+    case C_WAITING: return "waiting";
+    case C_RUNNING: return "running";
+    case C_FAILED:  return "failed";
+    case C_STOPPED: return "stopped";
+    }
+    return "?";
+}
 
-    /* TODO(M3): fork/exec children; fd hygiene across fork; waitpid loop.
-     * TODO(M3): restart policy with exponential backoff + a restart-storm guard.
-     * TODO(M3): hourly heartbeat per child (log_heartbeat) — the soak plot needs it.
-     * TODO(M4): degrade-not-die when a sensor is absent; distinguish absent from
-     *           crashed and log the distinction. Demo day will unplug something. */
+typedef struct {
+    const char  *name;
+    bool         enabled;
+    char         path[PATH_MAX];
+    const char  *argv[MAX_ARGS];       /* argv[0] is path; NULL-terminated */
+    cstate_t     state;
+    pid_t        pid;
+    int64_t      started_ms;
+    int64_t      restart_at_ms;
+    unsigned     starts;
+    sup_policy_t policy;
+} child_t;
 
-    LOG_W("not implemented — M0 scaffold");
+enum { CH_STORAGED, CH_OBDD, CH_ANALYZED, CH_STATUSD, N_CHILDREN };
+
+typedef struct {
+    child_t     c[N_CHILDREN];
+    ev_sender_t ev;
+    uint8_t     src;
+    ring_t     *ring;
+    unsigned    heartbeat_s;
+    int64_t     next_beat_ms;
+    uint64_t    restarts;
+} sup_t;
+
+static volatile sig_atomic_t g_stop;
+static int g_wake[2] = { -1, -1 };   /* self-pipe: a signal makes poll() return */
+
+static void wake(void)
+{
+    int saved = errno;
+    ssize_t n = write(g_wake[1], "x", 1);   /* full pipe: already awake, nothing lost */
+    (void)n;
+    errno = saved;
+}
+
+static void on_chld(int sig) { (void)sig; wake(); }
+static void on_stop(int sig) { g_stop = sig; wake(); }
+
+static int64_t mono_ms(void)
+{
+    struct timespec t;
+    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
+        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
+        return 0;
+    }
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+static int usage(void)
+{
+    fprintf(stderr,
+            "usage: supervisor [--bin DIR] [--log-dir DIR] [--events PATH] [--port PATH]\n"
+            "                  [--replay CAPTURE [--speed X]] [--src live|replay|synth]\n"
+            "                  [--http-bind ADDR] [--http-port N] [--without NAME]...\n"
+            "                  [--backoff-ms N] [--heartbeat-s N]\n"
+            "exit status: 0 stopped by SIGTERM or SIGINT, 1 could not start, 2 bad arguments\n");
+    return 2;
+}
+
+static bool parse_uint(const char *s, unsigned long lo, unsigned long hi, unsigned long *out)
+{
+    char *end;
+    if (s[0] < '0' || s[0] > '9') return false;
+    errno = 0;
+    unsigned long v = strtoul(s, &end, 10);
+    if (errno != 0 || *end != '\0' || v < lo || v > hi) return false;
+    *out = v;
+    return true;
+}
+
+/* The directory this binary is in: where the other daemons are, unless --bin says. */
+static int own_dir(char *out, size_t cap)
+{
+    ssize_t n = readlink("/proc/self/exe", out, cap - 1);
+    if (n < 0) {
+        LOG_E("readlink_failed path=/proc/self/exe errno=%d (%s)", errno, strerror(errno));
+        return -1;
+    }
+    out[n] = '\0';
+    char *slash = strrchr(out, '/');
+    if (slash == NULL) return -1;
+    *slash = '\0';
     return 0;
+}
+
+/* In the child, between fork and exec: nothing of the supervisor's survives but 0-2. */
+static void exec_child(const child_t *c, pid_t parent)
+{
+    sigset_t none;
+    (void)sigemptyset(&none);
+    (void)sigprocmask(SIG_SETMASK, &none, NULL);
+    (void)signal(SIGCHLD, SIG_DFL);
+    (void)signal(SIGTERM, SIG_DFL);
+    (void)signal(SIGINT, SIG_DFL);
+    (void)signal(SIGPIPE, SIG_DFL);
+    if (prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || getppid() != parent) _exit(126);
+    if (close_range(3, ~0u, 0) != 0)
+        for (int fd = 3; fd < 1024; fd++) (void)close(fd);
+    execv(c->path, (char *const *)c->argv);
+    /* Single-threaded parent, so stdio is safe here; this lands in the journal. */
+    fprintf(stderr, "supervisor: exec %s failed: %s\n", c->path, strerror(errno));
+    _exit(127);
+}
+
+static void schedule(sup_t *s, child_t *c, int64_t now, int64_t up_ms)
+{
+    bool storm = false;
+    int64_t delay = sup_on_exit(&c->policy, now, up_ms, &storm);
+    c->restart_at_ms = now + delay;
+    c->state = storm ? C_FAILED : C_WAITING;
+    if (storm)
+        ev_send(&s->ev, EV_SUP_CHILD_FAILED, s->src, "name=%s exits=%u window_s=%d retry_s=%d",
+                c->name, SUP_STORM_EXITS, SUP_STORM_WINDOW_MS / 1000,
+                SUP_FAILED_RETRY_MS / 1000);
+}
+
+static void start_child(sup_t *s, child_t *c, int64_t now)
+{
+    pid_t parent = getpid();
+    pid_t pid = fork();
+    if (pid < 0) {
+        /* No process, so no exit to wait for: count it as one that died at once. */
+        LOG_E("fork_failed name=%s errno=%d (%s)", c->name, errno, strerror(errno));
+        schedule(s, c, now, 0);
+        return;
+    }
+    if (pid == 0) exec_child(c, parent);
+    c->pid = pid;
+    c->state = C_RUNNING;
+    c->started_ms = now;
+    c->starts++;
+    if (c->starts > 1) s->restarts++;
+    ev_send(&s->ev, EV_SUP_CHILD_START, s->src, "name=%s pid=%d start=%u", c->name, (int)pid,
+            c->starts);
+}
+
+static child_t *by_pid(sup_t *s, pid_t pid)
+{
+    for (int i = 0; i < N_CHILDREN; i++)
+        if (s->c[i].state == C_RUNNING && s->c[i].pid == pid) return &s->c[i];
+    return NULL;
+}
+
+static void describe(int status, char *out, size_t cap)
+{
+    if (WIFEXITED(status)) snprintf(out, cap, "status=%d", WEXITSTATUS(status));
+    else if (WIFSIGNALED(status)) snprintf(out, cap, "signal=%d", WTERMSIG(status));
+    else snprintf(out, cap, "raw=%d", status);
+}
+
+/* Collects every child that has exited, and schedules its restart. */
+static void reap(sup_t *s, int64_t now)
+{
+    for (;;) {
+        int status;
+        pid_t pid = waitpid(-1, &status, WNOHANG);
+        if (pid == 0) return;
+        if (pid < 0) {
+            if (errno == EINTR) continue;
+            if (errno != ECHILD) LOG_E("waitpid_failed errno=%d (%s)", errno, strerror(errno));
+            return;
+        }
+        child_t *c = by_pid(s, pid);
+        if (c == NULL) {
+            LOG_W("reaped_unknown pid=%d", (int)pid);
+            continue;
+        }
+        char how[32];
+        describe(status, how, sizeof how);
+        int64_t up = now - c->started_ms;
+        c->pid = 0;
+        schedule(s, c, now, up);
+        ev_send(&s->ev, EV_SUP_CHILD_EXIT, s->src, "name=%s pid=%d %s up_ms=%" PRId64
+                " restart_ms=%" PRId64, c->name, (int)pid, how, up, c->restart_at_ms - now);
+    }
+}
+
+/* SIGTERM, then SIGKILL after STOP_GRACE_MS; waits for the child either way. */
+static void stop_child(child_t *c)
+{
+    if (c->state != C_RUNNING) {
+        c->state = C_STOPPED;
+        return;
+    }
+    if (kill(c->pid, SIGTERM) != 0 && errno != ESRCH)
+        LOG_E("kill_failed name=%s pid=%d errno=%d (%s)", c->name, (int)c->pid, errno,
+              strerror(errno));
+    int status = 0;
+    pid_t got = 0;
+    for (int64_t end = mono_ms() + STOP_GRACE_MS; mono_ms() < end;) {
+        got = waitpid(c->pid, &status, WNOHANG);
+        if (got != 0) break;
+        struct timespec t = { 0, 50 * 1000000L };
+        (void)nanosleep(&t, NULL);
+    }
+    bool killed = false;
+    if (got == 0) {
+        killed = true;
+        if (kill(c->pid, SIGKILL) != 0 && errno != ESRCH)
+            LOG_E("kill_failed name=%s pid=%d errno=%d (%s)", c->name, (int)c->pid, errno,
+                  strerror(errno));
+        while ((got = waitpid(c->pid, &status, 0)) < 0 && errno == EINTR) {}
+    }
+    char how[32] = "gone";
+    if (got > 0) describe(status, how, sizeof how);
+    else if (got < 0) LOG_E("waitpid_failed name=%s errno=%d (%s)", c->name, errno,
+                            strerror(errno));
+    LOG_I("child_stop name=%s pid=%d %s killed=%d", c->name, (int)c->pid, how, (int)killed);
+    c->pid = 0;
+    c->state = C_STOPPED;
+}
+
+static void heartbeat(sup_t *s, int64_t now)
+{
+    if (now < s->next_beat_ms) return;
+    log_heartbeat(s->restarts, ring_overruns(s->ring));
+    for (int i = 0; i < N_CHILDREN; i++)
+        if (s->c[i].enabled)
+            LOG_I("child name=%s state=%s pid=%d starts=%u", s->c[i].name,
+                  cstate_name(s->c[i].state), (int)s->c[i].pid, s->c[i].starts);
+    s->next_beat_ms = now + (int64_t)s->heartbeat_s * 1000;
+}
+
+static int install_signals(void)
+{
+    if (pipe2(g_wake, O_CLOEXEC | O_NONBLOCK) != 0) {
+        LOG_E("pipe2_failed errno=%d (%s)", errno, strerror(errno));
+        return -1;
+    }
+    struct sigaction chld, stop, ign;
+    memset(&chld, 0, sizeof chld);
+    memset(&stop, 0, sizeof stop);
+    memset(&ign, 0, sizeof ign);
+    chld.sa_handler = on_chld;
+    chld.sa_flags = SA_NOCLDSTOP | SA_RESTART;
+    stop.sa_handler = on_stop;
+    ign.sa_handler = SIG_IGN;
+    if (sigemptyset(&chld.sa_mask) != 0 || sigemptyset(&stop.sa_mask) != 0 ||
+        sigemptyset(&ign.sa_mask) != 0 || sigaction(SIGCHLD, &chld, NULL) != 0 ||
+        sigaction(SIGTERM, &stop, NULL) != 0 || sigaction(SIGINT, &stop, NULL) != 0 ||
+        sigaction(SIGPIPE, &ign, NULL) != 0) {
+        LOG_E("sigaction_failed errno=%d (%s)", errno, strerror(errno));
+        return -1;
+    }
+    return 0;
+}
+
+static int set_args(child_t *c, const char *dir, const char *name, const char *const *args)
+{
+    c->name = name;
+    c->enabled = true;
+    int len = snprintf(c->path, sizeof c->path, "%s/%s", dir, name);
+    if (len < 0 || (size_t)len >= sizeof c->path) {
+        LOG_E("path_too_long name=%s dir=%s", name, dir);
+        return -1;
+    }
+    size_t n = 0;
+    c->argv[n++] = c->path;
+    for (; args[n - 1] != NULL && n < MAX_ARGS - 1; n++) c->argv[n] = args[n - 1];
+    c->argv[n] = NULL;
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    static sup_t s;                    /* the event queue is 13 KB: off the stack */
+    static char bin[PATH_MAX];
+    const char *bin_arg = NULL, *log_dir = "/var/lib/carwatch/log";
+    const char *events = EV_SOCK_DEFAULT, *port = "/dev/obd", *replay = NULL, *speed = "1";
+    const char *src_name = NULL, *http_bind = "127.0.0.1", *http_port = "8080";
+    const char *without[N_CHILDREN];
+    size_t n_without = 0;
+    unsigned long backoff_ms = SUP_BACKOFF_MIN_MS, heartbeat_s = 3600, v;
+
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i], *val = i + 1 < argc ? argv[i + 1] : NULL;
+        if (val == NULL) return usage();
+        i++;
+        if (strcmp(a, "--bin") == 0) bin_arg = val;
+        else if (strcmp(a, "--log-dir") == 0) log_dir = val;
+        else if (strcmp(a, "--events") == 0) events = val;
+        else if (strcmp(a, "--port") == 0) port = val;
+        else if (strcmp(a, "--replay") == 0) replay = val;
+        else if (strcmp(a, "--speed") == 0) speed = val;
+        else if (strcmp(a, "--src") == 0) src_name = val;
+        else if (strcmp(a, "--http-bind") == 0) http_bind = val;
+        else if (strcmp(a, "--http-port") == 0 && parse_uint(val, 0, 65535, &v)) http_port = val;
+        else if (strcmp(a, "--without") == 0 && n_without < N_CHILDREN) without[n_without++] = val;
+        else if (strcmp(a, "--backoff-ms") == 0 && parse_uint(val, 1, 600000, &v)) backoff_ms = v;
+        else if (strcmp(a, "--heartbeat-s") == 0 && parse_uint(val, 1, 86400, &v)) heartbeat_s = v;
+        else return usage();
+    }
+    if (src_name == NULL) src_name = replay != NULL ? "replay" : "live";
+    if (strcmp(src_name, "live") == 0) s.src = SRC_LIVE;
+    else if (strcmp(src_name, "replay") == 0) s.src = SRC_REPLAY;
+    else if (strcmp(src_name, "synth") == 0) s.src = SRC_SYNTH;
+    else return usage();
+
+    log_init("supervisor", LOG_INFO);
+    log_set_src((data_src_t)s.src);
+    if (bin_arg != NULL) snprintf(bin, sizeof bin, "%s", bin_arg);
+    else if (own_dir(bin, sizeof bin) != 0) return 1;
+
+    const char *storaged_args[] = { "--dir", log_dir, "--src", src_name, "--events", events,
+                                    NULL };
+    const char *obdd_live[] = { "--port", port, "--events", events, NULL };
+    const char *obdd_replay[] = { "--replay", replay, "--speed", speed, "--events", events,
+                                  NULL };
+    const char *analyzed_args[] = { NULL };
+    const char *statusd_args[] = { "--bind", http_bind, "--port", http_port, NULL };
+    if (set_args(&s.c[CH_STORAGED], bin, "storaged", storaged_args) != 0 ||
+        set_args(&s.c[CH_OBDD], bin, "obdd", replay != NULL ? obdd_replay : obdd_live) != 0 ||
+        set_args(&s.c[CH_ANALYZED], bin, "analyzed", analyzed_args) != 0 ||
+        set_args(&s.c[CH_STATUSD], bin, "statusd", statusd_args) != 0)
+        return 1;
+    for (size_t w = 0; w < n_without; w++) {
+        bool known = false;
+        for (int i = 0; i < N_CHILDREN; i++) {
+            if (strcmp(s.c[i].name, without[w]) != 0) continue;
+            s.c[i].enabled = false;
+            known = true;
+        }
+        if (!known) return usage();
+    }
+
+    if (install_signals() != 0) return 1;
+
+    /* The ring first: storaged and obdd attach to it and never make it (D-039). */
+    s.ring = ring_create(RING_NAME_OBD);
+    if (s.ring == NULL) {
+        LOG_E("exit status=1 reason=no_ring");   /* shm.c said why */
+        return 1;
+    }
+    s.heartbeat_s = (unsigned)heartbeat_s;
+    ev_sender_init(&s.ev, events);
+
+    char names[64] = "";
+    size_t nn = 0;
+    for (int i = 0; i < N_CHILDREN; i++) {
+        sup_policy_init(&s.c[i].policy, (int64_t)backoff_ms);
+        s.c[i].state = s.c[i].enabled ? C_WAITING : C_STOPPED;
+        if (s.c[i].enabled)
+            nn += (size_t)snprintf(names + nn, sizeof names - nn, "%s%s", nn > 0 ? "," : "",
+                                   s.c[i].name);
+    }
+    LOG_I("start bin=%s log_dir=%s events=%s %s=%s", bin, log_dir, events,
+          replay != NULL ? "replay" : "port", replay != NULL ? replay : port);
+    ev_send(&s.ev, EV_SUP_START, s.src, "ring_gen=%" PRIx64 " children=%s",
+            s.ring->generation, names);
+
+    int64_t now = mono_ms();
+    s.next_beat_ms = now;
+    for (int i = 0; i < N_CHILDREN; i++)
+        if (s.c[i].enabled) start_child(&s, &s.c[i], now);
+
+    struct pollfd pfd = { .fd = g_wake[0], .events = POLLIN };
+    while (!g_stop) {
+        if (poll(&pfd, 1, TICK_MS) < 0 && errno != EINTR)
+            LOG_E("poll_failed errno=%d (%s)", errno, strerror(errno));
+        char drain[64];
+        while (read(g_wake[0], drain, sizeof drain) > 0) {}
+        now = mono_ms();
+        reap(&s, now);
+        for (int i = 0; i < N_CHILDREN && !g_stop; i++) {
+            child_t *c = &s.c[i];
+            if ((c->state == C_WAITING || c->state == C_FAILED) && now >= c->restart_at_ms)
+                start_child(&s, c, now);
+        }
+        (void)ev_flush(&s.ev);
+        heartbeat(&s, now);
+    }
+
+    LOG_I("stopping signal=%d", (int)g_stop);
+    for (int i = N_CHILDREN - 1; i >= 0; i--) stop_child(&s.c[i]);
+    ev_sender_close(&s.ev);   /* storaged is gone: what is queued is in the journal */
+    ring_detach(s.ring);
+    int rc = ring_destroy(RING_NAME_OBD) == 0 ? 0 : 1;
+    LOG_I("stop restarts=%" PRIu64 " clean=%d", s.restarts, rc == 0);
+    return rc;
 }
