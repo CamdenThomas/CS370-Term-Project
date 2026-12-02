@@ -250,14 +250,23 @@ elm_status_t elm_init(elm_t *e)
     return ELM_OK;
 }
 
-bool elm_is_sim(const elm_t *e)
+/* Whether the banner holds word, ignoring case. */
+static bool banner_has(const elm_t *e, const char *word)
 {
-    for (const char *p = e->banner; p[0] != '\0'; p++)
-        if (toupper((unsigned char)p[0]) == 'S' && toupper((unsigned char)p[1]) == 'I' &&
-            toupper((unsigned char)p[2]) == 'M')
-            return true;
+    size_t n = strlen(word);
+    for (const char *p = e->banner; p[0] != '\0'; p++) {
+        size_t i = 0;
+        while (i < n && p[i] != '\0' &&
+               toupper((unsigned char)p[i]) == toupper((unsigned char)word[i]))
+            i++;
+        if (i == n) return true;
+    }
     return false;
 }
+
+bool elm_is_sim(const elm_t *e) { return banner_has(e, "SIM"); }
+
+bool elm_is_replay(const elm_t *e) { return banner_has(e, "REPLAY"); }
 
 elm_status_t elm_query(elm_t *e, uint8_t mode, uint8_t pid, obd_answer_t *out)
 {

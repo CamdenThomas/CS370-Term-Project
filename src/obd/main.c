@@ -19,7 +19,8 @@
  * At each connection it records what it found: session (adapter, protocol, voltage, the
  * VIN's hash), supported (the PID list), static_pids (13, 1C, 1D, 51, read once). Every
  * sample carries src=live, or synth when the adapter's banner says SIM: tools/obdsim.py
- * (CLAUDE.md §2.7).
+ * (CLAUDE.md §2.7), or replay when it says REPLAY: obdsim --capture, the demo bench
+ * serving a recorded drive.
  *
  *   obdd [--port PATH] [--events PATH] [--create-ring] [--max-seconds N]
  *   obdd --replay CAPTURE [--speed X] [--events PATH] [--create-ring]
@@ -177,6 +178,14 @@ static void push(obdd_t *o, uint8_t pid, const obd_line_t *l, int64_t at_ns)
 }
 
 /* Open and init the adapter, retrying with backoff until it answers or obdd stops. */
+/* The label the adapter's banner gives this connection's data. */
+static uint8_t banner_src(const elm_t *e)
+{
+    if (elm_is_sim(e)) return SRC_SYNTH;
+    if (elm_is_replay(e)) return SRC_REPLAY;
+    return SRC_LIVE;
+}
+
 static elm_status_t connect_adapter(obdd_t *o, elm_t *e, unsigned *attempts)
 {
     int backoff = BACKOFF_MIN_MS;
@@ -184,7 +193,7 @@ static elm_status_t connect_adapter(obdd_t *o, elm_t *e, unsigned *attempts)
     for (*attempts = 1; !stopping(o); (*attempts)++) {
         elm_status_t st = elm_open(e, o->port);
         if (st == ELM_OK) st = elm_init(e);
-        uint8_t src = elm_is_sim(e) ? SRC_SYNTH : SRC_LIVE;
+        uint8_t src = banner_src(e);
         if (st == ELM_OK) {
             if (silent_said) ev_send(&o->ev, EV_OBD_ECU_AWAKE, src, "during=connect");
             return ELM_OK;
@@ -207,7 +216,7 @@ static elm_status_t connect_adapter(obdd_t *o, elm_t *e, unsigned *attempts)
 /* What this connection found, as three events; and the PIDs to poll. */
 static elm_status_t setup(obdd_t *o, elm_t *e, sched_t *sched)
 {
-    o->src = elm_is_sim(e) ? SRC_SYNTH : SRC_LIVE;
+    o->src = banner_src(e);
     log_set_src((data_src_t)o->src);
 
     obd_pidset_t sup;

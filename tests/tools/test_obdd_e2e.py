@@ -159,5 +159,50 @@ class ObddAgainstSim(unittest.TestCase):
         self.assertIn("pid=05 n_ecu=2", multi[0][1])
 
 
+FORESTER = os.path.join(ROOT, "captures", "forester", "20261028T220659.957", "drive.jsonl")
+
+
+@unittest.skipUnless(sys.platform.startswith("linux"), "the ring is POSIX shm on Linux")
+@unittest.skipUnless(os.path.exists(os.path.join(BIN, "obdd")) and
+                     os.path.exists(os.path.join(BIN, "storaged")),
+                     f"{BIN}/obdd and storaged not built: run make first")
+class ObddAgainstReplayingSim(ObddAgainstSim):
+    """The demo bench: obdsim serving the Forester's recorded drive. Every sample is
+    labeled replay, from the banner, and the car's own PID list comes through."""
+
+    def setUp(self):
+        super().setUp()
+        self.sim.__exit__(None, None, None)
+        self.sim = obdsim.PtyServer(link=self.link, latency=0.04,
+                                    capture=obdsim.Capture(FORESTER)).__enter__()
+
+    def test_every_pushed_sample_and_the_startup_events_reach_the_log(self):
+        self.skipTest("the synth run is the parent class's; this class runs only the next")
+
+    def test_a_recorded_drive_is_labeled_replay(self):
+        obdd = self.start("obdd", "--port", self.link, "--create-ring",
+                          "--events", self.sock)
+        for _ in range(100):
+            if os.path.exists(RING):
+                break
+            time.sleep(0.05)
+        storaged = self.start("storaged", "--dir", self.logdir, "--src", "replay",
+                              "--events", self.sock)
+        time.sleep(5)
+        self.assertEqual(self.stop(obdd), 0)
+        time.sleep(1.5)
+        self.assertEqual(self.stop(storaged), 0)
+        recs = []
+        for name in sorted(os.listdir(self.logdir)):
+            if name.endswith(".cwr"):
+                recs += list(records(os.path.join(self.logdir, name)))
+        samples = [src for kind, src, _ in recs if kind == REC_SAMPLE]
+        self.assertGreater(len(samples), 20, self.output("obdd")[-2000:])
+        self.assertEqual(set(samples), {2}, "every sample of a recorded drive is replay")
+        supported = [body[4:].decode("ascii", "replace") for kind, _, body in recs
+                     if kind == REC_EVENT and struct.unpack_from("<H", body)[0] == EV_SUPPORTED]
+        self.assertTrue(supported and "n=43" in supported[0], supported)
+
+
 if __name__ == "__main__":
     unittest.main()
