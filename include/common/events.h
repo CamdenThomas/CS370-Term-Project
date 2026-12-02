@@ -15,6 +15,15 @@
 
 #define EV_SENDER(code) ((unsigned)(code) >> 8)
 
+/* supervisor (Camden, 2026-12-02: mechanism E's facts are durable, not journal-only). */
+#define EV_SUP_START        0x0101u   /* ring_gen= children=storaged,obdd,... */
+#define EV_SUP_CHILD_START  0x0102u   /* name= pid= start=<n, from 1> */
+#define EV_SUP_CHILD_EXIT   0x0103u   /* name= pid= status=<n>|signal=<n> up_ms= restart_ms= */
+#define EV_SUP_CHILD_FAILED 0x0104u   /* name= exits= window_s= retry_s=: a restart storm */
+#define EV_SUP_STATS        0x0105u   /* name= pid= utime_ms= stime_ms= rss_kib=: hourly */
+#define EV_SUP_BOX_STATE    0x0106u   /* from= to=: booting, waiting, running, degraded */
+#define EV_SUP_RING_BACKLOG 0x0107u   /* depth= action=restart_storaged */
+
 /* obdd (Camden, 2026-11-08: the startup reads and a second ECU are events). */
 #define EV_OBD_SESSION      0x0201u   /* adapter= protocol= voltage= vin_hash= supported= */
 #define EV_OBD_STATIC_PIDS  0x0202u   /* the PIDs read once at start: 13=03 1C=03 51=01 */
