@@ -6,6 +6,7 @@
 #   scripts/install.sh
 #   LED_PINS=17,27,22 LED_ACTIVE_LOW=1 HTTP_BIND=192.168.4.1 scripts/install.sh
 #   WITHOUT=analyzed scripts/install.sh      # leave a daemon out
+#   RTC=1 scripts/install.sh                 # the PiRTC is fitted: set the clock from it
 #
 # Run it on the Pi, as the box's user, from the repository root, after
 # scripts/provision_pi.sh <MAC> has bound the dongle to /dev/obd. It builds the daemons,
@@ -19,6 +20,12 @@
 # on, the access point's once wifiap exists; loopback until then. WITHOUT names daemons to
 # leave out, space-separated: analyzed until it is more than a stub, which exits at once
 # and would hold the box in DEGRADED.
+#
+# RTC=1 turns on the PiRTC (DESIGN.md §6, board rtc #215): the I2C clock overlay in the
+# boot config, hwclock, no fake-hwclock (which would restore a stale saved time), and
+# carwatch-clock.service, which sets the clock from the module at every boot and writes
+# /run/carwatch-clock.state. The overlay takes effect at the next reboot; after that,
+# scripts/rtc_set.sh on the laptop sets the module once.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -52,6 +59,28 @@ make -C "$REPO"
 echo "== log directory =="
 sudo install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$LOG"
 
+RTC_REBOOT=""
+if [ -n "${RTC:-}" ]; then
+    echo "== clock module (PiRTC) =="
+    BOOTCFG=/boot/firmware/config.txt
+    [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
+    [ -f "$BOOTCFG" ] || die "no boot config at /boot/firmware/config.txt or /boot/config.txt"
+    for line in "dtparam=i2c_arm=on" "dtoverlay=i2c-rtc,ds3231"; do
+        if ! grep -qxF "$line" "$BOOTCFG"; then
+            echo "$line" | sudo tee -a "$BOOTCFG" >/dev/null
+            RTC_REBOOT=1
+        fi
+    done
+    command -v hwclock >/dev/null || sudo apt-get install -y util-linux-extra
+    if dpkg -s fake-hwclock >/dev/null 2>&1; then
+        sudo apt-get purge -y fake-hwclock
+    fi
+    sed -e "s|@REPO@|$REPO|g" "$REPO/systemd/carwatch-clock.service" |
+        sudo tee "$UNITS/carwatch-clock.service" >/dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl enable carwatch-clock.service
+fi
+
 echo "== unit =="
 sed -e "s|@USER@|$USER_NAME|g" -e "s|@GROUPS@|$GROUPS_WANTED|g" \
     -e "s|@BIN@|$REPO/build/bin|g" -e "s|@LOG@|$LOG|g" -e "s|@BIND@|$BIND|g" \
@@ -63,6 +92,15 @@ if systemctl list-unit-files carwatch-obdlog.service >/dev/null 2>&1 &&
    systemctl is-enabled --quiet carwatch-obdlog.service 2>/dev/null; then
     echo "== retiring the key-on logger (pilogger) =="
     sudo systemctl disable --now carwatch-obdlog.service
+fi
+
+if [ -n "$RTC_REBOOT" ]; then
+    echo
+    echo "The clock overlay was added to the boot config. After this finishes:"
+    echo "  1. sudo reboot"
+    echo "  2. on the laptop: scripts/rtc_set.sh $USER_NAME@$(hostname).local"
+    echo "  3. pull the power, boot, and check: cat /run/carwatch-clock.state"
+    echo
 fi
 
 since=$(date '+%Y-%m-%d %H:%M:%S')
