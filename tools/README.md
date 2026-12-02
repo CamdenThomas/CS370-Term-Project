@@ -17,6 +17,7 @@ product's runtime path.
 | `obdview.py` | One offline HTML page per drive log to scrub, zoom and read every PID at once. |
 | `obdbins.py` | Operating-point binning prototype: per rpm x load cell, each PID's mean and spread. A look at the data, not the product's analysis. |
 | `faultlog.py` | The soak's phone notes (`14:02 vac on`, `14:12 vac off`) to the ground-truth CSV of induced faults: one row per fault with its start, end, expected area and `src`. Refuses any line it cannot read for certain. |
+| `faultscore.py` | analyzed's alerts in the soak's log against `faultlog.py`'s ground truth: per area caught and named right, median latency, a confusion matrix, false alarms per 10 running hours, against DESIGN 8's targets. |
 | `soakreport.py` | The soak's figures from storaged's log: sessions and recovery losses, supervisor and obdd events, per-process CPU and RSS against DESIGN 8's targets, verdicts; `report.txt`, three CSVs and `rss.png`. |
 | `obdlib.py`, `elm.py`, `macgps.py`, `cwlog.py` | Shared code: reply parsing and PID decoding; one adapter session; optional Mac location; storaged's log, committed batches only. |
 
