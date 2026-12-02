@@ -1,5 +1,7 @@
 # carwatch
 
+<!-- cspell:words Imager sendall -->
+
 A small in-car box that watches one car's engine. It reads the car's own sensors through
 a Bluetooth OBD2 dongle, learns what *that specific car* looks like at each operating
 point, and flags behavior that leaves its normal, naming the likely fault area, before a
@@ -58,19 +60,58 @@ mean the box is not running:
 | any other steady light, or dark while the car runs | **not running** |
 | dark while the car is off | normal: the box is off |
 
-## Quick start (clean Raspberry Pi OS)
+## Setup, from a clean Raspberry Pi
 
-```sh
-git clone <repo> && cd CS370-Term-Project
-./scripts/provision_pi.sh      # packages, adapter pairing + /dev/obd, service units
-make                           # -Wall -Wextra -Werror clean
-make test
-sudo ./scripts/install.sh      # installs supervisor + daemons
-obdctl status
-```
+About an hour, most of it `apt-get`. Every command runs on the Pi, as the user who will
+own the box (never as root: the scripts call `sudo` themselves), from the repository root,
+except where it says laptop.
 
-Full TA-facing walkthrough is filled in at M4. **If the TA can't boot it, the TA can't
-grade it** — this file is graded.
+1. **Flash the card.** Raspberry Pi Imager, Raspberry Pi OS (64-bit, Bookworm or later;
+   Lite is enough). In its settings: a user, SSH on, and the home Wi-Fi for setup. The
+   box's own access point comes later (`wifiap`).
+2. **Put the tree on the Pi**, at `~/carwatch`: unpack the submission's tar file there,
+   or `git clone` the repository into it. Then `cd ~/carwatch`.
+3. **Packages, serial access, the tools' venv:** `scripts/provision_pi.sh`. Log out and
+   back in once if it says your user was added to `dialout`.
+4. **Pair the dongle, once.** Plug the OBDLink LX into the car's OBD2 port with the
+   ignition on, so the dongle is powered. Then press its button and run
+   `bluetoothctl`, then `power on`, `scan on`, `pair <MAC>`, `trust <MAC>` and `quit`.
+5. **Bind it to `/dev/obd` at every boot:** `scripts/provision_pi.sh <MAC>`. It ends by
+   listing `/dev/rfcomm0` and `/dev/obd`. A key-on logger starts too, and step 7 retires
+   it.
+6. **Build and test:** `make && make test`. Both must pass with no warnings. Later, run
+   the tests only with the box stopped (`sudo systemctl stop carwatch`): the end-to-end
+   tests use the box's own ring name.
+7. **Install the box:**
+
+   ```sh
+   RTC=1 LED_PINS=<red>,<green>,<blue> scripts/install.sh
+   ```
+
+   `RTC=1` turns on the PiRTC clock module. `LED_PINS` are the light's GPIO line
+   offsets (`docs/hardware/wiring.md`); leave it out and the box runs without a light.
+   The script builds the daemons, installs `carwatch.service`, starts it, and waits for
+   the supervisor's first heartbeat. If it added the clock overlay it says so: then
+   `sudo reboot`, run `scripts/rtc_set.sh <user>@<host>.local` on the laptop once, and
+   check that `cat /run/carwatch-clock.state` says `trusted=1`.
+8. **Check it.** With the car running, the light pulses green, and:
+
+   ```sh
+   systemctl status carwatch                  # active (running)
+   journalctl -u carwatch -b | grep -c heartbeat
+   python3 -c 'import socket; s = socket.socket(socket.AF_UNIX); \
+       s.connect("/run/carwatch/ctl.sock"); s.sendall(b"status\n"); \
+       print(s.makefile().read())'           # every process up, then ok
+   ```
+
+From here the box needs nothing: it boots at every key-on, records, and recovers its log
+at the next boot after every key-off. Its log is `/var/lib/carwatch/log`.
+
+**Without a car**, a recorded Forester drive runs through the real pipeline, labeled
+`replay`: `make replay FIX=captures/forester/20261028T220659.957/drive.jsonl SPEED=10`.
+
+**If it can't boot, it can't be graded.** This section is graded: report anything in it
+that did not work as written.
 
 ## Query interface
 
