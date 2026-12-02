@@ -159,6 +159,12 @@ static void test_init_and_query(void)
     CHECK(elm_init(&e) == ELM_OK, "init succeeds");
     CHECK(strcmp(e.banner, "ELM327 v1.5 (carwatch SIM)") == 0, "banner without the echo");
     CHECK(elm_is_sim(&e), "the simulator's banner says SIM");
+    CHECK(!elm_is_replay(&e), "and not REPLAY");
+    snprintf(e.banner, sizeof e.banner, "ELM327 v1.5 (carwatch replay)");
+    CHECK(elm_is_replay(&e) && !elm_is_sim(&e), "a replaying obdsim says REPLAY, any case");
+    snprintf(e.banner, sizeof e.banner, "ELM327 v1.4b");
+    CHECK(!elm_is_replay(&e) && !elm_is_sim(&e), "a real adapter says neither");
+    snprintf(e.banner, sizeof e.banner, "ELM327 v1.5 (carwatch SIM)");
 
     obd_answer_t a;
     CHECK(elm_query(&e, 0x01, 0x0C, &a) == ELM_OK && a.n == 1 && a.ecu[0].len == 2 &&

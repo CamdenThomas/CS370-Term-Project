@@ -64,6 +64,10 @@ elm_status_t elm_init(elm_t *e);
 /* True when the banner says SIM: tools/obdsim.py, whose data is synth (CLAUDE.md §2.7). */
 bool elm_is_sim(const elm_t *e);
 
+/* True when the banner says REPLAY: tools/obdsim.py --capture serving a recorded live
+ * drive, whose data is replay (CLAUDE.md §2.7). */
+bool elm_is_replay(const elm_t *e);
+
 /* Every line that answered one request, one per ECU. */
 elm_status_t elm_query(elm_t *e, uint8_t mode, uint8_t pid, obd_answer_t *out);
 
