@@ -45,9 +45,10 @@ coolant temperature, intake air temperature, MAP, short- and long-term fuel trim
 and engine load. These sensors cooperate rather than merely coexist, because **no one of
 them means anything alone.** Fuel trim, for example, is only interpretable against load,
 and coolant temperature only points at the cooling system once ambient temperature and load
-have been accounted for. The model therefore learns how the sensors normally move
-*together* at each operating point, and a fault shows up as a broken partnership that no
-single threshold could see. That same pattern also suggests *where* the fault is: cooling,
+have been accounted for. The device therefore learns how the sensors normally move
+*together* at each operating point, with statistics we write ourselves rather than a
+trained model, and a fault shows up as a broken partnership that no single threshold
+could see. That same pattern also suggests *where* the fault is: cooling,
 air/fuel mixture, or a sensor that has stopped making sense. The same idea checks the
 sensors themselves: after the car has sat for hours, its coolant, intake-air and ambient-air
 sensors should all read the same temperature at key-on, so when one of the three disagrees
@@ -66,9 +67,10 @@ recording down with it.
 
 ## The risk
 
-The primary risk, named honestly, is learning time: the model knows nothing until it has
-seen weeks of a car's normal driving, so baseline collection has to start at M2, and
-every week it slips is a week less of normal to compare against. The second risk is the
+The primary risk, named honestly, is learning time: the device knows nothing about an
+operating point until it has seen enough of the car's normal driving there, and our
+measured run is one 48-hour soak, so its baselines cover days of one car where a real
+owner would give it months. The second risk is the
 OBD2 protocol itself: each manufacturer implements it a little differently, a car may
 not publish every sensor we would like, and some signals may be impossible to decode
 because the manufacturer keeps their meaning proprietary. Finally, the scope is large for
