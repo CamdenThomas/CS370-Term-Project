@@ -8,7 +8,7 @@
 # new supervisor starts them again.
 [Unit]
 Description=carwatch: supervisor of obdd, storaged, analyzed and statusd
-After=carwatch-rfcomm.service
+After=carwatch-rfcomm.service carwatch-clock.service
 Wants=carwatch-rfcomm.service
 
 [Service]

@@ -1,0 +1,17 @@
+# carwatch-clock: set the system clock from the PiRTC before the supervisor starts, and
+# write /run/carwatch-clock.state, trusted=1 or trusted=0 with the reason
+# (scripts/clock_boot.sh, DESIGN.md §6). scripts/install.sh fills @REPO@ and installs it
+# when RTC=1.
+[Unit]
+Description=carwatch: set the clock from the PiRTC and record whether to trust it
+DefaultDependencies=no
+After=local-fs.target
+Before=carwatch.service sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=@REPO@/scripts/clock_boot.sh /run/carwatch-clock.state
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target
