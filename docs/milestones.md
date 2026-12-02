@@ -308,6 +308,10 @@ by 8 pm 2026-12-07 to end before submission.
       `ctlstatus`
 - [ ] M4 process: Lance reviews the merged #222 (supervisor) and #224 (analyzed) on
       GitHub; follow-up fixes are new PRs (agreed 2026-12-02) `latereview`
+- [ ] M4 question: what the website is and where it runs: statusd's own page, a static
+      page statusd serves, or a server of its own `webplan`
+- [ ] M4 question: Lance confirms the supervisor's handover to Camden (DESIGN.md §9)
+      `suphandover`
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
