@@ -2,13 +2,12 @@
 
 <!-- cspell:words airfuel coldsoak -->
 
-**Status: draft for Lance to sign** (written 2026-12-02 by Claude in Camden's session,
-board item `ipcspec`). It fixes the request lines and the reply records that `statusd`'s
-real source must give, so the page Lance is building and the daemons Camden is building
-meet in one place. Where it differs from Lance's synthetic source
-(`src/interface/synth_source.c`), it says so and why. Section 5 is a choice for both of
-you; nothing in `src/` changes until it is made. The open questions are on the board
-(`apisign`, `apiroute`), not here.
+**Status: signed.** Written 2026-12-02 by Claude in Camden's session (board item
+`ipcspec`); Lance signed the reply records as written, and Camden and Lance chose option B
+in section 5, at their meeting on 2026-12-02 (`apisign`, `apiroute`). It fixes the request
+lines and the reply records that `statusd`'s real source must give, so the page Lance is
+building and the daemons Camden is building meet in one place. Where it differs from
+Lance's synthetic source (`src/interface/synth_source.c`), it says so and why.
 
 The grammar is Lance's and is not changed here: one request line in, zero or more record
 lines out, then `ok` or `err <code> <reason>` (`include/interface/kv.h`). A quoted value is
@@ -123,7 +122,7 @@ Proposed: **not served for the final submission**, and `err unavailable` as toda
 Analyzed rebuilds its baselines from the log and serves no queries, so serving this would
 need a fourth socket for a view the claim does not depend on.
 
-## 5. Who answers: the open choice
+## 5. Who answers: option B, chosen 2026-12-02
 
 D-043 has the supervisor answer `status` and forward the history verbs to query sockets
 in `storaged` and `analyzed`. Since then analyzed has come to rebuild everything from the
@@ -138,3 +137,8 @@ committed log (2026-12-02), which opens a simpler route.
 | Who builds what | Camden: three servers; Lance: a socket client | Camden: `status` on `ctl.sock`; Lance: the log-following source, reusing `logread` |
 
 `obdctl` under B asks `ctl.sock` for `status` and reads the log once for the other verbs.
+
+**Chosen: B** (Camden and Lance, 2026-12-02). Lance builds the log-following source by
+2026-12-07, so the page shows the soak's real data before submission (`realsrc`); Camden
+builds `status` on `ctl.sock`. Until the source lands, the page serves the synthetic one,
+labeled `synth`.

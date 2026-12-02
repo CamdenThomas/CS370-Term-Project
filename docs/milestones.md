@@ -297,9 +297,15 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
 - [ ] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
-      source included, and `baseline` left unserved `apisign` <!-- #225 -->
+      source included, and `baseline` left unserved (answered 2026-12-02: signed as
+      written) `apisign` <!-- #225 -->
 - [ ] M4 question: who answers history queries: D-043's three sockets, or statusd
-      following the log (docs/API.md §5) `apiroute` <!-- #226 -->
+      following the log (docs/API.md §5) (answered 2026-12-02: statusd follows the log)
+      `apiroute` <!-- #226 -->
+- [ ] M4 interface: statusd's real source follows the committed log (docs/API.md §5);
+      agreed 2026-12-02: Lance, by 2026-12-07 `realsrc`
+- [ ] M4 supervisor: answer `status` on /run/carwatch/ctl.sock (docs/API.md §4.1)
+      `ctlstatus`
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
