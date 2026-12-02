@@ -2,13 +2,16 @@
 
 ## The user
 
-Our user is Lance, who drives his 2015 Honda CR-V EX-L every day and has no way to know
-how it is doing between services. His car already has a sensor on nearly everything that
-matters, but the only thing that ever reads them for him is the check-engine light, and it
-speaks up only once something has already gone wrong. What he wants is simple: something
-that knows how *his* car normally behaves and tells him when it starts acting differently,
-before a small problem becomes a breakdown. We also test the same device on Camden's 2008
-Subaru Forester, because it learns whichever car it is installed in.
+Our user is anyone who drives a modern car, owns no scan tool, and has no way to know how
+the car is doing between services. Every car sold in the United States since 1996 has a
+sensor on nearly everything that matters, but the only thing that ever reads them for its
+owner is the check-engine light, and it speaks up only once something has already gone
+wrong. What that owner wants is simple: something that knows how *their* car normally
+behaves and says when it starts acting differently, before a small problem becomes a
+breakdown. Our first user is Camden, whose daily car is a 2008 Subaru Forester: the
+device is built, installed and measured in that car first. Because it learns whichever car
+it is plugged into, nothing in it is the Forester's; Lance's 2015 Honda CR-V EX-L is the
+second car it is meant for.
 
 ## The problem
 
