@@ -2,6 +2,7 @@
  * may call socket(): `make boundary` checks it. AF_UNIX only. */
 #include "ipc/uds.h"
 
+#include "common/clock.h"
 #include "common/log.h"
 
 #include <errno.h>
@@ -13,7 +14,6 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
-#include <time.h>
 #include <unistd.h>
 
 _Static_assert(EV_PATH_MAX == sizeof(((struct sockaddr_un *)0)->sun_path),
@@ -257,13 +257,6 @@ size_t ev_receive(ev_receiver_t *r, ev_t *out, size_t max)
 
 /* --- control socket (D-043) ------------------------------------------------------------ */
 
-static int64_t ctl_now_ms(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) return 0;   /* deadlines then pass at once */
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
-
 int ctl_listen(const char *path)
 {
     struct sockaddr_un a;
@@ -316,7 +309,7 @@ int ctl_accept_line(int fd, char *line, size_t cap)
     }
     size_t n = 0;
     const char *why;
-    int64_t deadline = ctl_now_ms() + CTL_WAIT_MS;
+    int64_t deadline = mono_ms() + CTL_WAIT_MS;
     for (;;) {
         ssize_t r = recv(c, line + n, cap - 1 - n, 0);
         if (r > 0) {
@@ -346,7 +339,7 @@ int ctl_accept_line(int fd, char *line, size_t cap)
             why = "recv_failed";
             break;
         }
-        int64_t left = deadline - ctl_now_ms();
+        int64_t left = deadline - mono_ms();
         if (left <= 0) {
             why = "timeout";
             break;
@@ -365,7 +358,7 @@ int ctl_accept_line(int fd, char *line, size_t cap)
 void ctl_reply(int client, const char *reply, size_t len)
 {
     size_t off = 0;
-    int64_t deadline = ctl_now_ms() + CTL_WAIT_MS;
+    int64_t deadline = mono_ms() + CTL_WAIT_MS;
     while (off < len) {
         ssize_t w = send(client, reply + off, len - off, MSG_NOSIGNAL);
         if (w > 0) {
@@ -374,7 +367,7 @@ void ctl_reply(int client, const char *reply, size_t len)
         }
         if (w < 0 && errno == EINTR) continue;
         if (w < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
-            int64_t left = deadline - ctl_now_ms();
+            int64_t left = deadline - mono_ms();
             if (left <= 0) break;
             struct pollfd p = { .fd = client, .events = POLLOUT };
             if (poll(&p, 1, (int)left) < 0 && errno != EINTR) break;
