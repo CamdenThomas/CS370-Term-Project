@@ -176,10 +176,8 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc) src = argv[++i];
         else return usage();
     }
-    if (strcmp(src, "live") == 0) a.src = SRC_LIVE;
-    else if (strcmp(src, "replay") == 0) a.src = SRC_REPLAY;
-    else if (strcmp(src, "synth") == 0) a.src = SRC_SYNTH;
-    else return usage();
+    a.src = (uint8_t)log_src_parse(src);
+    if (a.src == SRC_INVALID) return usage();
 
     log_init("analyzed", LOG_INFO);
     log_set_src((data_src_t)a.src);
