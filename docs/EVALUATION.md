@@ -1,6 +1,9 @@
 # Evaluation report — carwatch
 
-> **STATUS: M5 SKELETON.** 3–4 pages. "Adjectives are not measurements."
+<!-- cspell:words soakreport faultscore -->
+
+> **STATUS: M5 SKELETON, tables ready for the soak's numbers.** 3–4 pages. "Adjectives
+> are not measurements."
 > Claude can generate plausible code; it cannot fake your understanding of your own
 > measurements — which is why the defense draws so heavily on this document. Every
 > number in here must be one you can reproduce while someone watches.
@@ -12,12 +15,33 @@ how many trials. Enough for a TA to re-measure.
 
 **Every figure states whether its data is live, replay, or synth.** No exceptions.
 
+| Item | Value |
+| --- | --- |
+| Box | Raspberry Pi 4, RAM, SD card, PiRTC |
+| OS and kernel | `uname -a` at the soak's start |
+| Commit | `git rev-parse HEAD` the soak ran |
+| Build | `make` flags (`-O2 -g`, C17, `-Wall -Wextra -Werror`) |
+| Car | 2008 Subaru Forester, odometer at start |
+| Adapter | OBDLink LX over RFCOMM (`/dev/obd`, D-019) |
+| Data source per section | live, replay or synth |
+| Load generator | the CPU hog used for "loaded" runs, and its command |
+| Soak window | first and last record, sessions, running hours (`tools/soakreport.py`) |
+
 ## 2. Latency / timing
 >
 > Distributions, not just means. Under both idle and loaded CPU.
 
 - OBD reply arrival (tty read) → durable in the log: p50 / p95 / p99 / max, idle and loaded
 - Histogram, not a table of means. [figure]
+
+| Path | Load | src | n | p50 | p95 | p99 | max | Target (DESIGN 8) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| reply → durable | idle | | | | | | | ≤ 1.2 s / ≤ 2.5 s (p50 / p99) |
+| reply → durable | CPU hog | | | | | | | ≤ 1.2 s / ≤ 2.5 s |
+| `kill -9` → detected | idle | | | | | | | ≤ 100 ms (`expkill`) |
+
+Source: `expbatch` (#165) and `expkill` (#92). Requests per second, by drive, go here too:
+target ≥ 15/s.
 
 ## 3. Resource footprint
 >
@@ -27,7 +51,20 @@ how many trials. Enough for a TA to re-measure.
 Every heartbeat carries each process's RSS and its `utime` + `stime` from
 `/proc/<pid>/stat`, so CPU is a series too, idle and under a CPU hog.
 
-[figure: RSS vs. time, all processes, every session of the 48 h key-cycle window (D-023)]
+[figure: RSS vs. time, all processes, every session of the 48 h key-cycle window (D-023):
+`tools/soakreport.py`'s `rss.png`]
+
+| Process | Readings | RSS first → last (KiB) | RSS slope (KB per running hour) | CPU mean / max (%) | Met? |
+| --- | --- | --- | --- | --- | --- |
+| supervisor | | | | | |
+| storaged | | | | | |
+| obdd | | | | | |
+| analyzed | | | | | |
+| statusd | | | | | |
+| all | | | | | |
+
+Targets (DESIGN 8): slope < 100 KB per running hour; CPU each ≤ 10 %, all ≤ 25 %. Copied
+from `report.txt` as printed, `MISSED` included.
 
 A flat line here is the whole point. A device that leaks for 48 hours and happens not
 to die has not passed the soak; it has outrun it.
@@ -40,6 +77,22 @@ Detection against the ground truth we constructed (D-021): for each induced faul
 flagged, how fast, and was the fault area named right, as a confusion matrix over fault
 areas, with the false-positive rate called out
 separately because a monitor that cries wolf twice gets unplugged.
+
+| Area | Induced | Caught | Named right | Median latency (s) | Target ≥ 4 of 5 |
+| --- | --- | --- | --- | --- | --- |
+| sensor (MAF connector) | | | | | |
+| airfuel (vacuum hose) | | | | | |
+| cool (cardboard) | | | | | |
+
+| Induced \ named | sensor | airfuel | cool | unknown | none |
+| --- | --- | --- | --- | --- | --- |
+| sensor | | | | | |
+| airfuel | | | | | |
+| cool | | | | | |
+
+False alarms: (n) in (h) running hours = (rate) per 10 h (target ≤ 1). Source:
+`tools/faultscore.py` over `faults.csv` (`tools/faultlog.py`) and the soak's log; its
+rules are in its docstring.
 
 ## 5. Fault-injection results
 >
@@ -80,10 +133,22 @@ why, here.
 N cable pulls mid-write with the engine running, plus every real key-off of the soak (each
 one is a power cut): recovery outcome each time, bytes lost per trial.
 
+| Trials | Kind | Recovered | Records lost (max / total) | Bytes truncated (max) | Source |
+| --- | --- | --- | --- | --- | --- |
+| | cable pulled, engine running | | | | `expcrash` (#60) |
+| | soak key-offs | | | | `sessions.csv`, `keycyc` (#151) |
+
 ### 6.2 Supervision (mechanism E)
 
 `kill -9` each child N times: time to detection, time to recovery, what degraded in the
 meantime, and proof that no file descriptor leaked across the restart.
+
+| Child | Trials | Detect p50 / max (ms) | Back up p50 / max (ms) | Box during | fd leak | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| storaged | | | | | | `expkill` (#92) |
+| obdd | | | | | | |
+| analyzed | | | | | | |
+| statusd | | | | | | |
 
 ### 6.3 Write batching and `fsync` discipline (mechanism D, `expbatch`)
 
@@ -91,6 +156,12 @@ The same `synth` stream through `storaged` on the Pi's SD card with one `fsync` 
 per second (D-035) and per ten seconds: `fsync` latency p50 / p99, bytes written (from
 `/sys/block/mmcblk0/stat`), and records lost per power cut. The conclusion says whether
 D-035's one second was the right choice.
+
+| Batch | `fsync` p50 / p99 (ms) | Bytes written per hour | Records lost per cut | Source |
+| --- | --- | --- | --- | --- |
+| per record | | | | `expbatch` (#165) |
+| 1 s (D-035) | | | | |
+| 10 s | | | | |
 
 Mechanisms B and F were declined (no sensor of our own), so they have no comparison here.
 
