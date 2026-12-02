@@ -72,4 +72,27 @@ void   ev_receiver_close(ev_receiver_t *r);
  * A packet too short or without a valid src is refused and counted, never returned. */
 size_t ev_receive(ev_receiver_t *r, ev_t *out, size_t max);
 
+/* The control socket, D-043 and docs/API.md §1: SOCK_STREAM, mode 0660. A client sends one
+ * request line of at most CTL_LINE_MAX bytes, reads the reply, and the server closes. The
+ * supervisor serves it from its own poll() loop, so a client gets at most CTL_WAIT_MS of
+ * its time to send and CTL_WAIT_MS to read: a slow or silent client is dropped, never
+ * waited on, and the restart path never stalls behind a query. */
+#define CTL_SOCK_DEFAULT "/run/carwatch/ctl.sock"
+#define CTL_LINE_MAX     512u
+#define CTL_WAIT_MS      200
+
+/* Removes a stale socket at path, binds, sets mode 0660 and listens, non-blocking.
+ * Returns the listening descriptor, or -1 having logged why. */
+int  ctl_listen(const char *path);
+void ctl_close(int fd, const char *path);
+
+/* Accepts one waiting client and reads its request line into line[cap], without the
+ * newline and NUL-terminated (a line the client ends by closing its side counts too).
+ * Returns the client's descriptor, or -1 when no client is waiting or the one waiting sent
+ * no whole line within CTL_WAIT_MS or past cap - 1 bytes (it is then logged and closed). */
+int  ctl_accept_line(int fd, char *line, size_t cap);
+
+/* Sends the whole reply, waiting at most CTL_WAIT_MS for a slow reader, then closes. */
+void ctl_reply(int client, const char *reply, size_t len);
+
 #endif

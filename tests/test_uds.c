@@ -1,6 +1,7 @@
 /* The event socket (D-042): events sent before storaged listens are queued and arrive in
  * order; past EV_QUEUE the oldest are dropped and counted; a receiver that restarts is
- * found again; a packet with no valid src is refused. */
+ * found again; a packet with no valid src is refused. The control socket (D-043): one
+ * line in, the whole reply out; a silent or overlong client is dropped, not waited on. */
 #include "common/log.h"
 #include "ipc/uds.h"
 
@@ -18,7 +19,7 @@ static int failures;
     if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
                    failures++; } } while (0)
 
-static char g_dir[64], g_path[EV_PATH_MAX];
+static char g_dir[64], g_path[EV_PATH_MAX], g_ctl[EV_PATH_MAX];
 
 static size_t receive_all(ev_receiver_t *r, ev_t *out, size_t max)
 {
@@ -144,6 +145,105 @@ static void test_long_text_is_cut(void)
     ev_receiver_close(&r);
 }
 
+static int ctl_client(void)
+{
+    struct sockaddr_un a;
+    memset(&a, 0, sizeof a);
+    a.sun_family = AF_UNIX;
+    memcpy(a.sun_path, g_ctl, strlen(g_ctl) + 1);
+    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (fd >= 0 && connect(fd, (struct sockaddr *)&a, sizeof a) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+/* Up to ~1 s for the client the listener has waiting; ctl_accept_line itself never blocks
+ * on an empty backlog. */
+static int accept_soon(int fd, char *line, size_t cap)
+{
+    for (int i = 0; i < 100; i++) {
+        int c = ctl_accept_line(fd, line, cap);
+        if (c >= 0) return c;
+        usleep(10000);
+    }
+    return -1;
+}
+
+static void test_ctl_line_in_reply_out(void)
+{
+    int fd = ctl_listen(g_ctl);
+    CHECK(fd >= 0, "control socket listens");
+    if (fd < 0) return;
+    struct stat st;
+    CHECK(stat(g_ctl, &st) == 0 && (st.st_mode & 0777) == 0660, "mode 0660");
+    char line[CTL_LINE_MAX];
+    CHECK(ctl_accept_line(fd, line, sizeof line) == -1, "no client: -1 at once");
+
+    int cl = ctl_client();
+    CHECK(cl >= 0, "client connects");
+    CHECK(send(cl, "status\r\n", 8, 0) == 8, "client sends a line");
+    int c = accept_soon(fd, line, sizeof line);
+    CHECK(c >= 0 && strcmp(line, "status") == 0, "the line arrives without CR LF");
+    if (c >= 0) ctl_reply(c, "a=1\nok\n", 7);
+    char got[32] = "";
+    ssize_t n = 0, r;
+    while (cl >= 0 && (r = recv(cl, got + n, sizeof got - 1 - (size_t)n, 0)) > 0) n += r;
+    got[n] = '\0';
+    CHECK(strcmp(got, "a=1\nok\n") == 0, "the whole reply, then the server closes");
+    if (cl >= 0) close(cl);
+
+    cl = ctl_client();
+    CHECK(cl >= 0 && send(cl, "faults", 6, 0) == 6 && shutdown(cl, SHUT_WR) == 0,
+          "client sends a line and closes its side");
+    c = accept_soon(fd, line, sizeof line);
+    CHECK(c >= 0 && strcmp(line, "faults") == 0, "a line ended by EOF counts");
+    if (c >= 0) ctl_reply(c, "ok\n", 3);
+    if (cl >= 0) close(cl);
+
+    ctl_close(fd, g_ctl);
+    CHECK(access(g_ctl, F_OK) != 0, "closing removes the socket file");
+}
+
+static void test_ctl_drops_silent_and_overlong_clients(void)
+{
+    int fd = ctl_listen(g_ctl);
+    CHECK(fd >= 0, "control socket listens again over a fresh path");
+    if (fd < 0) return;
+    char line[CTL_LINE_MAX];
+
+    int cl = ctl_client();                         /* connects, sends nothing */
+    CHECK(cl >= 0, "silent client connects");
+    int c = -1;
+    for (int i = 0; i < 30 && c < 0; i++) {        /* the timeout returns -1 too */
+        c = ctl_accept_line(fd, line, sizeof line);
+        usleep(10000);
+    }
+    CHECK(c == -1, "a client silent past CTL_WAIT_MS is dropped");
+    char b;
+    CHECK(cl >= 0 && recv(cl, &b, 1, 0) == 0, "and its connection closed");
+    if (cl >= 0) close(cl);
+
+    static char big[CTL_LINE_MAX + 16];
+    memset(big, 'a', sizeof big);
+    cl = ctl_client();
+    CHECK(cl >= 0 && send(cl, big, sizeof big, 0) == (ssize_t)sizeof big, "long line sent");
+    c = -1;
+    for (int i = 0; i < 30 && c < 0; i++) {
+        c = ctl_accept_line(fd, line, sizeof line);
+        usleep(10000);
+    }
+    CHECK(c == -1, "a line past CTL_LINE_MAX is refused");
+    if (cl >= 0) close(cl);
+
+    /* A socket file left by a kill -9'd supervisor does not stop the next one. */
+    int again = ctl_listen(g_ctl);
+    CHECK(again >= 0, "a stale socket file is replaced");
+    close(fd);
+    ctl_close(again, g_ctl);
+}
+
 int main(void)
 {
     log_init("test_uds", LOG_FATAL);
@@ -154,12 +254,15 @@ int main(void)
     if (mkdtemp(g_dir) == NULL) { perror("mkdtemp"); return 2; }
     if (snprintf(g_path, sizeof g_path, "%s/events.sock", g_dir) >= (int)sizeof g_path)
         return 2;
+    if (snprintf(g_ctl, sizeof g_ctl, "%s/ctl.sock", g_dir) >= (int)sizeof g_ctl) return 2;
 
     test_queued_then_delivered_in_order();
     test_overflow_drops_the_oldest();
     test_receiver_restart_is_found_again();
     test_unlabeled_packet_is_refused();
     test_long_text_is_cut();
+    test_ctl_line_in_reply_out();
+    test_ctl_drops_silent_and_overlong_clients();
 
     (void)unlink(g_path);
     (void)rmdir(g_dir);

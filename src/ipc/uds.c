@@ -5,12 +5,15 @@
 #include "common/log.h"
 
 #include <errno.h>
+#include <poll.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
+#include <time.h>
 #include <unistd.h>
 
 _Static_assert(EV_PATH_MAX == sizeof(((struct sockaddr_un *)0)->sun_path),
@@ -250,4 +253,136 @@ size_t ev_receive(ev_receiver_t *r, ev_t *out, size_t max)
         }
     }
     return got;
+}
+
+/* --- control socket (D-043) ------------------------------------------------------------ */
+
+static int64_t ctl_now_ms(void)
+{
+    struct timespec t;
+    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) return 0;   /* deadlines then pass at once */
+    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+int ctl_listen(const char *path)
+{
+    struct sockaddr_un a;
+    if (!make_addr(&a, path)) {
+        LOG_E("ctl_socket_path_invalid path=%s", path);
+        return -1;
+    }
+    /* A socket file left by a supervisor that was kill -9'd would make bind fail. */
+    if (unlink(path) != 0 && errno != ENOENT)
+        LOG_W("ctl_socket_stale_unlink_failed path=%s errno=%d (%s)", path, errno,
+              strerror(errno));
+
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
+    if (fd < 0) {
+        LOG_E("ctl_socket_failed errno=%d (%s)", errno, strerror(errno));
+        return -1;
+    }
+    const char *step = "bind";
+    if (bind(fd, (const struct sockaddr *)&a, sizeof a) != 0) goto fail;
+    step = "chmod";
+    if (chmod(path, 0660) != 0) goto fail;
+    step = "listen";
+    if (listen(fd, 4) != 0) goto fail;
+    LOG_I("ctl_socket_listening path=%s", path);
+    return fd;
+
+fail:
+    LOG_E("ctl_socket_open_failed path=%s step=%s errno=%d (%s)", path, step, errno,
+          strerror(errno));
+    close_fd(fd, "ctl_listen");
+    return -1;
+}
+
+void ctl_close(int fd, const char *path)
+{
+    if (fd < 0) return;
+    close_fd(fd, "ctl_listen");
+    if (unlink(path) != 0 && errno != ENOENT)
+        LOG_W("ctl_socket_unlink_failed path=%s errno=%d (%s)", path, errno, strerror(errno));
+}
+
+int ctl_accept_line(int fd, char *line, size_t cap)
+{
+    if (fd < 0 || cap < 2) return -1;
+    int c = accept4(fd, NULL, NULL, SOCK_NONBLOCK | SOCK_CLOEXEC);
+    if (c < 0) {
+        if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR && errno != ECONNABORTED)
+            LOG_W("ctl_accept_failed errno=%d (%s)", errno, strerror(errno));
+        return -1;
+    }
+    size_t n = 0;
+    const char *why;
+    int64_t deadline = ctl_now_ms() + CTL_WAIT_MS;
+    for (;;) {
+        ssize_t r = recv(c, line + n, cap - 1 - n, 0);
+        if (r > 0) {
+            n += (size_t)r;
+            char *nl = memchr(line, '\n', n);
+            if (nl != NULL) {
+                *nl = '\0';
+                if (nl > line && nl[-1] == '\r') nl[-1] = '\0';
+                return c;
+            }
+            if (n == cap - 1) {
+                why = "too_long";
+                break;
+            }
+            continue;
+        }
+        if (r == 0) {   /* the client closed its side: what it sent is the line */
+            if (n > 0) {
+                line[n] = '\0';
+                return c;
+            }
+            why = "empty";
+            break;
+        }
+        if (errno == EINTR) continue;
+        if (errno != EAGAIN && errno != EWOULDBLOCK) {
+            why = "recv_failed";
+            break;
+        }
+        int64_t left = deadline - ctl_now_ms();
+        if (left <= 0) {
+            why = "timeout";
+            break;
+        }
+        struct pollfd p = { .fd = c, .events = POLLIN };
+        if (poll(&p, 1, (int)left) < 0 && errno != EINTR) {
+            why = "poll_failed";
+            break;
+        }
+    }
+    LOG_W("ctl_request_dropped why=%s bytes=%zu", why, n);
+    close_fd(c, "ctl_client");
+    return -1;
+}
+
+void ctl_reply(int client, const char *reply, size_t len)
+{
+    size_t off = 0;
+    int64_t deadline = ctl_now_ms() + CTL_WAIT_MS;
+    while (off < len) {
+        ssize_t w = send(client, reply + off, len - off, MSG_NOSIGNAL);
+        if (w > 0) {
+            off += (size_t)w;
+            continue;
+        }
+        if (w < 0 && errno == EINTR) continue;
+        if (w < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            int64_t left = deadline - ctl_now_ms();
+            if (left <= 0) break;
+            struct pollfd p = { .fd = client, .events = POLLOUT };
+            if (poll(&p, 1, (int)left) < 0 && errno != EINTR) break;
+            continue;
+        }
+        break;
+    }
+    if (off < len)
+        LOG_W("ctl_reply_cut sent=%zu of=%zu errno=%d (%s)", off, len, errno, strerror(errno));
+    close_fd(client, "ctl_client");
 }
