@@ -221,7 +221,7 @@ A subsystem belongs to whoever lands its first substantive commit (D-026).
 | `tools/` OBD2 logging and analysis tools; `scripts/capture.sh` and `captures/` | Camden | M2: PR #155, #183 |
 | `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd`; `obdctl` (`src/interface/main.c`) | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184); `obdctl` intended, a stub today |
 | `src/obd/` (`obdd`, the capture daemon) | Camden, intended | a stub today; the first substantive commit is the claim (D-026) |
-| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Lance, intended | a stub today; the first substantive commit is the claim (D-026) |
+| `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden, intended | a stub on 2026-12-02, when Camden took it so the soak could start on 12-03 with every daemon running; the first substantive commit is the claim (D-026) |
 | `src/analysis/` (`analyzed`: bins, baselines, residuals, trends, the area rule, the state machine) | Camden, intended | a stub today; the first substantive commit is the claim (D-026) |
 
 ## 10. AI-use plan
