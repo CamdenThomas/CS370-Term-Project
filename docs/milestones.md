@@ -17,9 +17,9 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | --- | --- | --- | --- | --- | --- |
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
-| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 5/36 |
+| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 20/39 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 9/36 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/10 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/6 |
 
@@ -176,7 +176,7 @@ by 8 pm 2026-12-07 to end before submission.
       transcripts, the capture video `m2format` <!-- #161 -->
 - [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
       `verdictpath` <!-- #162 -->
-- [ ] M2 docs: name obdctl's five verbs and the supervisor socket protocol `ipcspec` <!--
+- [x] M2 docs: name obdctl's five verbs and the supervisor socket protocol `ipcspec` <!--
       #163 -->
 - [x] M2 build: `make` after `make asan` fails to link; the sanitizer build needs its own
       directory `asanbuild` <!-- #170 -->
@@ -225,15 +225,15 @@ by 8 pm 2026-12-07 to end before submission.
       200 runs under load `elmrace` <!-- #210 -->
 - [x] M3 ambient: `ambientd` reads the DS18B20 into its own ring, labeled live (D-037)
       (cut 2026-10-28) `ambientd` <!-- #175 -->
-- [ ] M3 analysis: read committed records from the log as storaged appends them `logread`
+- [x] M3 analysis: read committed records from the log as storaged appends them `logread`
       <!-- #144 -->
 - [x] M3 ipc: move the ring into shared memory, prove cross-process `ringshm` <!-- #38 -->
 - [x] M3 store: write path: BEGIN, records, COMMIT, one fsync per batch `storewrite` <!--
       #39 -->
 - [x] M3 store: recovery: CRC scan, torn-tail and uncommitted-batch truncation
       `storerecover` <!-- #40 -->
-- [ ] M3 supervisor: fork/exec, waitpid, fd hygiene across restart `supfork` <!-- #41 -->
-- [ ] M3 supervisor: backoff and restart-storm guard `supbackoff` <!-- #42 -->
+- [x] M3 supervisor: fork/exec, waitpid, fd hygiene across restart `supfork` <!-- #41 -->
+- [x] M3 supervisor: backoff and restart-storm guard `supbackoff` <!-- #42 -->
 - [ ] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
       #89 -->
 - [ ] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
@@ -281,14 +281,14 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
       scripted: the Forester, from the morning of 2026-12-04, every daemon running**
       `soak1` <!-- #68 -->
-- [ ] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
-- [ ] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
+- [x] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
+- [x] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
 - [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
       `persist` <!-- #51 -->
-- [ ] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
+- [x] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
 - [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
       (2026-12-02) `trend` <!-- #53 -->
-- [ ] M4 analysis: state machine with hysteresis and dwell `fsm` <!-- #54 -->
+- [x] M4 analysis: state machine with hysteresis and dwell `fsm` <!-- #54 -->
 - [x] M4 tools: training pipeline and weights format with provenance header (cut
       2026-10-28: no trained model) `train` <!-- #55 -->
 - [x] M4 analysis: C inference over our own weights (cut 2026-10-28: no trained model)
