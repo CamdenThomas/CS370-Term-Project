@@ -122,9 +122,8 @@ int main(int argc, char **argv)
     ev_sender_init(&ev, g_events);
 
     ring_t *obd = ring_create(RING_NAME_OBD);
-    ring_t *probe = ring_create(RING_NAME_PROBE);
-    CHECK(obd != NULL && probe != NULL, "create rings");
-    if (obd == NULL || probe == NULL) return 1;
+    CHECK(obd != NULL, "create the ring");
+    if (obd == NULL) return 1;
 
     pid_t pid = start_storaged(dir);
     CHECK(pid > 0, "start storaged");
@@ -180,9 +179,7 @@ int main(int argc, char **argv)
     ev_sender_close(&ev);
     CHECK(ring_overruns(obd) == 0 && ring_rejected(obd) == 0, "no refusals");
     ring_detach(obd);
-    ring_detach(probe);
     (void)ring_destroy(RING_NAME_OBD);
-    (void)ring_destroy(RING_NAME_PROBE);
     remove_dir(dir);
     return failures == 0 ? 0 : 1;
 }

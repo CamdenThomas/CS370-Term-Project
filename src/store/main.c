@@ -1,7 +1,6 @@
 /* storaged — append-only, crash-consistent log. Mechanism D lives here.
  *
- * Drains the rings (obdd's, and ambientd's when it exists; D-031, D-037) into the
- * write-ahead log in batches: BEGIN, samples, COMMIT, one fsync, at 64 samples or one
+ * Drains obdd's ring (D-031) into the write-ahead log in batches: BEGIN, samples, COMMIT, one fsync, at 64 samples or one
  * second (D-025, D-035). A ring slot is released only after the batch holding it is
  * durable, so a kill -9 at any instant loses nothing (D-039).
  *
@@ -31,7 +30,7 @@
 #include <time.h>
 
 #define HEARTBEAT_NS (3600ull * 1000000000ull)   /* hourly (handout §3.4) */
-#define IDLE_NS      20000000L                   /* poll the rings every 20 ms when idle */
+#define IDLE_NS      20000000L                   /* poll the ring every 20 ms when idle */
 /* Events per batch. Room for these beside 64 samples is in WAL_BUF_BYTES' slack of 32
  * records, so events can never crowd samples out of a batch. A few arrive per drive. */
 #define EVENTS_PER_BATCH 16u
@@ -51,13 +50,14 @@ typedef struct {
 } source_t;
 
 /* Records which ring instance this run drains, so the next run can tell a ring that
- * outlived storaged from one made fresh at boot (D-039). */
-static int note_generation(wal_t *w, unsigned ns, const ring_t *r)
+ * outlived storaged from one made fresh at boot (D-039). "ns=0" names the one ring, as
+ * every log so far has (wal_scan). */
+static int note_generation(wal_t *w, const ring_t *r)
 {
     rec_event_t e;
     memset(&e, 0, sizeof e);
     e.code = WAL_EV_RING_GEN;
-    int n = snprintf(e.text, sizeof e.text, "ns=%u gen=%" PRIx64, ns, r->generation);
+    int n = snprintf(e.text, sizeof e.text, "ns=0 gen=%" PRIx64, r->generation);
     e.len = (uint16_t)n;
     return wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e,
                    (uint16_t)(4u + e.len));
@@ -65,18 +65,18 @@ static int note_generation(wal_t *w, unsigned ns, const ring_t *r)
 
 /* Records, inside the batch, the newest ring slot it holds, so a run after a crash between
  * this batch's fsync and the ring release skips exactly what is durable (D-039). */
-static int note_ring_seq(wal_t *w, unsigned ns, uint64_t seq)
+static int note_ring_seq(wal_t *w, uint64_t seq)
 {
     rec_event_t e;
     memset(&e, 0, sizeof e);
     e.code = WAL_EV_RING_SEQ;
-    int n = snprintf(e.text, sizeof e.text, "ns=%u seq=%" PRIx64, ns, seq);
+    int n = snprintf(e.text, sizeof e.text, "ns=0 seq=%" PRIx64, seq);
     e.len = (uint16_t)n;
     return wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e,
                    (uint16_t)(4u + e.len));
 }
 
-/* Moves unread slots of one ring into the open batch, up to the batch's sample cap. */
+/* Moves unread slots of the ring into the open batch, up to the batch's sample cap. */
 static uint64_t drain(wal_t *w, source_t *s)
 {
     uint64_t added = 0;
@@ -177,15 +177,10 @@ int main(int argc, char **argv)
 
     int rc = 1;
     wal_t *w = NULL;
-    source_t srcs[WAL_NAMESPACES] = {
-        { .name = RING_NAME_OBD },
-        { .name = RING_NAME_PROBE },
-    };
+    source_t obd = { .name = RING_NAME_OBD };
 
-    srcs[0].ring = ring_attach(RING_NAME_OBD);
-    if (srcs[0].ring == NULL) goto out;        /* the supervisor makes it; it retries us */
-    srcs[1].ring = ring_attach(RING_NAME_PROBE);
-    if (srcs[1].ring == NULL) LOG_W("probe_ring_absent name=%s", RING_NAME_PROBE);
+    obd.ring = ring_attach(RING_NAME_OBD);
+    if (obd.ring == NULL) goto out;            /* the supervisor makes it; it retries us */
 
     w = malloc(sizeof *w);
     if (w == NULL) {
@@ -194,61 +189,46 @@ int main(int argc, char **argv)
     }
     if (wal_open(w, dir, src, 0) != 0) goto out;
 
-    for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++) {
-        if (srcs[ns].ring == NULL) continue;
-        if (w->recovered.ring_gen[ns] == srcs[ns].ring->generation &&
-            w->recovered.has_ring_seq[ns]) {
-            srcs[ns].skip = true;
-            srcs[ns].skip_seq = w->recovered.ring_seq[ns];
-        }
-        if (note_generation(w, ns, srcs[ns].ring) != 0 || wal_commit(w) != 0) goto out;
+    if (w->recovered.ring_gen == obd.ring->generation && w->recovered.has_ring_seq) {
+        obd.skip = true;
+        obd.skip_seq = w->recovered.ring_seq;
     }
-    LOG_I("draining prev_end=%u skip_obd=%d/%" PRIu64 " skip_probe=%d/%" PRIu64,
-          (unsigned)w->prev_end, (int)srcs[0].skip, srcs[0].skip_seq, (int)srcs[1].skip,
-          srcs[1].skip_seq);
+    if (note_generation(w, obd.ring) != 0 || wal_commit(w) != 0) goto out;
+    LOG_I("draining prev_end=%u skip_obd=%d/%" PRIu64, (unsigned)w->prev_end, (int)obd.skip,
+          obd.skip_seq);
 
     uint64_t samples = 0, events = 0;
     uint32_t ev_in_batch = 0;
     uint64_t next_beat = mono_ns();
     while (!g_stop) {
-        uint64_t added = 0;
-        for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
-            if (srcs[ns].ring != NULL) added += drain(w, &srcs[ns]);
+        uint64_t added = drain(w, &obd);
         uint32_t ev_added = take_events(w, &rx, &ev_in_batch);
         events += ev_added;
 
-        bool any_taken = srcs[0].taken > 0 || srcs[1].taken > 0;
-        if (wal_due(w, mono_ns()) || (any_taken && !w->open_batch)) {
-            int noted = 0;
-            for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
-                if (srcs[ns].added) noted |= note_ring_seq(w, ns, srcs[ns].last_seq);
+        if (wal_due(w, mono_ns()) || (obd.taken > 0 && !w->open_batch)) {
+            int noted = obd.added ? note_ring_seq(w, obd.last_seq) : 0;
             if (noted != 0 || wal_commit(w) != 0) {
                 /* The batch is gone from the log but not from the rings: start again.
                  * Its events are not in a ring: they survive in their senders' journals. */
                 if (ev_in_batch > 0) LOG_E("events_lost count=%u", ev_in_batch);
                 ev_in_batch = 0;
-                srcs[0].taken = srcs[1].taken = 0;
-                srcs[0].added = srcs[1].added = false;
+                obd.taken = 0;
+                obd.added = false;
                 struct timespec back = { 1, 0 };
                 (void)nanosleep(&back, NULL);
                 continue;
             }
             ev_in_batch = 0;
-            for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++) {
-                if (srcs[ns].ring != NULL && srcs[ns].taken > 0 &&
-                    !ring_release(srcs[ns].ring, srcs[ns].taken))
-                    LOG_E("ring_release_failed ring=%s n=%zu", srcs[ns].name, srcs[ns].taken);
-                srcs[ns].taken = 0;
-                srcs[ns].added = false;
-            }
+            if (obd.taken > 0 && !ring_release(obd.ring, obd.taken))
+                LOG_E("ring_release_failed ring=%s n=%zu", obd.name, obd.taken);
+            obd.taken = 0;
+            obd.added = false;
         }
         samples += added;
 
         uint64_t now = mono_ns();
         if (now >= next_beat) {
-            uint64_t over = ring_overruns(srcs[0].ring) +
-                            (srcs[1].ring != NULL ? ring_overruns(srcs[1].ring) : 0);
-            log_heartbeat(samples, over);
+            log_heartbeat(samples, ring_overruns(obd.ring));
             next_beat = now + HEARTBEAT_NS;
         }
         if (added == 0 && ev_added == 0) {
@@ -260,13 +240,10 @@ int main(int argc, char **argv)
     /* Clean stop: take the last events, make the open batch durable, free its slots, and
      * mark the end. */
     events += take_events(w, &rx, &ev_in_batch);
-    for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
-        if (srcs[ns].added && note_ring_seq(w, ns, srcs[ns].last_seq) != 0)
-            LOG_E("ring_seq_note_failed ring=%s", srcs[ns].name);
-    if (wal_commit(w) == 0)
-        for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
-            if (srcs[ns].ring != NULL && srcs[ns].taken > 0)
-                (void)ring_release(srcs[ns].ring, srcs[ns].taken);
+    if (obd.added && note_ring_seq(w, obd.last_seq) != 0)
+        LOG_E("ring_seq_note_failed ring=%s", obd.name);
+    if (wal_commit(w) == 0 && obd.taken > 0)
+        (void)ring_release(obd.ring, obd.taken);
     rc = wal_close(w, REC_SHUT_SIGNAL) == 0 ? 0 : 1;
     LOG_I("stop samples=%" PRIu64 " events=%" PRIu64 " events_refused=%" PRIu64 " clean=%d",
           samples, events, rx.refused, rc == 0);
@@ -275,6 +252,6 @@ out:
     if (rc != 0) LOG_E("exit status=1");
     ev_receiver_close(&rx);
     free(w);
-    for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++) ring_detach(srcs[ns].ring);
+    ring_detach(obd.ring);
     return rc;
 }

@@ -20,7 +20,6 @@
 #define WAL_BATCH_SAMPLES   64u                     /* D-035 */
 #define WAL_BATCH_NS        1000000000ull           /* D-035: one second */
 #define WAL_BUF_BYTES       (WAL_BATCH_SAMPLES * 56u + 32u * REC_MAX_SIZE)
-#define WAL_NAMESPACES      2u    /* sample namespaces: 0 the car (Mode 01), 1 the box (D-037) */
 
 /* Event codes storaged writes itself; the table is include/common/events.h (D-042). */
 #define WAL_EV_RING_GEN     EV_STORE_RING_GEN
@@ -35,10 +34,9 @@ typedef struct {
     uint32_t last_boot_id;
     uint32_t samples_committed;   /* in the whole segment */
     uint32_t records_lost;        /* decodable samples after the last COMMIT */
-    uint64_t last_mono[WAL_NAMESPACES];   /* last committed sample's mono_ns, per namespace */
-    uint64_t ring_gen[WAL_NAMESPACES];    /* last WAL_EV_RING_GEN, per namespace (0: none) */
-    bool     has_ring_seq[WAL_NAMESPACES];
-    uint64_t ring_seq[WAL_NAMESPACES];    /* last committed WAL_EV_RING_SEQ, per namespace */
+    uint64_t ring_gen;            /* last committed WAL_EV_RING_GEN (0: none) */
+    bool     has_ring_seq;
+    uint64_t ring_seq;            /* last committed WAL_EV_RING_SEQ */
 } wal_scan_t;
 
 typedef struct {

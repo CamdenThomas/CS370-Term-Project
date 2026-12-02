@@ -1,4 +1,4 @@
-/* On-disk record format — mechanism D (D-034, with D-037 and D-040; extends 🔒 C.1, C.2).
+/* On-disk record format — mechanism D (D-034, with D-040).
  *
  * The constraint: power disappears at every key-off, and at any instant a cable is
  * pulled or a crank dips the supply, so every session can end mid-write; recovery must
@@ -50,9 +50,6 @@ typedef struct {
     uint32_t boot_id;    /* increments every boot; mono_ns compares only within one */
 } rec_hdr_t;
 
-/* Mode 0x00 is never sent to a car, so it names the box's own sensors (D-037). */
-#define REC_MODE_BOX  0x00u
-#define REC_PID_PROBE 0x01u   /* the DS18B20, value in °C */
 #define REC_RAW_MAX   5u      /* the most data bytes a single-frame Mode 01 reply carries */
 
 typedef struct {
