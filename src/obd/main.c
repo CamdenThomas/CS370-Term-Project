@@ -35,6 +35,7 @@
  * benchring). Exit codes: 0 after a clean stop (SIGTERM, SIGINT, --max-seconds, the end
  * of a replay), 1 if it cannot start or the capture is refused.
  */
+#include "common/clock.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
@@ -80,18 +81,6 @@ typedef struct {
     uint64_t    samples, ring_full;
     bool        ring_full_said;
 } obdd_t;
-
-static int64_t mono_ns(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
-        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
-        return 0;
-    }
-    return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec;
-}
-
-static int64_t mono_ms(void) { return mono_ns() / 1000000; }
 
 static bool stopping(const obdd_t *o)
 {
@@ -152,11 +141,11 @@ static void hex(const obd_line_t *l, char *out, size_t cap)
         n += (size_t)snprintf(out + n, cap - n, "%s%02X", i > 0 ? " " : "", l->data[i]);
 }
 
-static void push(obdd_t *o, uint8_t pid, const obd_line_t *l, int64_t at_ns)
+static void push(obdd_t *o, uint8_t pid, const obd_line_t *l, uint64_t at_ns)
 {
     ring_slot_t s;
     memset(&s, 0, sizeof s);
-    s.mono_ns = (uint64_t)at_ns;
+    s.mono_ns = at_ns;
     s.mode = 0x01;
     s.pid = pid;
     s.len = l->len < RING_PAYLOAD ? l->len : (uint8_t)RING_PAYLOAD;
@@ -316,7 +305,7 @@ static elm_status_t poll_loop(obdd_t *o, elm_t *e, sched_t *sched)
 
         obd_answer_t a;
         elm_status_t st = elm_query(e, 0x01, pid, &a);
-        int64_t at_ns = mono_ns();
+        uint64_t at_ns = mono_ns();
         switch (st) {
         case ELM_NODATA:
             if (no_data[pid] < 255) no_data[pid]++;
@@ -429,7 +418,7 @@ static int run_replay(obdd_t *o, const char *path, double speed)
     uint64_t lines = 0, skipped = 0, bad = 0;
     bool have_header = false, first = true;
     double t0 = 0.0;
-    int64_t start = 0;
+    uint64_t start = 0;
     int rc = 1;
 
     while (!stopping(o) && fgets(line, sizeof line, f) != NULL) {
@@ -492,9 +481,10 @@ static int run_replay(obdd_t *o, const char *path, double speed)
             start = mono_ns();
             first = false;
         }
-        int64_t due = start + (int64_t)((t - t0) / speed * 1e9);
-        for (int64_t now = mono_ns(); now < due && !stopping(o); now = mono_ns()) {
-            int64_t left = due - now < 50000000 ? due - now : 50000000;
+        double off = (t - t0) / speed * 1e9;   /* a line stamped before the first: now */
+        uint64_t due = start + (off > 0.0 ? (uint64_t)off : 0u);
+        for (uint64_t now = mono_ns(); now < due && !stopping(o); now = mono_ns()) {
+            uint64_t left = due - now < 50000000u ? due - now : 50000000u;
             struct timespec ts = { 0, (long)left };
             (void)nanosleep(&ts, NULL);
             (void)ev_flush(&o->ev);
