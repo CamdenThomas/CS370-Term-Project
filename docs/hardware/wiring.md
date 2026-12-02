@@ -4,7 +4,8 @@ The product is a Raspberry Pi 4 in a small box with one USB-C port and one light
 Bluetooth OBD2 dongle in the car's OBD2 port (D-019). Nothing on the car is cut, spliced
 or pierced, and nothing of ours is wired to it: the dongle plugs in, the box plugs into
 the owner's charger. There is no power block, battery, supercapacitor, cooling or sensor
-of our own (scope cut 2026-10-28, `CLAUDE.md` §3).
+of our own (scope cut 2026-10-28, `CLAUDE.md` §3); the clock's built-in coin cell keeps
+only the time, never the Pi.
 
 ```text
   OBD2 port ──[OBDLink LX]~~ Bluetooth (RFCOMM) ~~▶ Pi (/dev/rfcomm0 → /dev/obd)
@@ -67,9 +68,13 @@ the device is not running.
 | VCC | 1 | 3.3 V | Power it from 3.3 V, so its I2C pull-ups never put 5 V on the Pi. Meter it before connecting. |
 | GND | 6 | GND | |
 
-The part and its backup cell or capacitor, and that backup's temperature rating, are
-chosen in `rtcspec`. Without a clock the box runs on monotonic time and marks every
-record's wall time untrusted (`DESIGN.md` §4).
+The part is the Adafruit PiRTC, DS3231 ([product
+4282](https://www.adafruit.com/product/4282)), ordered 2026-12-02. It presses onto the
+corner of the header, so these connections are made by its socket, not by wires: wire
+nothing to the pins it covers, and give the light pins clear of it (`ledpins`). Its backup
+cell is built in, and that cell's temperature rating against a parked cabin is still open
+(`rtcspec`). Without a clock the box runs on monotonic time and marks every record's wall
+time untrusted (`DESIGN.md` §4).
 
 ## Bring-up order
 

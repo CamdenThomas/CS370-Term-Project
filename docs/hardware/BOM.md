@@ -6,7 +6,7 @@
 The product is a Raspberry Pi 4 in a small box with one USB-C port and one light, plus a
 Bluetooth OBD2 dongle in the car's OBD2 port (D-019). The owner supplies the USB-C
 charger. No power block, battery, supercapacitor, cooling or sensor of our own (scope cut
-2026-10-28, `CLAUDE.md` §3).
+2026-10-28, `CLAUDE.md` §3); the clock's built-in coin cell keeps only the time.
 
 ## Core
 
@@ -30,7 +30,7 @@ A part number is added only with its datasheet linked and checked by a human
 | Qty | Function | Notes |
 | --- | --- | --- |
 | 1 | Tri-color LED (red, yellow, green) + its resistors + the boot-time pull | The light (D-027). Two or three GPIOs, depending on the part; resistor values from its datasheet (`ledspec`). |
-| 1 | Clock module on I2C, with its own backup cell or capacitor | Keeps wall time while the box is off. The backup's temperature rating must cover the cabin (`rtcspec`). |
+| 1 | Clock module on I2C, with its own backup cell or capacitor | Adafruit PiRTC, DS3231 ([4282](https://www.adafruit.com/product/4282)), ordered from Mouser 2026-12-02: presses onto the header, no soldering, built-in cell. Keeps wall time while the box is off. Its datasheet check and the cell's temperature rating against the cabin are open (`rtcspec`). |
 | 1 | Shell: heat-resistant plastic (ABS, ASA or similar), vent slots, no metal near the antenna | `enclspec`. PLA softens near 60 °C, below a parked cabin's temperature. A food container is an acceptable prototype (handout). |
 
 ## Stretch — raw CAN (D-019)

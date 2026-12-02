@@ -316,13 +316,13 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->
 - [x] M4: capture across a real oil change on the CR-V (cut, D-021) `foil` <!-- #65 -->
-- [ ] M4 hardware: order a DS3231 real-time clock and fit it on the Pi's I2C `rtc`
-      <!-- #215 -->
+- [ ] M4 hardware: fit the PiRTC (DS3231, from Mouser, due 2026-12-03) on the header,
+      set it once, and check it after a power cut `rtc` <!-- #215 -->
 - [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
-- [ ] M4 hardware: wire the tri-color light to the Pi's GPIO and record the pin numbers
-      `ledpins` <!-- #217 -->
+- [ ] M4 hardware: wire the tri-color light to GPIO pins clear of the PiRTC and record
+      the pin numbers `ledpins` <!-- #217 -->
 - [ ] M4 hardware: the box: shell, vents, USB-C port, light, mounting `encl` <!-- #66 -->
 - [x] M4 experiment: clean-shutdown time distribution and supercapacitor margin (cut
       2026-10-28) `expshut` <!-- #150 -->
