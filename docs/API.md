@@ -1,0 +1,140 @@
+# The query interface: what the phone page and `obdctl` can ask
+
+<!-- cspell:words airfuel coldsoak -->
+
+**Status: draft for Lance to sign** (written 2026-12-02 by Claude in Camden's session,
+board item `ipcspec`). It fixes the request lines and the reply records that `statusd`'s
+real source must give, so the page Lance is building and the daemons Camden is building
+meet in one place. Where it differs from Lance's synthetic source
+(`src/interface/synth_source.c`), it says so and why. Section 5 is a choice for both of
+you; nothing in `src/` changes until it is made. The open questions are on the board
+(`apisign`, `apiroute`), not here.
+
+The grammar is Lance's and is not changed here: one request line in, zero or more record
+lines out, then `ok` or `err <code> <reason>` (`include/interface/kv.h`). A quoted value is
+a string, a bare one a number or `null`. Every record carries `src="live|replay|synth"`
+(CLAUDE.md §2.7). The example lines below are made up.
+
+## 1. Transport (D-043, unchanged)
+
+`/run/carwatch/ctl.sock`, a Unix `SOCK_STREAM` socket, mode 0660. A client sends one
+request line of at most 512 bytes, reads the reply to its terminator, and the server
+closes the connection. `statusd` turns each reply into JSON (`include/interface/route.h`):
+`{"ok":true,"records":[{"tag":"proc",...}]}` or `{"ok":false,"code":...,"reason":...}`.
+
+## 2. The verbs
+
+| Request line | HTTP route | Answers |
+| --- | --- | --- |
+| `status` | `/api/status` | the box now: each daemon, the ring, the dongle, the light, the clock |
+| `verdicts since=WHEN` | `/api/verdicts` | every alert analyzed raised, active or ended |
+| `faults since=WHEN` | `/api/faults` | detection, degradation and recovery events from every daemon |
+| `series pid="0C" from=WHEN to=WHEN` | `/api/series` | one sensor's readings in a window of at most an hour |
+| `baseline pid="0C"` | none | the learned normal of one sensor; see 4.5 |
+
+`WHEN` is `now`, a relative `-<n>s|m|h`, or Unix seconds, exactly as the synthetic source
+parses it today. `since` defaults to the start of the current boot.
+
+## 3. Time
+
+The box has no battery-backed clock until a DS3231 is fitted (DESIGN.md §6), so wall time
+can be wrong after a power cut. Every history record therefore carries `boot=` beside
+`t_s=` (Unix seconds), and `status` says whether wall time is trusted. While it is not,
+the page should show times as "boot 41, 12 min in" rather than a clock time.
+
+## 4. Reply records
+
+### 4.1 `status`
+
+```text
+proc name="obdd" state="up" pid=412 uptime_s=5310 restarts=1 rss_kb=2140 cpu_pct=1.8 src="live"
+ring name="obd" depth=3 capacity=4096 src="live"
+box state="running" light="green_pulse" dongle="up" time_trusted=0 boot=41 src="live"
+srcmix live=118204 replay=0 synth=0 src="live"
+ok
+```
+
+- `proc`: one line for each of `supervisor`, `storaged`, `obdd`, `analyzed`, `statusd`.
+  `state` is `up`, `restarting` (in backoff), `failed` (the storm guard gave up for five
+  minutes) or `off` (started `--without` it). All of it is the supervisor's own table and
+  its `/proc/<pid>/stat` reads.
+- `box`: the supervisor's box state (`booting`, `waiting`, `running`, `degraded`) and the
+  light pattern it is showing. `dongle` is `up` while the ring's head moves and `quiet`
+  when it has not moved for 10 s.
+- **Changes from the synthetic source:** `ambientd`, the `ambient` ring and `probe=` are
+  gone (cut 2026-10-28). `link` becomes `box`. `events=`, `drops=` and `overruns=` are
+  dropped: the supervisor does not count them, and nothing else would.
+
+### 4.2 `verdicts`
+
+```text
+verdict id=88213 area="airfuel" pid=null score=5.3 bin="r0/l0/c2" state="ended" start_s=1764703120 end_s=1764703168 boot=41 why="dwell" src="live"
+verdict id=90377 area="sensor" pid="0F" score=100 bin="r0/l0/c2" state="active" start_s=1764704002 end_s=null boot=41 why="pinned" src="live"
+ok
+```
+
+One record per alert analyzed sent (event `0x0401`), joined to the clear that ended it
+(`0x0402`). `id` is the alert record's sequence number in the log, so it is the same on
+every read and across restarts. `area` is `cooling`, `airfuel`, `sensor` or `unknown`
+(DESIGN.md §3); `pid` names the sensor only when `area` is `sensor`. `score` is the
+alert's peak squared Mahalanobis distance per sensor in its group, d²/k, where 4 trips an
+alert and 100 stands for a sensor fault.
+
+**Changes from the synthetic source:** `air_fuel` becomes `airfuel`, the name analyzed
+logs. `residual` becomes `score`. `sensors="ltft,maf"` becomes `pid` plus `bin`, because
+the area rule names a group, not a pair. Trends (Theil–Sen) are shown, not claimed
+(2026-12-02), and are left out of this verb.
+
+### 4.3 `faults`
+
+```text
+fault t_s=1764703001 boot=41 kind="detection" source="supervisor" code="child_exit" detail="name=obdd pid=412 signal=9 up_ms=5310000 restart_ms=1000" src="live"
+fault t_s=1764703002 boot=41 kind="recovery" source="supervisor" code="child_start" detail="name=obdd pid=419" src="live"
+ok
+```
+
+Each is one event record from the log (`include/common/events.h`); `detail` is the event's
+own text, cut to 95 bytes. `kind` follows the rubric's three words:
+
+| `kind` | events |
+| --- | --- |
+| `detection` | `child_exit`, `ring_backlog`, `link_lost`, `reply_bad`, `pid_absent`, `mil_on`, analyzed's `alert` and `coldsoak` |
+| `degradation` | `child_failed`, `box_state` to `degraded` |
+| `recovery` | `child_start` after an exit, `reconnected`, `pid_present`, analyzed's `clear`, `box_state` from `degraded`, and storaged's boot record when it recovered a torn log |
+
+`ecu_silent` and `ecu_awake` are key-off and key-on, not faults, and are left out.
+
+### 4.4 `series`
+
+```text
+sample pid="05" t_s=1764703120 value=89.6 boot=41 src="live"
+ok
+```
+
+Unchanged from the synthetic source except `boot=`, and that a missing reading is simply
+absent rather than `value=null`: the log holds no record for a reply that never came, so
+a gap shows as time between samples, and `faults` says why (`pid_absent`, `link_lost`).
+At most 300 samples; a longer window is thinned evenly.
+`pid` is any Mode 01 PID the car listed as supported (43 on the Forester); `probe` is gone.
+
+### 4.5 `baseline`
+
+Proposed: **not served for the final submission**, and `err unavailable` as today.
+Analyzed rebuilds its baselines from the log and serves no queries, so serving this would
+need a fourth socket for a view the claim does not depend on.
+
+## 5. Who answers: the open choice
+
+D-043 has the supervisor answer `status` and forward the history verbs to query sockets
+in `storaged` and `analyzed`. Since then analyzed has come to rebuild everything from the
+committed log (2026-12-02), which opens a simpler route.
+
+| | A: D-043 as drafted | B: the reader reads the log (recommended) |
+| --- | --- | --- |
+| `status` | supervisor | supervisor, on `ctl.sock` |
+| `verdicts`, `faults`, `series` | storaged, through the supervisor | `statusd`'s source follows the committed log itself with `src/analysis/logread.c`, as analyzed does, keeping every verdict and fault event (a few per drive) and the last hour of samples in memory |
+| New sockets | three (supervisor, storaged, analyzed) | one (supervisor) |
+| Risk | storaged, the process mechanism D depends on, parses requests and reads while it writes | `statusd` holds about 1.5 MB more; D-043's rule "only the holder reads it" is bent, as D-031 already bends it for analyzed |
+| Who builds what | Camden: three servers; Lance: a socket client | Camden: `status` on `ctl.sock`; Lance: the log-following source, reusing `logread` |
+
+`obdctl` under B asks `ctl.sock` for `status` and reads the log once for the other verbs.

@@ -293,6 +293,10 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
 - [ ] M4 interface: remaining four obdctl verbs `obdrest` <!-- #57 -->
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
+- [ ] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
+      source included, and `baseline` left unserved `apisign`
+- [ ] M4 question: who answers history queries: D-043's three sockets, or statusd
+      following the log (docs/API.md §5) `apiroute`
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
