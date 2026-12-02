@@ -375,6 +375,12 @@ static void report_stats(sup_t *s, const char *name, pid_t pid)
         LOG_W("stat_unparsed name=%s pid=%d", name, (int)pid);
         return;
     }
+    /* A child read in the instant of its exec, or as it exits, has no pages mapped: that
+     * is no reading, and a zero would pull EVALUATION's per-process figures down. */
+    if (st.rss_pages == 0) {
+        LOG_I("stat_skipped name=%s pid=%d reason=no_resident_pages", name, (int)pid);
+        return;
+    }
     long tck = sysconf(_SC_CLK_TCK), page = sysconf(_SC_PAGESIZE);
     if (tck <= 0 || page <= 0) {
         LOG_W("sysconf_failed clk_tck=%ld pagesize=%ld", tck, page);
