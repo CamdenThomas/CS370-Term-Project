@@ -153,6 +153,13 @@ class SupervisorE2E(unittest.TestCase):
                    for m in [re.search(r"rss_kib=(\d+)", t)] if m]
             self.assertTrue(rss and all(r > 0 for r in rss),
                             f"CPU and RSS of {name} are in the log: {stats}")
+        states = [text for code, _, text in events if code == 0x0106]
+        self.assertIn("from=booting to=running", states, "samples made the box running")
+        self.assertTrue(any(t.endswith("to=degraded") for t in states),
+                        f"a killed child made the box degraded: {states}")
+        self.assertTrue(any(t == "from=degraded to=running" for t in states),
+                        "and its restart made it running again")
+        self.assertIn("light_off reason=no_pins", self.output(), "no pins, no light, no fuss")
         sup_events = [src for code, src, _ in events if code >> 8 == 0x01]
         self.assertTrue(sup_events, "the supervisor's own events reached the log")
         self.assertTrue(all(src == 3 for src in sup_events),

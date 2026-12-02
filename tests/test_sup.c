@@ -87,6 +87,38 @@ static void stat_fields_are_counted_from_the_last_paren(void)
     CHECK(sup_parse_stat("no paren at all", &st) == -1, "a line with no name is refused");
 }
 
+static void box_state_follows_children_ring_and_samples(void)
+{
+    sup_box_in_t in = { .children_ok = true };
+    CHECK(sup_box_state(&in) == BOX_BOOTING, "no sample yet: booting");
+    in.sampled_ever = in.sampled_recently = true;
+    CHECK(sup_box_state(&in) == BOX_RUNNING, "samples flowing, all up: running");
+    in.sampled_recently = false;
+    CHECK(sup_box_state(&in) == BOX_WAITING, "samples stopped: waiting for the car");
+    in.children_ok = false;
+    CHECK(sup_box_state(&in) == BOX_DEGRADED, "a child down: degraded");
+    in.children_ok = true;
+    in.backlog = true;
+    in.sampled_recently = true;
+    CHECK(sup_box_state(&in) == BOX_DEGRADED, "storaged not draining: degraded");
+}
+
+static void light_patterns(void)
+{
+    const unsigned yellow = SUP_LIGHT_RED | SUP_LIGHT_GREEN;
+    CHECK(sup_light(BOX_BOOTING, 0) == yellow && sup_light(BOX_BOOTING, 777) == yellow,
+          "booting is steady yellow");
+    CHECK(sup_light(BOX_RUNNING, 100) == SUP_LIGHT_GREEN && sup_light(BOX_RUNNING, 500) == 0,
+          "running is a short green pulse each second");
+    CHECK(sup_light(BOX_DEGRADED, 50) == SUP_LIGHT_RED && sup_light(BOX_DEGRADED, 200) == 0 &&
+          sup_light(BOX_DEGRADED, 300) == SUP_LIGHT_RED, "degraded blinks red at 4 Hz");
+    CHECK(sup_light(BOX_WAITING, 100) == yellow && sup_light(BOX_WAITING, 1000) == 0,
+          "waiting is a yellow blink every two seconds");
+    unsigned lit = 0;
+    for (int64_t t = 0; t < 4000; t += 10) lit |= sup_light(BOX_RUNNING, t);
+    CHECK(lit == SUP_LIGHT_GREEN, "running never shows red");
+}
+
 int main(void)
 {
     backoff_doubles_to_the_cap();
@@ -95,5 +127,7 @@ int main(void)
     exits_spread_past_the_window_are_not_a_storm();
     zero_minimum_means_the_default();
     stat_fields_are_counted_from_the_last_paren();
+    box_state_follows_children_ring_and_samples();
+    light_patterns();
     return failures == 0 ? 0 : 1;
 }

@@ -49,4 +49,30 @@ typedef struct {
  * the fields are counted from its last ')'. Returns 0, or -1 if the text is not one. */
 int sup_parse_stat(const char *text, sup_stat_t *out);
 
+/* The box's state, from which the light is driven (DESIGN 6, D-027). WAITING is a box
+ * that has recorded and now hears nothing: engine off, key in ACC, or the dongle gone. */
+typedef enum { BOX_BOOTING, BOX_WAITING, BOX_RUNNING, BOX_DEGRADED } sup_box_t;
+
+#define SUP_QUIET_MS    10000   /* no new sample for this long: not RUNNING */
+#define SUP_BACKLOG_MS  30000   /* a ring over half full this long: storaged is stuck */
+
+typedef struct {
+    bool children_ok;       /* every enabled child is running */
+    bool backlog;           /* the ring is over half full: storaged is not draining */
+    bool sampled_ever;      /* a sample has been pushed since the supervisor started */
+    bool sampled_recently;  /* within SUP_QUIET_MS */
+} sup_box_in_t;
+
+sup_box_t   sup_box_state(const sup_box_in_t *in);
+const char *sup_box_name(sup_box_t b);
+
+/* The light's colors as bits, in the order --led-pins names the pins. */
+#define SUP_LIGHT_RED   1u
+#define SUP_LIGHT_GREEN 2u
+#define SUP_LIGHT_BLUE  4u
+
+/* Which colors are lit at t_ms: BOOTING steady yellow, WAITING a yellow blink every 2 s,
+ * RUNNING a green pulse every second, DEGRADED red at 4 Hz. */
+unsigned sup_light(sup_box_t b, int64_t t_ms);
+
 #endif

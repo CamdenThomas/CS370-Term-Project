@@ -66,3 +66,34 @@ int sup_parse_stat(const char *text, sup_stat_t *out)
     out->rss_pages = want[2];
     return 0;
 }
+
+sup_box_t sup_box_state(const sup_box_in_t *in)
+{
+    if (!in->children_ok || in->backlog) return BOX_DEGRADED;
+    if (in->sampled_recently) return BOX_RUNNING;
+    return in->sampled_ever ? BOX_WAITING : BOX_BOOTING;
+}
+
+const char *sup_box_name(sup_box_t b)
+{
+    switch (b) {
+    case BOX_BOOTING:  return "booting";
+    case BOX_WAITING:  return "waiting";
+    case BOX_RUNNING:  return "running";
+    case BOX_DEGRADED: return "degraded";
+    }
+    return "?";
+}
+
+unsigned sup_light(sup_box_t b, int64_t t_ms)
+{
+    const unsigned yellow = SUP_LIGHT_RED | SUP_LIGHT_GREEN;
+    int64_t t = t_ms < 0 ? 0 : t_ms;
+    switch (b) {
+    case BOX_BOOTING:  return yellow;
+    case BOX_WAITING:  return t % 2000 < 200 ? yellow : 0u;
+    case BOX_RUNNING:  return t % 1000 < 200 ? SUP_LIGHT_GREEN : 0u;
+    case BOX_DEGRADED: return t % 250 < 125 ? SUP_LIGHT_RED : 0u;
+    }
+    return 0u;
+}

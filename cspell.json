@@ -126,6 +126,7 @@
     "getnameinfo",
     "getrusage",
     "Ghostty",
+    "gpiochip",
     "ghsetup",
     "gitignore",
     "gitmessage",

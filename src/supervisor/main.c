@@ -17,6 +17,12 @@
  * descriptor or a process. A physically absent adapter is not a crash: obdd stays up and
  * retries /dev/obd itself (src/obd/main.c), so only a real exit reaches the backoff.
  *
+ * It watches the ring it made: a sample pushed in the last 10 s is a box RUNNING, none
+ * since start BOOTING, none lately WAITING (engine off, key in ACC, dongle gone); a child
+ * not running, or a ring over half full, is DEGRADED, and a ring that stays over half
+ * full for 30 s means storaged is alive but stuck, so it is killed and restarted. Each
+ * change is an event, and drives the tri-color light (D-027) when --led-pins names it.
+ *
  * On SIGTERM or SIGINT it stops the children in reverse order, storaged last so it
  * drains what obdd pushed, each with SIGTERM and then, after 5 s, SIGKILL.
  *
@@ -24,18 +30,21 @@
  *              [--replay CAPTURE [--speed X]] [--src live|replay|synth]
  *              [--http-bind ADDR] [--http-port N] [--without NAME]...
  *              [--backoff-ms N] [--heartbeat-s N]
+ *              [--led-pins R,G[,B]] [--led-chip PATH] [--led-active-low]
  *
  * --bin is where the daemons are (default: the supervisor's own directory). --replay runs
  * obdd on a capture instead of /dev/obd: the demo's bench rig. --src labels the
  * supervisor's and storaged's own records (default live, replay with --replay). --without
  * leaves a daemon out. --backoff-ms sets the first restart delay (default 1000), so tests
- * and the demo need not wait. Exit codes: 0 after SIGTERM or SIGINT, 1 if it cannot start,
+ * and the demo need not wait. --led-pins are line offsets on --led-chip (default
+ * /dev/gpiochip0, the Pi's header); without them there is no light. Exit codes: 0 after SIGTERM or SIGINT, 1 if it cannot start,
  * 2 on bad arguments.
  */
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
 #include "ipc/uds.h"
+#include "supervisor/light.h"
 #include "supervisor/sup.h"
 
 #include <errno.h>
@@ -92,6 +101,12 @@ typedef struct {
     unsigned    heartbeat_s;
     int64_t     next_beat_ms;
     uint64_t    restarts;
+    light_t     light;
+    sup_box_t   box;
+    uint64_t    last_head;          /* the ring's head at the last look */
+    int64_t     last_sample_ms;
+    bool        sampled_ever;
+    int64_t     backlog_since_ms;   /* 0 when the ring is not over half full */
 } sup_t;
 
 static volatile sig_atomic_t g_stop;
@@ -125,6 +140,7 @@ static int usage(void)
             "                  [--replay CAPTURE [--speed X]] [--src live|replay|synth]\n"
             "                  [--http-bind ADDR] [--http-port N] [--without NAME]...\n"
             "                  [--backoff-ms N] [--heartbeat-s N]\n"
+            "                  [--led-pins R,G[,B]] [--led-chip PATH] [--led-active-low]\n"
             "exit status: 0 stopped by SIGTERM or SIGINT, 1 could not start, 2 bad arguments\n");
     return 2;
 }
@@ -282,6 +298,63 @@ static void stop_child(child_t *c)
     c->state = C_STOPPED;
 }
 
+/* "17,27,22": up to LIGHT_MAX_PINS line offsets. */
+static bool parse_pins(const char *s, unsigned *pins, unsigned *n)
+{
+    *n = 0;
+    while (*s != '\0' && *n < LIGHT_MAX_PINS) {
+        char *end;
+        if (*s < '0' || *s > '9') return false;
+        unsigned long v = strtoul(s, &end, 10);
+        if (v > 511 || (*end != ',' && *end != '\0')) return false;
+        pins[(*n)++] = (unsigned)v;
+        s = *end == ',' ? end + 1 : end;
+    }
+    return *s == '\0' && *n >= 2;
+}
+
+/* The box's state from its children and its ring, as an event when it changes, and the
+ * light's colors for this instant. */
+static void observe(sup_t *s, int64_t now)
+{
+    uint64_t head = atomic_load_explicit(&s->ring->head, memory_order_acquire);
+    if (head != s->last_head) {
+        s->last_head = head;
+        s->last_sample_ms = now;
+        s->sampled_ever = true;
+    }
+
+    size_t depth = ring_depth(s->ring);
+    bool backlog = depth > RING_CAPACITY / 2;
+    child_t *st = &s->c[CH_STORAGED];
+    if (!backlog) {
+        s->backlog_since_ms = 0;
+    } else if (s->backlog_since_ms == 0) {
+        s->backlog_since_ms = now;
+    } else if (now - s->backlog_since_ms >= SUP_BACKLOG_MS && st->state == C_RUNNING) {
+        /* Alive but not draining: only a restart frees obdd's slots (DESIGN 4, ring). */
+        ev_send(&s->ev, EV_SUP_RING_BACKLOG, s->src, "depth=%zu action=restart_storaged", depth);
+        if (kill(st->pid, SIGKILL) != 0 && errno != ESRCH)
+            LOG_E("kill_failed name=storaged pid=%d errno=%d (%s)", (int)st->pid, errno,
+                  strerror(errno));
+        s->backlog_since_ms = now;   /* give the new storaged its own 30 s */
+    }
+
+    sup_box_in_t in = { .children_ok = true, .backlog = backlog,
+                        .sampled_ever = s->sampled_ever,
+                        .sampled_recently = s->sampled_ever &&
+                                            now - s->last_sample_ms < SUP_QUIET_MS };
+    for (int i = 0; i < N_CHILDREN; i++)
+        if (s->c[i].enabled && s->c[i].state != C_RUNNING) in.children_ok = false;
+    sup_box_t box = sup_box_state(&in);
+    if (box != s->box) {
+        ev_send(&s->ev, EV_SUP_BOX_STATE, s->src, "from=%s to=%s", sup_box_name(s->box),
+                sup_box_name(box));
+        s->box = box;
+    }
+    light_set(&s->light, sup_light(box, now));
+}
+
 /* One process's CPU and RSS, as an event: EVALUATION 3's per-process figures come from
  * these, at start and hourly, so they are in the log itself and not only the journal. */
 static void report_stats(sup_t *s, const char *name, pid_t pid)
@@ -378,8 +451,15 @@ int main(int argc, char **argv)
     size_t n_without = 0;
     unsigned long backoff_ms = SUP_BACKOFF_MIN_MS, heartbeat_s = 3600, v;
 
+    const char *led_chip = "/dev/gpiochip0";
+    unsigned led_pins[LIGHT_MAX_PINS], n_pins = 0;
+    bool led_active_low = false;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *val = i + 1 < argc ? argv[i + 1] : NULL;
+        if (strcmp(a, "--led-active-low") == 0) {
+            led_active_low = true;
+            continue;
+        }
         if (val == NULL) return usage();
         i++;
         if (strcmp(a, "--bin") == 0) bin_arg = val;
@@ -394,6 +474,8 @@ int main(int argc, char **argv)
         else if (strcmp(a, "--without") == 0 && n_without < N_CHILDREN) without[n_without++] = val;
         else if (strcmp(a, "--backoff-ms") == 0 && parse_uint(val, 1, 600000, &v)) backoff_ms = v;
         else if (strcmp(a, "--heartbeat-s") == 0 && parse_uint(val, 1, 86400, &v)) heartbeat_s = v;
+        else if (strcmp(a, "--led-pins") == 0 && parse_pins(val, led_pins, &n_pins)) {}
+        else if (strcmp(a, "--led-chip") == 0) led_chip = val;
         else return usage();
     }
     if (src_name == NULL) src_name = replay != NULL ? "replay" : "live";
@@ -439,6 +521,9 @@ int main(int argc, char **argv)
     }
     s.heartbeat_s = (unsigned)heartbeat_s;
     ev_sender_init(&s.ev, events);
+    s.light.fd = -1;
+    if (n_pins > 0) (void)light_open(&s.light, led_chip, led_pins, n_pins, led_active_low);
+    else LOG_I("light_off reason=no_pins: --led-pins names them");
 
     char names[64] = "";
     size_t nn = 0;
@@ -472,12 +557,14 @@ int main(int argc, char **argv)
             if ((c->state == C_WAITING || c->state == C_FAILED) && now >= c->restart_at_ms)
                 start_child(&s, c, now);
         }
+        observe(&s, now);
         (void)ev_flush(&s.ev);
         heartbeat(&s, now);
     }
 
     LOG_I("stopping signal=%d", (int)g_stop);
     for (int i = N_CHILDREN - 1; i >= 0; i--) stop_child(&s.c[i]);
+    light_close(&s.light);    /* dark: the box is off duty */
     ev_sender_close(&s.ev);   /* storaged is gone: what is queued is in the journal */
     ring_detach(s.ring);
     int rc = ring_destroy(RING_NAME_OBD) == 0 ? 0 : 1;
