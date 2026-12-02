@@ -171,12 +171,16 @@ clean shutdown; mechanism D is designed for exactly that, and the root filesyste
 mounted read-only so a cut cannot corrupt the operating system (`rofs`). A clock module on
 I2C keeps wall time while the box is off (`rtcspec`); without one, records carry
 `WALL_UNTRUSTED`, time is monotonic within a boot and ordered across boots by `boot_id`,
-and `analyzed` keeps learning bins but holds cross-drive trends. A DS3231 is to be ordered
-on 2026-12-02 (`rtc`). Until it is fitted, the soak's calendar comes from a written key-on
-and key-off log, cross-checked against counters the car keeps across key cycles: warm-ups
-(PID 30), distance (31) and engine run time (1F this start, 4E since codes cleared). OBD2
-carries no date or time of day, and none of these counts while the engine is off, so they
-order and time drives but cannot measure the gaps between them.
+and `analyzed` keeps learning bins but holds cross-drive trends. The clock is an Adafruit
+PiRTC, a DS3231 that presses onto the header with a built-in backup cell, so the sealed
+box has nothing to solder and nothing the owner ever changes (Camden, 2026-12-02; ordered
+that day, due 12-03, `rtc`). With it every record carries real wall time, parked gaps
+included, and the soak's calendar is the log itself. A written key-on and key-off log is
+kept anyway, as a witness and as the fallback if the clock is not fitted, cross-checked
+against counters the car keeps across key cycles: warm-ups (PID 30), distance (31) and
+engine run time (1F this start, 4E since codes cleared). OBD2 carries no date or time of
+day, and none of these counts while the engine is off, so they order and time drives but
+cannot measure the gaps between them.
 
 | State | Entered when | Supervisor does | Light (D-027) |
 | --- | --- | --- | --- |
@@ -195,7 +199,7 @@ order and time drives but cannot measure the gaps between them.
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
-| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from 2026-12-03, every daemon running | sessions with gaps; the professor confirmed this reading |
+| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from the morning of 2026-12-04, every daemon running | sessions with gaps; the professor confirmed this reading |
 | Recording from key-on | a ~30 s Pi 4 boot (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
