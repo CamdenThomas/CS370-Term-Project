@@ -33,7 +33,7 @@ DAEMON_BIN = $(addprefix $(BIN)/,$(DAEMONS))
 TEST_SRC   = $(wildcard tests/test_*.c)
 TEST_BIN   = $(TEST_SRC:tests/%.c=$(BIN)/%)
 
-.PHONY: all test asan memcheck replay deploy clean boundary boardcheck \
+.PHONY: all test asan memcheck replay deploy clean boundary \
         toolcheck run-status
 
 all: $(DAEMON_BIN)
@@ -59,7 +59,7 @@ $(BIN)/test_%: tests/test_%.c $(COMMON_OBJ)
 
 # `all` first: every daemon must compile under the same flags as the tests, so `make asan`
 # builds the daemons with the sanitizers too, not only the unit tests.
-test: all $(TEST_BIN) boundary boardcheck toolcheck
+test: all $(TEST_BIN) boundary toolcheck
 	@fail=0; for t in $(TEST_BIN); do \
 		printf '%-28s ' "$$(basename $$t)"; \
 		if $$t; then echo PASS; else echo FAIL; fail=1; fi; done; \
@@ -72,12 +72,8 @@ boundary:
 	@tests/boundary/check.sh --selftest tests/boundary/cases
 	@tests/boundary/check.sh . && echo "boundary                     PASS"
 
-# docs/milestones.md is the board (D-020) - every task, question and decision
-# in the project is a checkbox there. Validate it in the same gate as the C.
-boardcheck:
-	@$(PY) tools/test_board.py
-
-# Python tool tests (stdlib unittest, tests/tools/). The venv is made on first use, and
+# Python tool tests (stdlib unittest, tests/tools/), docs/milestones.md's checks among them
+# (test_board_sync.py: the board, D-020, is validated in the same gate as the C). The venv is made on first use, and
 # refreshed when a requirements file changes, so a fresh clone stays green; it needs the
 # network for that install. Dev only (D-032).
 .venv/.installed: tools/requirements.txt tools/requirements-analysis.txt

@@ -45,8 +45,9 @@ purpose. Only a human ticks a question, decision or hardware line (CLAUDE.md §7
 
 ## Checks
 
-- `make test` runs `tools/test_board.py`: parser tests, then the real list must parse,
-  every tag must be unique, and every milestone needs a due date and at least one box.
+- `make test` runs `tests/tools/test_board_sync.py`: parser tests, then the real list
+  must parse, every tag must be unique, and every milestone needs a due date and at least
+  one box.
 - CI (`.github/workflows/board.yml`) runs the same test, plus `board_sync.py --check
   --no-board` to catch a forgotten sync, plus a soft check that every PR body says
   `Closes #<n>`.

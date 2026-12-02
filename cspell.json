@@ -71,7 +71,6 @@
     "bluetoothctl",
     "bluez",
     "bnum",
-    "boardcheck",
     "boardlist",
     "boardmerge",
     "boardpath",

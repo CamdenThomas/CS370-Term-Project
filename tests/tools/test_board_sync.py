@@ -1,4 +1,6 @@
-"""board_sync: reconcile docs/milestones.md with GitHub, against a fake `gh`."""
+"""board_sync: docs/milestones.md parsed, checked and reconciled with GitHub (a fake `gh`).
+
+Board CI runs this file alone, with the standard library: python -m unittest."""
 import contextlib
 import io
 import json
@@ -121,6 +123,82 @@ class Sync(unittest.TestCase):
         code, _ = self.run_sync(FakeGh(), "--check")
         self.assertEqual(code, 1)
         self.assertEqual(self.read_doc(), DOC)
+
+
+PARSE = """\
+<!-- board-sync:milestones -->
+| M | Deliverable | Week | Due | Team hrs | Progress |
+| --- | --- | --- | --- | --- | --- |
+| M1 | Memo | 5 | 2026-09-27 | 3 | — |
+| M2 | Design | 6 | 2026-10-11 | 8 | — |
+<!-- /board-sync:milestones -->
+
+## M1 — Memo
+
+- [x] **Exit criterion one** `crit` @camden <!-- #7 -->
+- [ ] M1 hw: a task whose words run long enough to wrap onto a
+      second line `long-one` @lance
+      <!-- #8 -->
+- [ ] A brand-new line with no tag yet
+
+## M2 — Design
+
+- [ ] Decide: something `dec`
+"""
+
+
+class Parse(unittest.TestCase):
+    def setUp(self):
+        self.b = B.parse(PARSE)
+        self.one, self.two, self.new, self.dec = self.b.items
+
+    def test_fields_of_a_line(self):
+        self.assertEqual(list(self.b.rows), ["M1", "M2"])
+        one = self.one
+        self.assertEqual((one.checked, one.number, one.owner, one.slug),
+                         (True, 7, "camden", "crit"))
+        self.assertEqual(one.title, "M1: Exit criterion one", "bold stripped, prefix added")
+        self.assertIsNone(self.new.number)
+        self.assertFalse(self.new.checked)
+        self.assertEqual((self.dec.milestone, self.dec.title), ("M2", "M2: Decide: something"))
+
+    def test_continuation_lines_are_joined_and_a_prefix_is_kept(self):
+        two = self.two
+        self.assertEqual((two.number, two.owner, two.slug), (8, "lance", "long-one"))
+        self.assertTrue(two.title.startswith("M1 hw: a task"))
+        self.assertTrue(two.title.endswith("second line"))
+
+    def test_a_tag_and_a_tick_are_written_back(self):
+        B.set_tag(self.b, self.new, 42)
+        B.set_checked(self.b, self.new)
+        again = B.parse(B.render(self.b))
+        self.assertEqual([i.number for i in again.items], [7, 8, 42, None])
+        self.assertTrue(again.items[2].checked)
+        self.assertIn("| M1 | Memo | 5 | 2026-09-27 | 3 | 🟡 2/3 |", B.render(self.b))
+
+    def test_malformed_boards_are_refused(self):
+        for bad, why in [("- [ ] orphan line", "checkbox outside a section"),
+                         ("## M1\n- [ ] a <!-- #1 -->\n- [ ] b <!-- #1 -->", "duplicate tag"),
+                         ("## M1\n- [ ] a @nobody", "unknown owner")]:
+            with self.subTest(why), self.assertRaises(B.Fail):
+                B.parse(bad)
+
+
+class TheBoard(unittest.TestCase):
+    """The real docs/milestones.md: it parses, and every milestone is well-formed."""
+
+    def setUp(self):
+        self.b = B.parse(B.LIST_DOC.read_text(encoding="utf-8"))
+
+    def test_milestones_m0_to_m6_each_with_a_date_and_a_box(self):
+        self.assertEqual(list(self.b.rows), [f"M{n}" for n in range(7)])
+        for ms, cells in self.b.rows.items():
+            self.assertRegex(cells[3], r"^\d{4}-\d{2}-\d{2}$", f"{ms}'s Due")
+            self.assertTrue(any(it.milestone == ms for it in self.b.items), f"{ms} has no box")
+
+    def test_slugs_are_unique(self):
+        slugs = [it.slug for it in self.b.items if it.slug]
+        self.assertEqual(sorted({s for s in slugs if slugs.count(s) > 1}), [])
 
 
 class Render(unittest.TestCase):
