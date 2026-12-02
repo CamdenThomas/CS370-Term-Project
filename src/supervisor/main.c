@@ -577,10 +577,8 @@ int main(int argc, char **argv)
         else return usage();
     }
     if (src_name == NULL) src_name = replay != NULL ? "replay" : "live";
-    if (strcmp(src_name, "live") == 0) s.src = SRC_LIVE;
-    else if (strcmp(src_name, "replay") == 0) s.src = SRC_REPLAY;
-    else if (strcmp(src_name, "synth") == 0) s.src = SRC_SYNTH;
-    else return usage();
+    s.src = (uint8_t)log_src_parse(src_name);
+    if (s.src == SRC_INVALID) return usage();
 
     log_init("supervisor", LOG_INFO);
     log_set_src((data_src_t)s.src);
