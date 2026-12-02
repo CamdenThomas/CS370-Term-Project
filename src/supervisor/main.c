@@ -30,7 +30,7 @@
  *              [--replay CAPTURE [--speed X]] [--src live|replay|synth]
  *              [--http-bind ADDR] [--http-port N] [--without NAME]...
  *              [--backoff-ms N] [--heartbeat-s N]
- *              [--led-pins R,G[,B]] [--led-chip PATH] [--led-active-low]
+ *              [--led-pins R,G[,B]] [--led-chip PATH] [--led-active-low] [--ctl PATH]
  *
  * --bin is where the daemons are (default: the supervisor's own directory). --replay runs
  * obdd on a capture instead of /dev/obd: the demo's bench rig. --src labels the
@@ -39,6 +39,10 @@
  * and the demo need not wait. --led-pins are line offsets on --led-chip (default
  * /dev/gpiochip0, the Pi's header); without them there is no light. Exit codes: 0 after SIGTERM or SIGINT, 1 if it cannot start,
  * 2 on bad arguments.
+ *
+ * It answers `status` on the control socket --ctl (default /run/carwatch/ctl.sock, D-043,
+ * docs/API.md §4.1), at most CTL_PER_TICK clients a tick, each from this same loop: a
+ * socket it cannot make is logged and the box runs without it.
  */
 #include "common/events.h"
 #include "common/log.h"
@@ -64,6 +68,8 @@
 #define TICK_MS        100
 #define STOP_GRACE_MS  5000
 #define MAX_ARGS       12
+#define CTL_PER_TICK   4
+#define CLOCK_STATE    "/run/carwatch-clock.state"   /* scripts/clock_boot.sh writes it */
 
 typedef enum { C_WAITING, C_RUNNING, C_FAILED, C_STOPPED } cstate_t;
 
@@ -107,6 +113,9 @@ typedef struct {
     int64_t     last_sample_ms;
     bool        sampled_ever;
     int64_t     backlog_since_ms;   /* 0 when the ring is not over half full */
+    int64_t     started_ms;
+    bool        sampled_recently;
+    int         ctl_fd;             /* -1 when there is no control socket */
 } sup_t;
 
 static volatile sig_atomic_t g_stop;
@@ -141,6 +150,7 @@ static int usage(void)
             "                  [--http-bind ADDR] [--http-port N] [--without NAME]...\n"
             "                  [--backoff-ms N] [--heartbeat-s N]\n"
             "                  [--led-pins R,G[,B]] [--led-chip PATH] [--led-active-low]\n"
+            "                  [--ctl PATH]\n"
             "exit status: 0 stopped by SIGTERM or SIGINT, 1 could not start, 2 bad arguments\n");
     return 2;
 }
@@ -344,6 +354,7 @@ static void observe(sup_t *s, int64_t now)
                         .sampled_ever = s->sampled_ever,
                         .sampled_recently = s->sampled_ever &&
                                             now - s->last_sample_ms < SUP_QUIET_MS };
+    s->sampled_recently = in.sampled_recently;
     for (int i = 0; i < N_CHILDREN; i++)
         if (s->c[i].enabled && s->c[i].state != C_RUNNING) in.children_ok = false;
     sup_box_t box = sup_box_state(&in);
@@ -355,9 +366,10 @@ static void observe(sup_t *s, int64_t now)
     light_set(&s->light, sup_light(box, now));
 }
 
-/* One process's CPU and RSS, as an event: EVALUATION 3's per-process figures come from
- * these, at start and hourly, so they are in the log itself and not only the journal. */
-static void report_stats(sup_t *s, const char *name, pid_t pid)
+/* One process's CPU time in ms and RSS in KiB, from /proc/<pid>/stat. Returns 0, or -1
+ * having logged why. */
+static int read_stat(const char *name, pid_t pid, uint64_t *cpu_ms, uint64_t *utime_ms,
+                     uint64_t *rss_kib)
 {
     char path[64], text[512];
     snprintf(path, sizeof path, "/proc/%d/stat", (int)pid);
@@ -365,7 +377,7 @@ static void report_stats(sup_t *s, const char *name, pid_t pid)
     if (f == NULL) {
         LOG_W("stat_unreadable name=%s path=%s errno=%d (%s)", name, path, errno,
               strerror(errno));
-        return;
+        return -1;
     }
     size_t n = fread(text, 1, sizeof text - 1, f);
     (void)fclose(f);
@@ -373,22 +385,109 @@ static void report_stats(sup_t *s, const char *name, pid_t pid)
     sup_stat_t st;
     if (sup_parse_stat(text, &st) != 0) {
         LOG_W("stat_unparsed name=%s pid=%d", name, (int)pid);
-        return;
+        return -1;
     }
     /* A child read in the instant of its exec, or as it exits, has no pages mapped: that
      * is no reading, and a zero would pull EVALUATION's per-process figures down. */
     if (st.rss_pages == 0) {
         LOG_I("stat_skipped name=%s pid=%d reason=no_resident_pages", name, (int)pid);
-        return;
+        return -1;
     }
     long tck = sysconf(_SC_CLK_TCK), page = sysconf(_SC_PAGESIZE);
     if (tck <= 0 || page <= 0) {
         LOG_W("sysconf_failed clk_tck=%ld pagesize=%ld", tck, page);
-        return;
+        return -1;
     }
+    *utime_ms = st.utime_ticks * 1000u / (uint64_t)tck;
+    *cpu_ms = *utime_ms + st.stime_ticks * 1000u / (uint64_t)tck;
+    *rss_kib = st.rss_pages * (uint64_t)page / 1024u;
+    return 0;
+}
+
+/* One process's CPU and RSS, as an event: EVALUATION 3's per-process figures come from
+ * these, at start and hourly, so they are in the log itself and not only the journal. */
+static void report_stats(sup_t *s, const char *name, pid_t pid)
+{
+    uint64_t cpu_ms, utime_ms, rss_kib;
+    if (read_stat(name, pid, &cpu_ms, &utime_ms, &rss_kib) != 0) return;
     ev_send(&s->ev, EV_SUP_STATS, s->src, "name=%s pid=%d utime_ms=%" PRIu64 " stime_ms=%"
-            PRIu64 " rss_kib=%" PRIu64, name, (int)pid, st.utime_ticks * 1000u / (uint64_t)tck,
-            st.stime_ticks * 1000u / (uint64_t)tck, st.rss_pages * (uint64_t)page / 1024u);
+            PRIu64 " rss_kib=%" PRIu64, name, (int)pid, utime_ms, cpu_ms - utime_ms, rss_kib);
+}
+
+/* One process's line of status: its numbers only while it runs. */
+static void status_proc(sup_proc_t *p, const char *name, const char *state, pid_t pid,
+                        int64_t up_ms, unsigned restarts)
+{
+    memset(p, 0, sizeof *p);
+    p->name = name;
+    p->state = state;
+    p->restarts = restarts;
+    if (pid <= 0) return;
+    uint64_t cpu_ms, utime_ms, rss_kib;
+    if (read_stat(name, pid, &cpu_ms, &utime_ms, &rss_kib) != 0) return;
+    p->have_stat = true;
+    p->pid = (int)pid;
+    p->uptime_s = up_ms / 1000;
+    p->rss_kb = rss_kib;
+    p->cpu_pct = up_ms > 0 ? 100.0 * (double)cpu_ms / (double)up_ms : 0.0;
+}
+
+/* Whether scripts/clock_boot.sh found the PiRTC set at this boot. */
+static bool time_trusted(void)
+{
+    char line[16] = "";
+    FILE *f = fopen(CLOCK_STATE, "re");
+    if (f == NULL) return false;            /* no clock unit, or not run: not trusted */
+    bool ok = fgets(line, sizeof line, f) != NULL && strncmp(line, "trusted=1", 9) == 0;
+    (void)fclose(f);
+    return ok;
+}
+
+static const char *child_status(const child_t *c)
+{
+    if (!c->enabled) return "off";
+    switch (c->state) {
+    case C_RUNNING: return "up";
+    case C_WAITING: return "restarting";
+    case C_FAILED:  return "failed";
+    case C_STOPPED: return "off";
+    }
+    return "off";
+}
+
+/* Answers up to CTL_PER_TICK waiting clients, one request line each. */
+static void serve_ctl(sup_t *s, int64_t now)
+{
+    static sup_status_t st;
+    static char reply[4096];
+    char line[CTL_LINE_MAX];
+    for (int k = 0; k < CTL_PER_TICK; k++) {
+        int client = ctl_accept_line(s->ctl_fd, line, sizeof line);
+        if (client < 0) return;
+        memset(&st, 0, sizeof st);
+        status_proc(&st.proc[st.nproc++], "supervisor", "up", getpid(), now - s->started_ms,
+                    0);
+        for (int i = 0; i < N_CHILDREN; i++) {
+            const child_t *c = &s->c[i];
+            bool up = c->enabled && c->state == C_RUNNING;
+            status_proc(&st.proc[st.nproc++], c->name, child_status(c), up ? c->pid : 0,
+                        now - c->started_ms, c->starts > 0 ? c->starts - 1 : 0);
+        }
+        st.ring_depth = ring_depth(s->ring);
+        st.ring_capacity = RING_CAPACITY;
+        st.box = s->box;
+        st.light_fitted = s->light.fd >= 0;
+        st.dongle_up = s->sampled_recently;
+        st.time_trusted = time_trusted();
+        st.src = s->src == SRC_LIVE ? "live" : s->src == SRC_REPLAY ? "replay" : "synth";
+        st.samples = s->last_head;
+        size_t n = sup_ctl_reply(line, &st, reply, sizeof reply);
+        if (n == 0) {
+            LOG_E("ctl_reply_too_long cap=%zu", sizeof reply);
+            n = (size_t)snprintf(reply, sizeof reply, "err internal reply too long\n");
+        }
+        ctl_reply(client, reply, n);
+    }
 }
 
 static void heartbeat(sup_t *s, int64_t now)
@@ -453,6 +552,7 @@ int main(int argc, char **argv)
     const char *bin_arg = NULL, *log_dir = "/var/lib/carwatch/log";
     const char *events = EV_SOCK_DEFAULT, *port = "/dev/obd", *replay = NULL, *speed = "1";
     const char *src_name = NULL, *http_bind = "127.0.0.1", *http_port = "8080";
+    const char *ctl_path = CTL_SOCK_DEFAULT;
     const char *without[N_CHILDREN];
     size_t n_without = 0;
     unsigned long backoff_ms = SUP_BACKOFF_MIN_MS, heartbeat_s = 3600, v;
@@ -482,6 +582,7 @@ int main(int argc, char **argv)
         else if (strcmp(a, "--heartbeat-s") == 0 && parse_uint(val, 1, 86400, &v)) heartbeat_s = v;
         else if (strcmp(a, "--led-pins") == 0 && parse_pins(val, led_pins, &n_pins)) {}
         else if (strcmp(a, "--led-chip") == 0) led_chip = val;
+        else if (strcmp(a, "--ctl") == 0) ctl_path = val;
         else return usage();
     }
     if (src_name == NULL) src_name = replay != NULL ? "replay" : "live";
@@ -531,6 +632,7 @@ int main(int argc, char **argv)
     s.light.fd = -1;
     if (n_pins > 0) (void)light_open(&s.light, led_chip, led_pins, n_pins, led_active_low);
     else LOG_I("light_off reason=no_pins: --led-pins names them");
+    s.ctl_fd = ctl_listen(ctl_path);   /* -1: logged; the box records without it */
 
     char names[64] = "";
     size_t nn = 0;
@@ -547,13 +649,15 @@ int main(int argc, char **argv)
             s.ring->generation, names);
 
     int64_t now = mono_ms();
+    s.started_ms = now;
     s.next_beat_ms = now;
     for (int i = 0; i < N_CHILDREN; i++)
         if (s.c[i].enabled) start_child(&s, &s.c[i], now);
 
-    struct pollfd pfd = { .fd = g_wake[0], .events = POLLIN };
+    struct pollfd pfd[2] = { { .fd = g_wake[0], .events = POLLIN },
+                             { .fd = s.ctl_fd, .events = POLLIN } };   /* -1: ignored */
     while (!g_stop) {
-        if (poll(&pfd, 1, TICK_MS) < 0 && errno != EINTR)
+        if (poll(pfd, 2, TICK_MS) < 0 && errno != EINTR)
             LOG_E("poll_failed errno=%d (%s)", errno, strerror(errno));
         char drain[64];
         while (read(g_wake[0], drain, sizeof drain) > 0) {}
@@ -565,11 +669,13 @@ int main(int argc, char **argv)
                 start_child(&s, c, now);
         }
         observe(&s, now);
+        if (s.ctl_fd >= 0) serve_ctl(&s, now);
         (void)ev_flush(&s.ev);
         heartbeat(&s, now);
     }
 
     LOG_I("stopping signal=%d", (int)g_stop);
+    ctl_close(s.ctl_fd, ctl_path);   /* no answers from a box going off duty */
     for (int i = N_CHILDREN - 1; i >= 0; i--) stop_child(&s.c[i]);
     light_close(&s.light);    /* dark: the box is off duty */
     ev_sender_close(&s.ev);   /* storaged is gone: what is queued is in the journal */

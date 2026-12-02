@@ -4,6 +4,8 @@ kill -9 each child: it must come back as a new process, the supervisor must hold
 descriptors than before, no child may hold any of the supervisor's, and the log must say
 which child died and of what. A child that keeps dying must be put in FAILED after five
 exits, not restarted in a loop. SIGTERM stops everything with exit 0 and no orphan.
+`status` on the control socket reports every process, the ring and the box, each record
+labeled.
 
 Runs where make has built the daemons (make test builds them first); skips elsewhere. It
 uses the real ring name, so it must not run on a box whose supervisor is live.
@@ -11,6 +13,7 @@ uses the real ring name, so it must not run on a box whose supervisor is live.
 import os
 import re
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -59,6 +62,7 @@ class SupervisorE2E(unittest.TestCase):
         d = self.dir.name
         self.link = os.path.join(d, "obd")
         self.sock = os.path.join(d, "ev.sock")
+        self.ctl = os.path.join(d, "ctl.sock")
         self.logdir = os.path.join(d, "log")
         self.out_path = os.path.join(d, "supervisor.out")
         self.sim = obdsim.PtyServer(link=self.link, latency=0.04).__enter__()
@@ -79,7 +83,7 @@ class SupervisorE2E(unittest.TestCase):
         self.sup = subprocess.Popen(
             [os.path.join(BIN, "supervisor"), "--bin", bin_dir, "--log-dir", self.logdir,
              "--events", self.sock, "--port", self.link, "--src", "synth",
-             "--http-port", "0", *extra],
+             "--http-port", "0", "--ctl", self.ctl, *extra],
             stdout=self.out, stderr=subprocess.STDOUT)
 
     def output(self):
@@ -96,6 +100,16 @@ class SupervisorE2E(unittest.TestCase):
                 return
             time.sleep(0.05)
         self.fail(f"timed out waiting for {what}\n--- supervisor output ---\n{self.output()}")
+
+    def ask(self, line):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(5)
+            c.connect(self.ctl)
+            c.sendall(line.encode() + b"\n")
+            reply = b""
+            while chunk := c.recv(4096):
+                reply += chunk
+        return reply.decode("ascii")
 
     def stop(self):
         self.sup.send_signal(signal.SIGTERM)
@@ -182,6 +196,28 @@ class SupervisorE2E(unittest.TestCase):
         self.assertIn("name=analyzed exits=5", self.output())
         self.assertEqual(len(self.starts("obdd")), 1, "the others were never disturbed")
         self.assertEqual(self.stop(), 0)
+
+    def test_status_on_the_control_socket_reports_every_process_and_the_box(self):
+        self.start(BIN, "--without", "analyzed")
+        self.wait_for(lambda: os.path.exists(self.ctl), "the control socket")
+        self.wait_for(lambda: 'dongle="up"' in self.ask("status"), "samples flowing")
+        reply = self.ask("status")
+        lines = reply.splitlines()
+        self.assertEqual(lines[-1], "ok", reply)
+        states = dict(re.findall(r'^proc name="(\w+)" state="(\w+)"', reply, re.M))
+        self.assertEqual(states, {"supervisor": "up", "storaged": "up", "obdd": "up",
+                                 "analyzed": "off", "statusd": "up"}, reply)
+        self.assertRegex(reply, r'proc name="analyzed" state="off" pid=null uptime_s=null')
+        self.assertRegex(reply, r'ring name="obd" depth=\d+ capacity=\d+')
+        self.assertRegex(reply, r'box state="running" light="none" dongle="up" '
+                                r'time_trusted=0')
+        self.assertRegex(reply, r"srcmix live=0 replay=0 synth=[1-9]\d*")
+        self.assertTrue(all(ln.endswith('src="synth"') for ln in lines[:-1]),
+                        "every record carries the label")
+        self.assertTrue(self.ask("verdicts").startswith("err unavailable verdicts"))
+        self.assertTrue(self.ask("bogus").startswith("err unknown_verb"))
+        self.assertEqual(self.stop(), 0)
+        self.assertFalse(os.path.exists(self.ctl), "the socket file goes with the supervisor")
 
 
 if __name__ == "__main__":

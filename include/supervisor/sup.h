@@ -75,4 +75,41 @@ const char *sup_box_name(sup_box_t b);
  * RUNNING a green pulse every second, DEGRADED red at 4 Hz. */
 unsigned sup_light(sup_box_t b, int64_t t_ms);
 
+/* The light's pattern in words, for status: yellow_steady, yellow_blink, green_pulse,
+ * red_blink. */
+const char *sup_light_name(sup_box_t b);
+
+/* What `status` on the control socket reports (docs/API.md §4.1), gathered by main.c. A
+ * process that is not running has have_stat false and reports null for its numbers. */
+#define SUP_MAX_PROCS 5u
+
+typedef struct {
+    const char *name;
+    const char *state;          /* up, restarting, failed, off */
+    bool        have_stat;
+    int         pid;
+    int64_t     uptime_s;
+    unsigned    restarts;
+    uint64_t    rss_kb;
+    double      cpu_pct;        /* CPU time over uptime, both since this process started */
+} sup_proc_t;
+
+typedef struct {
+    sup_proc_t  proc[SUP_MAX_PROCS];
+    size_t      nproc;
+    size_t      ring_depth, ring_capacity;
+    sup_box_t   box;
+    bool        light_fitted;
+    bool        dongle_up;      /* a sample within SUP_QUIET_MS */
+    bool        time_trusted;   /* /run/carwatch-clock.state says trusted=1 */
+    const char *src;            /* live, replay or synth: every record says it */
+    uint64_t    samples;        /* pushed to the ring since this supervisor started */
+} sup_status_t;
+
+/* The whole reply to one request line: `status` gives st's records and "ok"; verdicts,
+ * faults, series and baseline answer "err unavailable", since statusd reads those from
+ * the log (docs/API.md §5); anything else "err unknown_verb". Returns the reply's length,
+ * or 0 if it does not fit in cap (nothing half-written is sent). */
+size_t sup_ctl_reply(const char *request, const sup_status_t *st, char *out, size_t cap);
+
 #endif
