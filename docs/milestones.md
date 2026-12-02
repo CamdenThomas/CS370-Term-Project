@@ -19,9 +19,9 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 20/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 9/36 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 9/41 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/10 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/6 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | ⬜ 0/6 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -297,9 +297,21 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
 - [ ] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
-      source included, and `baseline` left unserved `apisign` <!-- #225 -->
+      source included, and `baseline` left unserved (answered 2026-12-02: signed as
+      written) `apisign` <!-- #225 -->
 - [ ] M4 question: who answers history queries: D-043's three sockets, or statusd
-      following the log (docs/API.md §5) `apiroute` <!-- #226 -->
+      following the log (docs/API.md §5) (answered 2026-12-02: statusd follows the log)
+      `apiroute` <!-- #226 -->
+- [ ] M4 interface: statusd's real source follows the committed log (docs/API.md §5);
+      agreed 2026-12-02: Lance, by 2026-12-07 `realsrc` <!-- #229 -->
+- [ ] M4 supervisor: answer `status` on /run/carwatch/ctl.sock (docs/API.md §4.1)
+      `ctlstatus` <!-- #230 -->
+- [ ] M4 process: Lance reviews the merged #222 (supervisor) and #224 (analyzed) on
+      GitHub; follow-up fixes are new PRs (agreed 2026-12-02) `latereview` <!-- #231 -->
+- [ ] M4 question: what the website is and where it runs: statusd's own page, a static
+      page statusd serves, or a server of its own `webplan` <!-- #232 -->
+- [ ] M4 question: Lance confirms the supervisor's handover to Camden (DESIGN.md §9)
+      `suphandover` <!-- #233 -->
 - [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
@@ -361,8 +373,8 @@ own subsystem).
 
 - [ ] M6 demo: a running car with live sensors at the demo, since the box is off at rest
       (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
-- [ ] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 `demoslot`
-      <!-- #219 -->
+- [ ] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 (booked:
+      Monday 2026-12-14 at noon) `demoslot` <!-- #219 -->
 - [ ] M6 demo: bench rig for CSB120: the Pi, obdsim replaying Forester drives labeled
       replay, the phone page, and live fault injection (kill -9, USB-C pull, dongle
       silent, a PID dropped) `demobench` <!-- #220 -->
