@@ -18,8 +18,8 @@
 # LED_PINS are the light's red, green and blue line offsets on /dev/gpiochip0 (board
 # #217); without them there is no light. HTTP_BIND is the address the phone page serves
 # on, the access point's once wifiap exists; loopback until then. WITHOUT names daemons to
-# leave out, space-separated: analyzed until it is more than a stub, which exits at once
-# and would hold the box in DEGRADED.
+# leave out, space-separated: the soak's fallback is WITHOUT=analyzed, scoring the log
+# afterwards with `analyzed --once`.
 #
 # RTC=1 turns on the PiRTC (DESIGN.md §6, board rtc #215): the I2C clock overlay in the
 # boot config, hwclock, no fake-hwclock (which would restore a stale saved time), and
