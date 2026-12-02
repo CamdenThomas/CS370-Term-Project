@@ -19,17 +19,19 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-11-29 | 30–40 | 🟡 5/30 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-06 | 10–14 | ⬜ 0/9 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-18 | — | ⬜ 0/4 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/30 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/9 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/4 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
-its Canvas date, 2026-10-28.</sub>
+its Canvas date, 2026-10-28. On 2026-12-02 Canvas's TPD3 (M4, M5 and M6 in one team
+submission) set M5 to 8 pm 2026-12-09 and demos to 12-09 through 12-16 in CSB120, signup
+closing 12-06; M4 is the soak's start in the Forester.</sub>
 <!-- /board-sync:milestones -->
 
-Note: M4 lands on Thanksgiving week. Pull the soak start earlier if at all possible —
-the handout explicitly recommends leaving margin to run the soak **twice**.
+Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin to run it
+**twice**: a second 48 hours must start by 8 pm 2026-12-07 to end before submission.
 
 ## M0 — Team formed; hardware ordered; repo + CLAUDE.md initialized
 
