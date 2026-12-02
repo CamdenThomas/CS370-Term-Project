@@ -1,0 +1,27 @@
+# carwatch: the supervisor, which starts and restarts every daemon (mechanism E, DESIGN.md
+# §2). scripts/install.sh fills the @...@ fields and installs it in place of the key-on
+# logger (carwatch-obdlog), since both would open /dev/obd.
+#
+# Power dies at key-off, so this unit is never stopped cleanly in the car: storaged's
+# recovery at the next boot is what makes that safe (mechanism D). systemd restarts the
+# supervisor itself if it dies; KillMode=control-group takes its children with it, and the
+# new supervisor starts them again.
+[Unit]
+Description=carwatch: supervisor of obdd, storaged, analyzed and statusd
+After=carwatch-rfcomm.service
+Wants=carwatch-rfcomm.service
+
+[Service]
+User=@USER@
+Group=@USER@
+SupplementaryGroups=@GROUPS@
+# /run/carwatch holds the event socket (D-042); made fresh at every start.
+RuntimeDirectory=carwatch
+ExecStart=@BIN@/supervisor --log-dir @LOG@ --http-bind @BIND@@ARGS@
+Restart=always
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
