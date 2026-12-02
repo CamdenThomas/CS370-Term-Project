@@ -19,9 +19,9 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 30/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 17/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/33 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/9 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/4 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-03 | 30–40 | 🟡 5/34 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/10 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-16 | — | ⬜ 0/6 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -314,6 +314,8 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
 - [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
+- [ ] M4 hardware: wire the tri-color light to the Pi's GPIO and record the pin numbers
+      `ledpins` <!-- #217 -->
 - [ ] M4 hardware: the box: shell, vents, USB-C port, light, mounting `encl` <!-- #66 -->
 - [x] M4 experiment: clean-shutdown time distribution and supercapacitor margin (cut
       2026-10-28) `expshut` <!-- #150 -->
@@ -335,6 +337,8 @@ Note: the soak starts 2026-12-03 in the Forester. The handout recommends margin 
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
       <!-- #75 -->
 - [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
+- [ ] M5 docs: PROBLEM.md as a product for any modern-car owner, with a named first user
+      `memofinal` <!-- #218 -->
 - [ ] M5 process: PROMPTLOG.md complete, both partners `promptlog` <!-- #76 -->
 - [ ] M5 process: REFLECTION.md, both partners `reflection` <!-- #77 -->
 - [ ] M5 submit: assemble the tarball and M5 transcript copy-out `tarball` <!-- #79 -->
@@ -349,7 +353,12 @@ modification** (each partner alone at the keyboard makes one small unseen change
 own subsystem).
 
 - [ ] M6 demo: a running car with live sensors at the demo, since the box is off at rest
-      `democar` <!-- #153 -->
+      (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
+- [ ] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 `demoslot`
+      <!-- #219 -->
+- [ ] M6 demo: bench rig for CSB120: the Pi, obdsim replaying Forester drives labeled
+      replay, the phone page, and live fault injection (kill -9, USB-C pull, dongle
+      silent, a PID dropped) `demobench` <!-- #220 -->
 - [ ] M6 demo: full rehearsal with surprise fault injection `demorehearse` <!-- #80 -->
 - [ ] M6 demo: live-modification practice `livemod` <!-- #81 -->
 - [ ] M6 demo: cross-boundary quiz `crossquiz` <!-- #82 -->
