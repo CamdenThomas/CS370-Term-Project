@@ -3,7 +3,7 @@
 <!-- cspell:words sendall -->
 
 **What the soak is (D-023):** a 48-hour wall-clock window of the car's normal use. The box
-boots at every key-on, records, and shuts down at every key-off, on the live car
+boots at every key-on, records, and loses power at every key-off, on the live car
 (`src=live`). The fake OBD2 port (`obdsim`) is a development tool and is never the soak's
 data source. The professor confirmed this reading (reported by Camden, 2026-10-26;
 board item `profmail`).
@@ -26,14 +26,6 @@ gaps between a logged shutdown and a logged boot.
 Raw, unedited logs are the graded deliverable. **Do not tidy them.** Real systems are
 never that tidy, and a cleaned soak log is the artifact this course is best equipped to
 notice.
-
-## Before the graded run
-
-Start soak-style runs at small scale from **M3**, not M4: daily drives, plus overnight
-bench runs on a home charger against `obdsim` (labeled `synth`) to find leaks. Every leak
-found in Week 9 is a crisis avoided in Week 14.
-
-Leave margin to run the graded soak **twice**. You will want to.
 
 ## Runbook: Friday 2026-12-04 to Sunday 2026-12-06, the Forester
 
