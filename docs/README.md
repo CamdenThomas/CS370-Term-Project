@@ -58,8 +58,7 @@ No document has an owner (D-026); "first author" is history, not an assignment.
 | Document | Answers |
 | --- | --- |
 | [`HARDWARE.md`](HARDWARE.md) | What is bought, how is it connected, and what has been measured? |
-| [`PID_SURVEY.md`](PID_SURVEY.md) | Which signals does each testbed car actually publish? |
-| [`hardware/first-drive.md`](hardware/first-drive.md) | How do we survey a car and log its first drive (D-033)? |
+| [`PID_SURVEY.md`](PID_SURVEY.md) | Which signals does each car publish, and how is a car surveyed and logged? |
 | [`DEMO.md`](DEMO.md) | How does the demo run with no car, and which faults do we inject live? |
 
 ## Outside `docs/`
