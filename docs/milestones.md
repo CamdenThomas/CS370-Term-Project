@@ -19,9 +19,9 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 20/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 11/41 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | ⬜ 0/10 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 1/6 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 13/41 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 2/6 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -304,7 +304,7 @@ by 8 pm 2026-12-07 to end before submission.
       `apiroute` <!-- #226 -->
 - [ ] M4 interface: statusd's real source follows the committed log (docs/API.md §5);
       agreed 2026-12-02: Lance, by 2026-12-07 `realsrc` <!-- #229 -->
-- [ ] M4 supervisor: answer `status` on /run/carwatch/ctl.sock (docs/API.md §4.1)
+- [x] M4 supervisor: answer `status` on /run/carwatch/ctl.sock (docs/API.md §4.1)
       `ctlstatus` <!-- #230 -->
 - [ ] M4 process: Lance reviews the merged #222 (supervisor) and #224 (analyzed) on
       GitHub; follow-up fixes are new PRs (agreed 2026-12-02) `latereview` <!-- #231 -->
@@ -322,7 +322,7 @@ by 8 pm 2026-12-07 to end before submission.
       running `expcrash` <!-- #60 -->
 - [ ] M4 experiment: fsync batch size — per record, 1 s and 10 s: latency, wear, loss
       `expbatch` <!-- #165 -->
-- [ ] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
+- [x] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
       false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
 - [ ] M4 ground truth: induce and label a vacuum leak on a testbed car `fvac` <!-- #62 -->
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
@@ -356,7 +356,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
       <!-- #75 -->
 - [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
-- [ ] M5 docs: PROBLEM.md as a product for any modern-car owner, with a named first user
+- [x] M5 docs: PROBLEM.md as a product for any modern-car owner, with a named first user
       `memofinal` <!-- #218 -->
 - [ ] M5 process: PROMPTLOG.md complete, both partners `promptlog` <!-- #76 -->
 - [ ] M5 process: REFLECTION.md, both partners `reflection` <!-- #77 -->
@@ -375,7 +375,7 @@ own subsystem).
       (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
 - [x] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 (booked:
       Monday 2026-12-14 at noon) `demoslot` <!-- #219 -->
-- [ ] M6 demo: bench rig for CSB120: the Pi, obdsim replaying Forester drives labeled
+- [x] M6 demo: bench rig for CSB120: the Pi, obdsim replaying Forester drives labeled
       replay, the phone page, and live fault injection (kill -9, USB-C pull, dongle
       silent, a PID dropped) `demobench` <!-- #220 -->
 - [ ] M6 demo: full rehearsal with surprise fault injection `demorehearse` <!-- #80 -->
