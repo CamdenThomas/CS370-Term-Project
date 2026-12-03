@@ -62,7 +62,7 @@ stresses a ring, and there is no sensor of our own to drive by interrupt.
 
 | Item | Component | Justification from the user's requirements | Measured by |
 | --- | --- | --- | --- |
-| D | `storaged`; checkpoints in `analyzed` | Power vanishes at every key-off and whenever the cable is pulled, yet the record and weeks of learned baselines must survive, and no baseline may learn a sample a cut later erased (D-031): append-only CRC'd records, 1 s commits, A/B checkpoints (D-025, D-035) | 50 cable pulls mid-write; records lost per cut; recovery time |
+| D | `storaged`; `analyzed` rebuilds from its log | Power vanishes at every key-off and whenever the cable is pulled, yet the record and weeks of learned baselines must survive, and no baseline may learn a sample a cut later erased (D-031): append-only CRC'd records, 1 s commits, and baselines rebuilt from committed records alone (D-025, D-035) | 50 cable pulls mid-write; records lost per cut; recovery time |
 | E | `supervisor`, `src/ipc/` | A recorder that dies silently harms an owner who thinks it is on duty. Analysis, the least trusted code, must not take capture or storage down; the page server, the only network code, must not either | `kill -9` each child 20×: detection, recovery, fd leaks |
 
 **Two distinct sensors that cooperate (handout §3.1).** The coolant thermistor, the
@@ -80,15 +80,15 @@ sensors as committed records labeled `live`.
 ## 3. Analysis: how normal is learned and a fault area named
 
 All our code (handout §3.3). Per committed sample, `analyzed` (1) bins by rpm × load ×
-coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps per-bin
-running mean and covariance (Welford), in A/B checkpoints; (3) scores the Mahalanobis
-distance from the bin's baseline, which fires when a *partnership* breaks; (4) fits
-Theil–Sen slopes of each area's residual across drives, shown on the page but not part of
-the claim, since one week of drives is not weeks of normal (Camden, 2026-12-02); (5)
-names the area by a rule we write: the sensor group in the table below that carries most
-of the residual, with no trained model (decided 2026-10-28); (6) surfaces verdicts through
-a hysteresis-and-dwell state machine, and the phone page shows the trends and statistics
-behind each one.
+coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps
+per-bin running mean and covariance (Welford), rebuilt from the log at every start; (3)
+scores the Mahalanobis distance from the bin's baseline, which fires when a *partnership*
+breaks; (4) fits Theil–Sen slopes of each area's residual across drives, shown on the page
+but not part of the claim, since one week of drives is not weeks of normal (Camden,
+2026-12-02); (5) names the area by a rule we write: the sensor group in the table below
+that carries most of the residual, with no trained model (decided 2026-10-28); (6)
+surfaces verdicts through a hysteresis-and-dwell state machine, and the phone page shows
+the trends and statistics behind each one.
 
 The Forester publishes every sensor below (`PID_SURVEY.md`); the CR-V is not yet
 surveyed.
@@ -123,7 +123,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | ring | consumer stalls | sequence gap; late heartbeat | refuse and count; restart `storaged`; red | `ring_full`, `heartbeat_late` |
 | storaged | power cut mid-write (every key-off) | bad CRC or no `COMMIT` at boot | truncate the tail and the open batch (D-025) | `recovered` |
 | storaged | disk full; `fsync` or write `EIO` | `ENOSPC`, return values | drop the oldest segment if allowed; hold the durable offset; degrade, red | `enospc`, `fsync_failed` |
-| analyzed | torn checkpoint | slot CRC | load the other slot, redo the batches since | `checkpoint_bad` |
+| analyzed | killed or cut mid-learning | — | nothing to repair: it keeps no state but the log, and rebuilds from it at start | its start line |
 | `statusd` | a bad or oversized request; the CSV report cannot be built (memory) | the parser's limits; the builder's return value | 4xx, 431 or 503; capture unaffected | `request_refused`, `report_failed` |
 | supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the log partition) |
 | clock | wall time untrusted at boot (no clock module, or its backup lost) | time before the build date | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `rtc_invalid` |
@@ -142,7 +142,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 - **Rates, measured:** 20.7 samples/s is 1.2 KB/s, about 4 MB per running hour; a 32 GB
   card holds years of two-hour days.
 - **Retention (D-041):** every segment is kept until the log filesystem is 80 % full, then
-  whole segments go oldest first, never one the newest checkpoint still needs. Text logs
+  whole segments go oldest first. Text logs
   go to the journal, persistent on the same partition, size-capped.
 - **fsync (D-035, `include/store/wal.h`):** commit every second; the 64-sample cap only
   bounds a replay burst, since live data brings 21 a second. A cut loses at most a second
@@ -155,8 +155,9 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
   truncates the rest (undo is truncation: nothing is overwritten), and writes a boot batch
   saying whether the last session ended clean. Since power dies at every key-off, almost
   every session ends unclean, and the soak measures recovery on every key cycle. `analyzed`
-  loads the newest valid checkpoint and redoes later batches through the live code path
-  (D-025).
+  keeps no checkpoint: at start it rebuilds its baselines from the whole log through the
+  live code path, so it knows exactly what the log holds (Camden, 2026-12-02, in place of
+  D-025's A/B checkpoints; about 4 MB per running hour reads back in seconds).
 
 ## 6. The box: hardware and power
 
