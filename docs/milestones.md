@@ -168,7 +168,7 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #156 -->
 - [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) `retention`
       <!-- #157 -->
-- [ ] M2 question: pid-survey.md records the VIN hash only, or the raw VIN too?
+- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too?
       `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
       <!-- #159 -->

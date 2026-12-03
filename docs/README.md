@@ -20,9 +20,9 @@ last entry.
 | Milestone exit criteria and the M5 deliverables | [`milestones.md`](milestones.md) (bold lines) | — |
 | What to cut first, what never | [`PROCESS.md`](PROCESS.md), "The board" | — |
 | Ownership rule (D-026) and the realized map | [`../CLAUDE.md`](../CLAUDE.md) §6, `DESIGN.md` §9 | — |
-| Hardware data path (Bluetooth OBD2 adapter) | [`hardware/wiring.md`](hardware/wiring.md) | README, DESIGN §1 |
-| The box: power at key-on and key-off, light, clock | [`hardware/wiring.md`](hardware/wiring.md) | README, DESIGN §6 |
-| Testbed cars | [`hardware/pid-survey.md`](hardware/pid-survey.md) | README, PROBLEM |
+| Hardware data path (Bluetooth OBD2 adapter) | [`HARDWARE.md`](HARDWARE.md) | README, DESIGN §1 |
+| The box: power at key-on and key-off, light, clock | [`HARDWARE.md`](HARDWARE.md) | README, DESIGN §6 |
+| Testbed cars | [`PID_SURVEY.md`](PID_SURVEY.md) | README, PROBLEM |
 | What was cut on 2026-10-28 and why | [`../CLAUDE.md`](../CLAUDE.md) §3, [`DESIGN.md`](DESIGN.md) §7 | README, PROBLEM |
 | Processes, rings and sockets | [`DESIGN.md`](DESIGN.md) §1 | README query interface |
 | Query verbs and reply records (draft until signed) | [`API.md`](API.md) | README query interface, `include/interface/kv.h` |
@@ -58,10 +58,10 @@ No document has an owner (D-026); "first author" is history, not an assignment.
 | Document | Answers |
 | --- | --- |
 | [`hardware/BOM.md`](hardware/BOM.md) | What do we buy, and what is bought? |
-| [`hardware/wiring.md`](hardware/wiring.md) | How is it connected, and what has been measured? |
-| [`hardware/pid-survey.md`](hardware/pid-survey.md) | Which signals does each testbed car actually publish? |
+| [`HARDWARE.md`](HARDWARE.md) | How is it connected, and what has been measured? |
+| [`PID_SURVEY.md`](PID_SURVEY.md) | Which signals does each testbed car actually publish? |
 | [`hardware/first-drive.md`](hardware/first-drive.md) | How do we survey a car and log its first drive (D-033)? |
-| [`hardware/demo-bench.md`](hardware/demo-bench.md) | How does the demo run with no car, and which faults do we inject live? |
+| [`DEMO.md`](DEMO.md) | How does the demo run with no car, and which faults do we inject live? |
 
 ## Outside `docs/`
 

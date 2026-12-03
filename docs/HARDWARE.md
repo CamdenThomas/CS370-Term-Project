@@ -26,7 +26,7 @@ only the time, never the Pi.
 | Connection | The Pi's built-in Bluetooth | Paired and trusted once with `bluetoothctl`; record the dongle's MAC address here when the Pi is paired (`bench`). |
 | Stable name | `/dev/obd` | `rfcomm bind 0 <MAC> 1` creates `/dev/rfcomm0` at every boot, and a udev rule links it to `/dev/obd` (`scripts/provision_pi.sh`). The daemon never opens an `rfcomm` number. |
 | Baud | ignored | RFCOMM carries bytes without a line rate; `screen` and `obdd` may set any baud. |
-| Protocol | `ATSP0` (automatic) | The dongle negotiated `ISO 15765-4 (CAN 11/500)` on the Forester (`pid-survey.md`). |
+| Protocol | `ATSP0` (automatic) | The dongle negotiated `ISO 15765-4 (CAN 11/500)` on the Forester (`PID_SURVEY.md`). |
 | Dongle power | OBD2 pin 16 — **live with the key off** | The dongle draws from the car even when parked. Measure its key-off current (`dongledrain`) before leaving it plugged in overnight. |
 | On a Mac | `/dev/cu.OBDLinkLX` | Pairs from System Settings. Closing the port drops the link and reopening it gets no bytes (2026-10-28), so the adapter is opened once per run (`scripts/capture.sh`). |
 

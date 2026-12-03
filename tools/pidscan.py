@@ -9,7 +9,7 @@ Run it parked, engine running, with the OBDLink LX paired (D-019):
 It prints the adapter, the protocol, the battery voltage, the VIN (on screen only) and
 every supported PID with one live reading, then writes data/pidscan-<time>-<src>.json
 and data/pidscan-<time>-<src>.md, a markdown block to paste into
-docs/hardware/pid-survey.md. Files carry the VIN's hash, never the VIN itself.
+docs/PID_SURVEY.md. Files carry the VIN's hash, never the VIN itself.
 """
 import argparse
 import datetime

@@ -90,7 +90,7 @@ of the residual, with no trained model (decided 2026-10-28); (6) surfaces verdic
 a hysteresis-and-dwell state machine, and the phone page shows the trends and statistics
 behind each one.
 
-The Forester publishes every sensor below (`hardware/pid-survey.md`); the CR-V is not yet
+The Forester publishes every sensor below (`PID_SURVEY.md`); the CR-V is not yet
 surveyed.
 
 | Fault area (D-021) | Cooperating sensors (PIDs) | Signature | Induced by |
@@ -163,7 +163,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 A Pi 4 with a 32 GB A2 microSD card and a clock module, in a small shell with one USB-C
 port and one light; the OBDLink LX in the car's OBD2 port; the owner's own USB-C charger
 and a short cable.
-Nothing on the car is cut. Parts: `hardware/BOM.md`; connections: `hardware/wiring.md`.
+Nothing on the car is cut. Parts: `hardware/BOM.md`; connections: `HARDWARE.md`.
 
 Power is the charger's: live when the car runs, dead at key-off. The box therefore boots
 unattended at every start and loses power at every stop. There is no stored energy and no

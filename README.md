@@ -37,7 +37,7 @@ came from.
 
 ## Hardware
 
-See `docs/hardware/BOM.md` for the parts list and `docs/hardware/wiring.md` for the
+See `docs/hardware/BOM.md` for the parts list and `docs/HARDWARE.md` for the
 connections. Summary: a Raspberry Pi 4 with its microSD card, a clock module and one
 light, in a small box with one USB-C port, plus a Bluetooth Classic OBD2 dongle (OBDLink
 LX) in the car's OBD2 port. Plug the dongle into the OBD2 port and the box into any USB-C
@@ -88,7 +88,7 @@ except where it says laptop.
    ```
 
    `RTC=1` turns on the PiRTC clock module. `LED_PINS` are the light's GPIO line
-   offsets (`docs/hardware/wiring.md`); leave it out and the box runs without a light.
+   offsets (`docs/HARDWARE.md`); leave it out and the box runs without a light.
    The script builds the daemons, installs `carwatch.service`, starts it, and waits for
    the supervisor's first heartbeat. If it added the clock overlay it says so: then
    `sudo reboot`, run `scripts/rtc_set.sh <user>@<host>.local` on the laptop once, and

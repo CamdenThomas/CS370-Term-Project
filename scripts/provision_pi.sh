@@ -84,7 +84,7 @@ ExecStop=$RFCOMM release 0
 WantedBy=multi-user.target
 EOF
 
-# Consumers open /dev/obd, never an rfcomm number (docs/hardware/wiring.md).
+# Consumers open /dev/obd, never an rfcomm number (docs/HARDWARE.md).
 sudo tee /etc/udev/rules.d/99-obd.rules >/dev/null <<'EOF'
 KERNEL=="rfcomm0", SYMLINK+="obd", MODE="0660", GROUP="dialout"
 EOF

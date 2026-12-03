@@ -82,7 +82,7 @@ caffeinate -i env PYTHONPATH=tools .venv/bin/python tools/obdlog.py \
 2. Look at it: `tools/obdplot.py` (PNG figures in `data/plots/`) and `tools/obdview.py`
    (an offline HTML page per drive), each run the same way as `obdsum.py`.
 3. Paste the survey's markdown block, from `data/pidscan-*-live.md`, into
-   `docs/hardware/pid-survey.md` under the Forester column.
+   `docs/PID_SURVEY.md` under the Forester column.
 4. A capture made with `scripts/capture.sh` is committed whole by the script, under
    `captures/<car>/` (D-046). For a drive logged with `obdlog` directly, the full log
    stays out of git (`data/` is ignored): commit a short excerpt as
@@ -104,7 +104,7 @@ ls -l /dev/rfcomm0
 Then run the same two commands with `--port /dev/rfcomm0`, without `caffeinate`, which is
 macOS only. If opening the port is refused, add the user to the `dialout` group (`sudo
 usermod -aG dialout $USER`, then log in again). Record the MAC address in
-`docs/hardware/wiring.md`.
+`docs/HARDWARE.md`.
 
 ## Results
 

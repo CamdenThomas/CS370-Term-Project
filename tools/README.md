@@ -14,7 +14,7 @@ Logging alone needs only `requirements.txt`; `obdlog --gps` needs `requirements-
 
 | Tool | Does |
 | --- | --- |
-| `pidscan.py` | Mode 01 supported-PID survey of one car: protocol, battery, VIN hash, one reading per PID (`docs/hardware/pid-survey.md`). |
+| `pidscan.py` | Mode 01 supported-PID survey of one car: protocol, battery, VIN hash, one reading per PID (`docs/PID_SURVEY.md`). |
 | `obdlog.py` | Drive logger: every supported PID to JSONL, rpm and load one request in four, every answering ECU's line kept (D-033, D-044). `scripts/capture.sh` wraps it with `pidscan` and `obdsum` and commits the capture. |
 | `obdsum.py` | Per-PID summary of a drive log: rates, gaps, events. |
 | `obdplot.py`, `obdview.py` | A drive log as PNG figures, or as one offline HTML page to scrub and zoom. |
@@ -23,7 +23,7 @@ Logging alone needs only `requirements.txt`; `obdlog --gps` needs `requirements-
 
 | Tool | Does |
 | --- | --- |
-| `obdsim.py` | The fake OBD2 port: an ELM327 emulator on a pty, serving a scripted drive (`synth`) or a recorded one (`--capture`, `replay`), with faults on cue for the demo (`docs/hardware/demo-bench.md`). Never the soak's data source (D-023). |
+| `obdsim.py` | The fake OBD2 port: an ELM327 emulator on a pty, serving a scripted drive (`synth`) or a recorded one (`--capture`, `replay`), with faults on cue for the demo (`docs/DEMO.md`). Never the soak's data source (D-023). |
 
 Replaying a capture through the real pipeline is C, not a tool: `make replay FIX=...`
 (`obdd --replay`, `scripts/replay.sh`).
