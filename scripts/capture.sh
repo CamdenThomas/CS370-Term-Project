@@ -7,13 +7,15 @@
 #   scripts/capture.sh sim [seconds]                             # rehearsal: never committed
 #   CAR=crv scripts/capture.sh ...                               # name the car (default forester)
 #
-# Run it from a branch, not main; on main it switches to camden/m2/captures first.
+# Run it from a branch, not main (CLAUDE.md 7.1): on main it refuses before recording.
 # A capture is committed only when every record says src=live (CLAUDE.md §2.7).
 set -u -o pipefail
 PORT=${1:?usage: scripts/capture.sh /dev/cu.<adapter>|/dev/rfcomm0|sim [seconds]}
 SECS=${2:-60}
 CAR=${CAR:-forester}
 cd "$(dirname "$0")/.." || exit 1
+[ "$PORT" = sim ] || [ "$(git rev-parse --abbrev-ref HEAD)" != main ] ||
+    { echo "capture: on main; switch to a branch first (it commits the capture)" >&2; exit 1; }
 export PYTHONPATH=tools
 PY=.venv/bin/python
 [ -x "$PY" ] || { echo "capture: no .venv; run 'make toolcheck' once first" >&2; exit 1; }
@@ -90,8 +92,6 @@ cp "$LOG" "$DIR/drive.jsonl"
 cp "data/summary-$NAME.txt" "$DIR/summary.txt"
 [ -n "$SCAN" ] && cp "$SCAN" "$DIR/pidscan.md" && cp "${SCAN%.md}.json" "$DIR/pidscan.json"
 
-[ "$(git rev-parse --abbrev-ref HEAD)" != main ] ||
-    git switch camden/m2/captures 2>/dev/null || git switch -c camden/m2/captures
 STATS=$(grep -m1 'samples/s' "$DIR/summary.txt")
 git add -- "$DIR"
 git commit -q -F - <<EOF

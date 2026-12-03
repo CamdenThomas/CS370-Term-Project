@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-# Clean Raspberry Pi OS -> a box that logs the car at every key-on.
+# Clean Raspberry Pi OS -> a Pi ready for scripts/install.sh (README, Setup).
 # This script is graded indirectly: if the TA can't boot it, the TA can't grade it.
 #
-#   scripts/provision_pi.sh               # packages, dialout, venv, data directory
-#   scripts/provision_pi.sh <OBD-MAC>     # also bind the paired dongle to /dev/obd at
-#                                         # boot and start the logger at every key-on
+#   scripts/provision_pi.sh               # packages, dialout, the tools' venv
+#   scripts/provision_pi.sh <OBD-MAC>     # also bind the paired dongle to /dev/obd at boot
 #
 # Run it on the Pi, as the user who will own the box, from the repository root
 # (make deploy puts the tree in ~/carwatch). It uses sudo. Running it again changes
@@ -13,22 +12,18 @@
 # Pairing is by hand, once, with the dongle powered (12 V on OBD pin 16: a parked car,
 # or a bench supply on an OBD2 breakout), because it needs a button press or a PIN:
 #   bluetoothctl     then: power on / scan on / pair <MAC> / trust <MAC> / quit
-#
-# Until obdd replaces it, the key-on logger is tools/obdlog.py (D-033): its records are
-# labeled live, and it is not the product (DESIGN.md §7).
 set -euo pipefail
 
 MAC=${1:-}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 USER_NAME=$(id -un)
-DATA=/var/lib/carwatch/drives
 UNITS=/etc/systemd/system
 
 die() { echo "provision: $*" >&2; exit 1; }
 
 [ "$(uname -s)" = Linux ] || die "run this on the Pi, not on $(uname -s)"
 [ "$(id -u)" -ne 0 ] || die "run as the box's user, not root; it calls sudo itself"
-[ -f "$REPO/tools/obdlog.py" ] || die "no tools/obdlog.py under $REPO"
+[ -f "$REPO/Makefile" ] || die "no Makefile under $REPO: run it from the repository"
 if [ -n "$MAC" ]; then
     [[ $MAC =~ ^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$ ]] ||
         die "'$MAC' is not a Bluetooth address (AA:BB:CC:DD:EE:FF)"
@@ -39,7 +34,7 @@ sudo apt-get update
 sudo apt-get install -y build-essential valgrind git bluez python3-venv
 
 echo "== serial access =="
-# The logger and obdd open /dev/obd, which the udev rule below gives to dialout.
+# obdd and the tools open /dev/obd, which the udev rule below gives to dialout.
 if id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx dialout; then
     echo "$USER_NAME is already in dialout"
 else
@@ -48,12 +43,10 @@ else
 fi
 
 echo "== tools venv =="
-# Logging needs only pyserial (tools/requirements.txt); make test adds the rest.
+# pidscan and obdlog, run by hand, need only pyserial (tools/requirements.txt); make test
+# adds the rest.
 [ -x "$REPO/.venv/bin/python" ] || python3 -m venv "$REPO/.venv"
 "$REPO/.venv/bin/pip" install -q -r "$REPO/tools/requirements.txt"
-
-echo "== data directory =="
-sudo install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$DATA"
 
 if [ -z "$MAC" ]; then
     cat <<EOF
@@ -97,22 +90,10 @@ KERNEL=="rfcomm0", SYMLINK+="obd", MODE="0660", GROUP="dialout"
 EOF
 sudo udevadm control --reload
 
-echo "== key-on logger (pilogger) =="
-sed -e "s|@USER@|$USER_NAME|g" -e "s|@REPO@|$REPO|g" -e "s|@DATA@|$DATA|g" \
-    "$REPO/systemd/carwatch-obdlog.service" | sudo tee "$UNITS/carwatch-obdlog.service" >/dev/null
-
 sudo systemctl daemon-reload
 sudo systemctl enable --now carwatch-rfcomm.service
 sudo udevadm trigger --subsystem-match=tty
-sudo systemctl enable carwatch-obdlog.service
-sudo systemctl restart carwatch-obdlog.service
 
 echo
 ls -l /dev/rfcomm0 /dev/obd || die "/dev/obd did not appear: paste 'udevadm info /dev/rfcomm0'"
-cat <<EOF
-
-The logger starts at every boot and writes $DATA/drive-*.jsonl.
-  status:   systemctl status carwatch-obdlog
-  its log:  journalctl -u carwatch-obdlog -f
-With the dongle off it keeps retrying the connection; that is expected.
-EOF
+echo "/dev/obd is bound at every boot. Next: make && make test, then scripts/install.sh."

@@ -1,6 +1,5 @@
 # carwatch: the supervisor, which starts and restarts every daemon (mechanism E, DESIGN.md
-# §2). scripts/install.sh fills the @...@ fields and installs it in place of the key-on
-# logger (carwatch-obdlog), since both would open /dev/obd.
+# §2). scripts/install.sh fills the @...@ fields and installs it.
 #
 # Power dies at key-off, so this unit is never stopped cleanly in the car: storaged's
 # recovery at the next boot is what makes that safe (mechanism D). systemd restarts the

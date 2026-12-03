@@ -33,7 +33,7 @@ DAEMON_BIN = $(addprefix $(BIN)/,$(DAEMONS))
 TEST_SRC   = $(wildcard tests/test_*.c)
 TEST_BIN   = $(TEST_SRC:tests/%.c=$(BIN)/%)
 
-.PHONY: all test asan memcheck soakcheck replay deploy clean boundary boardcheck \
+.PHONY: all test asan memcheck replay deploy clean boundary boardcheck \
         toolcheck run-status
 
 all: $(DAEMON_BIN)
@@ -105,9 +105,6 @@ memcheck: $(TEST_BIN)
 		echo "valgrind not found: run make memcheck on the Pi or Linux (macOS has none)"; exit 1; }
 	@for t in $(TEST_BIN); do valgrind --error-exitcode=1 --leak-check=full $$t || exit 1; done
 
-soakcheck: all
-	./soak/run_soak.sh --mini
-
 # A capture through obdd --replay and storaged (handout §5). A live capture comes out
 # labeled replay, a synth one synth; SPEED divides the recorded spacing.
 SPEED ?= 1
@@ -121,7 +118,8 @@ STATUS_ARGS ?= --bind 127.0.0.1 --port 8080
 run-status: $(BIN)/statusd
 	$(BIN)/statusd $(STATUS_ARGS)
 
-deploy: all
+# Copies the source and builds on the Pi; nothing is built here, so it runs from a Mac.
+deploy:
 	@test -n "$(PI)" || { echo "usage: make deploy PI=pi@<host>"; exit 1; }
 	@# Source only: no build trees, no Mac venv, no raw drive data or soak logs, no transcripts.
 	rsync -a --exclude /build --exclude /.git --exclude /.venv --exclude /data \

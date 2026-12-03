@@ -47,7 +47,6 @@ make              # build everything, -Wall -Wextra -Werror clean
 make test         # C unit tests + Python tool tests + boundary + milestones.md check
 make asan         # tests under AddressSanitizer + UBSan
 make memcheck     # valgrind over the test binaries
-make soakcheck    # 1-hour miniature of the 48h run
 make replay FIX=fixtures/<name>   # a labeled capture through the real pipeline
 make deploy PI=pi@<host>          # rsync + remote build
 python tools/board_sync.py --status | --check | (no flag = reconcile)
