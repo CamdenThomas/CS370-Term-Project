@@ -2,6 +2,8 @@
  * signals, and judged from outside by its exit codes, its log, its descriptors and the
  * port it leaves behind. The binary is the one next to this test, so `make asan` runs the
  * sanitized build. Every wait has a timeout, and a child is always killed on the way out. */
+#include "check.h"
+
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <errno.h>
@@ -20,12 +22,6 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 /* ------------------------------------------------------------------ processes */
 

@@ -1,5 +1,6 @@
 /* statusd's connection loop over real loopback sockets, in one thread: the test steps the
  * server and reads the client in turn, and a fake clock moves time without sleeping. */
+#include "check.h"
 #include "interface/server.h"
 #include "common/log.h"
 
@@ -16,12 +17,6 @@
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static server_t srv;
 static uint16_t port;

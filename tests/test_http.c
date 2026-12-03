@@ -1,16 +1,11 @@
 /* statusd's HTTP layer without a socket: every refusal has a test, because the parser is
  * the one part of the product that reads bytes a stranger on the Wi-Fi chose. */
+#include "check.h"
 #include "interface/http.h"
 #include "common/log.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static http_parse_t parse(const char *s, http_request_t *r)
 {

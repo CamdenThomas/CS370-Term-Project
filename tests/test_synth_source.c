@@ -1,5 +1,6 @@
 /* The synthetic source: every reply is well-formed and labeled synth, the numbers repeat
  * exactly for a given time, and every refusal and size limit is checked. */
+#include "check.h"
 #include "interface/synth_source.h"
 #include "interface/kv.h"
 #include "common/log.h"
@@ -8,12 +9,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 #define NOW 1800000000ULL
 #define OUT_SIZE 65536u
