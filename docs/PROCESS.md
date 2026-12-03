@@ -147,7 +147,7 @@ deliverable and squashing destroys it.
 **As configured** (board item `ghsetup`, verified 2026-09-12): the `Main` ruleset has all
 six, with **merge commits only**.
 
-## Why issues, and why the board is generated (§7.11)
+## The board (§7.10)
 
 **GitHub Issues replace the blockers list.** Anything that needs a human — a question, a
 decision, a measurement only one of us can take, a part that must be ordered — is an
@@ -160,7 +160,35 @@ milestone and a visible position in the queue, and is open to whoever is free (D
 The board is not project-management theater. It is a timestamped record that the questions
 were asked before the work, that a human answered them, and that the answer shaped the
 code — which is precisely the process the transcripts are graded against, corroborated by
-an independent system we did not write. How the board works: `docs/BOARD/BOARD.md`.
+an independent system we did not write.
+
+```sh
+python tools/board_sync.py              # make GitHub match the list
+python tools/board_sync.py --status     # open boxes per milestone
+python tools/board_sync.py --check      # what would change; exit 1 if anything would
+```
+
+Once per machine: `gh auth login`, then `gh auth refresh -s project` so sync can move cards
+on the `carwatch` project board. A line's parts are in `docs/milestones.md`'s header; its
+`<!-- #n -->` tag is written by sync, never typed.
+
+**What sync does.** A new line without a tag: creates the issue and writes the tag back. A
+ticked box whose issue is open: closes it. An issue closed on GitHub: ticks its box (sync
+never reopens). Changed wording, milestone or `@owner`: retitles, re-milestones or assigns
+(never removes one). The table's Due column sets the milestone dates; Progress is recounted.
+Sync never touches issue bodies or labels, and never closes an issue that has left the
+list: it reports it.
+
+**To cut a task**, tick it and add "(cut)" to its text, so the record says it was dropped
+on purpose. Only a human ticks a question, decision or hardware line.
+
+**Checks.** `make test` runs `tests/tools/test_board_sync.py`: the parser, then the real
+list (it parses, tags and slugs are unique, every milestone has a due date and a box). CI
+(`.github/workflows/board.yml`) runs the same, plus `board_sync.py --check --no-board` to
+catch a forgotten sync, plus a soft check that each PR body says `Closes #<n>`.
+
+Until 2026-09-23 the board was a TOML file reconciled by a 940-line tool; D-020 replaced it
+with this list, and the old files are in git history.
 
 ## Prompt quality bar (§8, handout §10.4)
 

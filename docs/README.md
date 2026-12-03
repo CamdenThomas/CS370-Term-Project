@@ -15,7 +15,7 @@ last entry.
 | Rules for every session, git and PRs | [`../CLAUDE.md`](../CLAUDE.md) | — |
 | Why those rules, worked examples, repo settings | [`PROCESS.md`](PROCESS.md) | — |
 | Open work, questions, owners | [`milestones.md`](milestones.md) checkboxes → GitHub | — |
-| How the board works: a line, sync, CI | [`BOARD/BOARD.md`](BOARD/BOARD.md) | — |
+| How the board works: a line, sync, CI | [`PROCESS.md`](PROCESS.md), "The board" | — |
 | Milestone dates | the table in [`milestones.md`](milestones.md) | GitHub milestone due dates (synced) |
 | Milestone exit criteria and the M5 deliverables | [`milestones.md`](milestones.md) (bold lines) | — |
 | What to cut first, critical paths | [`PLAN.md`](PLAN.md) | — |
@@ -49,7 +49,6 @@ No document has an owner (D-026); "first author" is history, not an assignment.
 
 | Document | Answers | Kind |
 | --- | --- | --- |
-| [`BOARD/BOARD.md`](BOARD/BOARD.md) | How does the checklist become the GitHub board? | how-to |
 | [`milestones.md`](milestones.md) | What is open, what is done, and what must be true to reach each milestone? | **source** for all work; GitHub is derived |
 | [`PLAN.md`](PLAN.md) | Why is the plan shaped this way, and what gets cut first? | reasoning |
 | [`PROCESS.md`](PROCESS.md) | Why are the git, PR and review rules shaped this way? | reasoning |

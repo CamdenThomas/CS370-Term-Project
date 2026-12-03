@@ -4,7 +4,7 @@
 when the thing is true, run `python tools/board_sync.py`, and GitHub follows: the issue
 closes, the table's progress updates, and the project board moves the card to Done. Add a
 line to add an issue; sync writes its hidden `<!-- #n -->` tag. How it works:
-`docs/BOARD/BOARD.md`.
+`docs/PROCESS.md`, "The board".
 
 Bold lines are each milestone's exit criteria; the plain lines under them are the tasks
 that get there. A trailing `` `slug` `` is the short name other docs cite. Open lines have
