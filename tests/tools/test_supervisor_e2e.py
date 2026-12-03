@@ -41,6 +41,15 @@ def alive(pid):
         return False
 
 
+def execed(pid, name):
+    """pid has become the named program: /proc/<pid>/exe is the supervisor's own binary
+    between fork and exec, while the child still holds what close_range is about to close."""
+    try:
+        return os.readlink(f"/proc/{pid}/exe").endswith("/" + name)
+    except (FileNotFoundError, PermissionError):
+        return False
+
+
 def fds(pid):
     """Every descriptor of pid, as what it points at (pipe:[n], socket:[n], a path)."""
     out = {}
@@ -142,6 +151,8 @@ class SupervisorE2E(unittest.TestCase):
                           f"{name} restarted after kill -9")
             new = self.starts(name)[-1]
             self.assertTrue(alive(new), f"{name} is running again")
+            # The start line is written at fork; the descriptors are judged after exec.
+            self.wait_for(lambda n=name, p=new: execed(p, n), f"{name} reached exec")
             leaked = own & set(fds(new).values())
             self.assertFalse(leaked, f"{name} holds the supervisor's descriptors {leaked}")
             time.sleep(1.0)
