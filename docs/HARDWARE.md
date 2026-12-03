@@ -1,4 +1,4 @@
-# Wiring and electrical safety
+# Hardware: parts, wiring, measurements
 
 The product is a Raspberry Pi 4 in a small box with one USB-C port and one light, plus a
 Bluetooth OBD2 dongle in the car's OBD2 port (D-019). Nothing on the car is cut, spliced
@@ -17,6 +17,29 @@ only the time, never the Pi.
 
 > **The Pi's GPIO is 3.3 V and has no over-voltage protection.** Power every header
 > part from the 3.3 V pin, never 5 V, and wire with the Pi powered off.
+
+## Parts
+
+The OBDLink LX is bought (Camden's PROMPTLOG, E-03) and both partners own a Pi 4;
+everything else is small and ordered only when its board line says so.
+
+| Qty | Part | ~Cost | Notes |
+| --- | --- | --- | --- |
+| 1 | Raspberry Pi 4 (2 GB+) | owned | Both partners already have one. |
+| 2 | 32 GB A2 microSD | $20 | A2 endurance matters for a key-cycle soak. Two, because the soak eats cards. |
+| 1 | OBDLink LX, Bluetooth Classic OBD2 dongle (STN chip) | bought | The data path (D-019). A cheap ELM327 Bluetooth clone is enough for a PID survey but is unreliable for a 48 h run. |
+| 1 | USB-C cable, short, 3 A-rated | $6 | From the owner's charger to the Pi. |
+| — | USB-C car charger | owner's | Not supplied: the box takes whatever the owner has. It must go dead with the key off (`keyoff`). |
+| 1 | USB-C power meter (inline) | $10 | Settles "does this charger go dead at key-off, what does it deliver, and does it sag at crank" in seconds. |
+| 1 | Tri-color LED (red, yellow, green), its resistors and the boot-time pull | — | The light (D-027): two or three GPIOs, resistor values from its datasheet (`ledspec`). |
+| 1 | Adafruit PiRTC, DS3231 ([4282](https://www.adafruit.com/product/4282)) | — | Ordered from Mouser 2026-12-02. Presses onto the header, built-in cell; keeps wall time while the box is off (`rtcspec`). |
+| 1 | Shell: heat-resistant plastic (ABS, ASA or similar), vent slots, no metal near the antenna | — | `enclspec`. PLA softens near 60 °C, below a parked cabin's temperature. A food container is an acceptable prototype (handout). |
+
+A header part's number is added only with its datasheet linked and checked by a human
+(`CLAUDE.md` §8.4). **Not ordered:** a USB OBD2 adapter with an STN chip (OBDLink SX,
+~$30, D-015) if Bluetooth proves unreliable in the car; and for the raw-CAN stretch
+(D-019), only after D and E are measured, an MCP2515 + TJA1050 module, an OBD2 Y-splitter
+and a logic analyzer.
 
 ## OBD2 dongle → Pi (D-019)
 

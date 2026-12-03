@@ -60,7 +60,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] **Risk named plainly** <!-- #119 -->
 - [x] **Both partners' transcripts copied to `partners/<name>/transcripts/`** `tx1` <!--
       #17 -->
-- [ ] **Hardware ordered (`docs/hardware/BOM.md`): the dongle is bought; a USB-C cable and
+- [ ] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
       meter, two microSD cards** `order` <!-- #4 -->
 - [x] M1 hardware: supported-PID survey on the Outback (cut) `pidsub` @camden <!-- #11 -->
 - [ ] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
