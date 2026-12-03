@@ -1,14 +1,9 @@
 /* src/obd/sched.c against tests/tools/test_obdlog.py's Schedule cases, same sequences. */
+#include "check.h"
 #include "obd/sched.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static const uint8_t k_fast[] = { 0x0C, 0x04 };
 

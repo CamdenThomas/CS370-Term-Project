@@ -1,6 +1,7 @@
 /* One ELM327 session over a tty: the C port of tools/elm.py (see include/obd/elm.h). */
 #include "obd/elm.h"
 
+#include "common/clock.h"
 #include "common/log.h"
 
 #include <ctype.h>
@@ -10,7 +11,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <termios.h>
-#include <time.h>
 #include <unistd.h>
 
 /* Settings after reset: echo off, no linefeeds, spaces on, headers off, auto protocol. */
@@ -19,16 +19,6 @@ static const char *const k_init[] = { "ATE0", "ATL0", "ATS1", "ATH0", "ATSP0" };
 #define ATZ_MS     5000   /* elm.py: ATZ timeout */
 #define SEARCH_MS 15000   /* elm.py: the first 0100 searches for the protocol */
 #define VIN_MS     5000
-
-static int64_t now_ms(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
-        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
-        return 0;
-    }
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 elm_status_t elm_open(elm_t *e, const char *path)
 {
@@ -81,7 +71,7 @@ static elm_status_t read_to_prompt(elm_t *e, int64_t deadline, bool keep)
         e->reply[0] = '\0';
     }
     for (;;) {
-        int64_t left = deadline - now_ms();
+        int64_t left = deadline - mono_ms();
         if (left <= 0) return ELM_TIMEOUT;
         struct pollfd p = { .fd = e->fd, .events = POLLIN };
         int r = poll(&p, 1, (int)left);
@@ -144,7 +134,7 @@ static elm_status_t write_all(elm_t *e, const char *s, size_t len, int64_t deadl
             LOG_W("tty_write_failed errno=%d (%s)", errno, strerror(errno));
             return ELM_LINK_LOST;
         }
-        int64_t left = deadline - now_ms();
+        int64_t left = deadline - mono_ms();
         if (left <= 0) {
             LOG_W("tty_write_timeout left_bytes=%zu", len);
             return ELM_LINK_LOST;
@@ -162,11 +152,11 @@ static elm_status_t write_all(elm_t *e, const char *s, size_t len, int64_t deadl
 static elm_status_t resync(elm_t *e)
 {
     int first = e->resync_ms < e->timeout_ms ? e->resync_ms : e->timeout_ms;
-    elm_status_t st = read_to_prompt(e, now_ms() + first, false);
+    elm_status_t st = read_to_prompt(e, mono_ms() + first, false);
     if (st == ELM_TIMEOUT) {
-        st = write_all(e, "\r", 1, now_ms() + e->timeout_ms);
+        st = write_all(e, "\r", 1, mono_ms() + e->timeout_ms);
         if (st != ELM_OK) return st;
-        st = read_to_prompt(e, now_ms() + e->timeout_ms, false);
+        st = read_to_prompt(e, mono_ms() + e->timeout_ms, false);
         if (st == ELM_TIMEOUT) {
             LOG_W("adapter_busy after_ms=%d", first + e->timeout_ms);
             return ELM_TIMEOUT;   /* still stale */
@@ -192,7 +182,7 @@ elm_status_t elm_command(elm_t *e, const char *cmd, int timeout_ms)
         LOG_E("command_too_long len=%zu", strlen(cmd));
         return ELM_ERROR;
     }
-    int64_t deadline = now_ms() + t;
+    int64_t deadline = mono_ms() + t;
     /* Drop anything unread, so a stray byte is never taken for this reply. */
     if (tcflush(e->fd, TCIFLUSH) != 0) {
         LOG_W("tty_flush_failed errno=%d (%s)", errno, strerror(errno));

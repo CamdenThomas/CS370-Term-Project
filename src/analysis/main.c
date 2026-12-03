@@ -22,6 +22,7 @@
  */
 #include "analysis/detect.h"
 #include "analysis/logread.h"
+#include "common/clock.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/uds.h"
@@ -48,16 +49,6 @@ typedef struct {
     bool        live;          /* caught up and not --once: verdicts are sent */
     uint64_t    alerts, clears, ignored;
 } analyzed_t;
-
-static int64_t mono_ms(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
-        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
-        return 0;
-    }
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 static void sleep_ms(long ms)
 {
@@ -185,10 +176,8 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc) src = argv[++i];
         else return usage();
     }
-    if (strcmp(src, "live") == 0) a.src = SRC_LIVE;
-    else if (strcmp(src, "replay") == 0) a.src = SRC_REPLAY;
-    else if (strcmp(src, "synth") == 0) a.src = SRC_SYNTH;
-    else return usage();
+    a.src = (uint8_t)log_src_parse(src);
+    if (a.src == SRC_INVALID) return usage();
 
     log_init("analyzed", LOG_INFO);
     log_set_src((data_src_t)a.src);

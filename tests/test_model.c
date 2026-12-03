@@ -1,15 +1,10 @@
 /* analyzed's statistics (include/analysis/model.h) against hand-worked and two-pass values. */
+#include "check.h"
 #include "analysis/model.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static bool near(double a, double b, double tol) { return fabs(a - b) <= tol; }
 

@@ -2,6 +2,7 @@
  * order; past EV_QUEUE the oldest are dropped and counted; a receiver that restarts is
  * found again; a packet with no valid src is refused. The control socket (D-043): one
  * line in, the whole reply out; a silent or overlong client is dropped, not waited on. */
+#include "check.h"
 #include "common/log.h"
 #include "ipc/uds.h"
 
@@ -12,12 +13,6 @@
 #include <sys/stat.h>
 #include <sys/un.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static char g_dir[64], g_path[EV_PATH_MAX], g_ctl[EV_PATH_MAX];
 

@@ -44,6 +44,7 @@
  * docs/API.md §4.1), at most CTL_PER_TICK clients a tick, each from this same loop: a
  * socket it cannot make is logged and the box runs without it.
  */
+#include "common/clock.h"
 #include "common/events.h"
 #include "common/log.h"
 #include "ipc/ring.h"
@@ -131,16 +132,6 @@ static void wake(void)
 
 static void on_chld(int sig) { (void)sig; wake(); }
 static void on_stop(int sig) { g_stop = sig; wake(); }
-
-static int64_t mono_ms(void)
-{
-    struct timespec t;
-    if (clock_gettime(CLOCK_MONOTONIC, &t) != 0) {
-        LOG_E("clock_gettime_failed errno=%d (%s)", errno, strerror(errno));
-        return 0;
-    }
-    return (int64_t)t.tv_sec * 1000 + t.tv_nsec / 1000000;
-}
 
 static int usage(void)
 {
@@ -586,10 +577,8 @@ int main(int argc, char **argv)
         else return usage();
     }
     if (src_name == NULL) src_name = replay != NULL ? "replay" : "live";
-    if (strcmp(src_name, "live") == 0) s.src = SRC_LIVE;
-    else if (strcmp(src_name, "replay") == 0) s.src = SRC_REPLAY;
-    else if (strcmp(src_name, "synth") == 0) s.src = SRC_SYNTH;
-    else return usage();
+    s.src = (uint8_t)log_src_parse(src_name);
+    if (s.src == SRC_INVALID) return usage();
 
     log_init("supervisor", LOG_INFO);
     log_set_src((data_src_t)s.src);

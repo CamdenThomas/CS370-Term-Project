@@ -15,6 +15,7 @@
  * still records samples: it logs why and runs on. Exit codes: 0 after a clean stop, 1 if
  * it cannot start.
  */
+#include "common/clock.h"
 #include "common/log.h"
 #include "ipc/ring.h"
 #include "ipc/uds.h"
@@ -39,14 +40,6 @@ static volatile sig_atomic_t g_stop;
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
 
-static int parse_src(const char *s, uint8_t *out)
-{
-    if (strcmp(s, "live") == 0)   { *out = SRC_LIVE;   return 0; }
-    if (strcmp(s, "replay") == 0) { *out = SRC_REPLAY; return 0; }
-    if (strcmp(s, "synth") == 0)  { *out = SRC_SYNTH;  return 0; }
-    return -1;
-}
-
 typedef struct {
     const char *name;
     ring_t     *ring;
@@ -66,7 +59,7 @@ static int note_generation(wal_t *w, unsigned ns, const ring_t *r)
     e.code = WAL_EV_RING_GEN;
     int n = snprintf(e.text, sizeof e.text, "ns=%u gen=%" PRIx64, ns, r->generation);
     e.len = (uint16_t)n;
-    return wal_add(w, REC_EVENT, w->src, wal_now_mono(), wal_now_wall(), &e,
+    return wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e,
                    (uint16_t)(4u + e.len));
 }
 
@@ -79,7 +72,7 @@ static int note_ring_seq(wal_t *w, unsigned ns, uint64_t seq)
     e.code = WAL_EV_RING_SEQ;
     int n = snprintf(e.text, sizeof e.text, "ns=%u seq=%" PRIx64, ns, seq);
     e.len = (uint16_t)n;
-    return wal_add(w, REC_EVENT, w->src, wal_now_mono(), wal_now_wall(), &e,
+    return wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e,
                    (uint16_t)(4u + e.len));
 }
 
@@ -100,7 +93,7 @@ static uint64_t drain(wal_t *w, source_t *s)
         r.raw_len = slot.len < REC_RAW_MAX ? slot.len : (uint8_t)REC_RAW_MAX;
         memcpy(r.raw, slot.data, r.raw_len);
         r.value = slot.value;
-        uint64_t now_mono = wal_now_mono(), now_wall = wal_now_wall();
+        uint64_t now_mono = mono_ns(), now_wall = wall_ns();
         uint64_t age = now_mono > slot.mono_ns ? now_mono - slot.mono_ns : 0;
         if (wal_add(w, REC_SAMPLE, slot.src, slot.mono_ns, now_wall - age, &r, sizeof r) != 0) {
             /* Full or invalid: leave the slot for after the commit. */
@@ -130,7 +123,7 @@ static uint32_t take_events(wal_t *w, ev_receiver_t *rx, uint32_t *in_batch)
         e.code = ev.code;
         e.len = ev.len;
         memcpy(e.text, ev.text, ev.len);
-        if (wal_add(w, REC_EVENT, ev.src, wal_now_mono(), wal_now_wall(), &e,
+        if (wal_add(w, REC_EVENT, ev.src, mono_ns(), wall_ns(), &e,
                     (uint16_t)(4u + e.len)) != 0) {
             /* Only an invalid record gets here; the sender's journal still has it. */
             LOG_E("event_not_added code=0x%04x src=%u len=%u", (unsigned)ev.code,
@@ -154,7 +147,7 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--events") == 0 && i + 1 < argc) {
             events_path = argv[++i];
         } else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc &&
-                   parse_src(argv[i + 1], &src) == 0) {
+                   (src = (uint8_t)log_src_parse(argv[i + 1])) != SRC_INVALID) {
             i++;
         } else {
             fprintf(stderr, "usage: storaged [--dir DIR] [--src live|replay|synth] "
@@ -216,7 +209,7 @@ int main(int argc, char **argv)
 
     uint64_t samples = 0, events = 0;
     uint32_t ev_in_batch = 0;
-    uint64_t next_beat = wal_now_mono();
+    uint64_t next_beat = mono_ns();
     while (!g_stop) {
         uint64_t added = 0;
         for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
@@ -225,7 +218,7 @@ int main(int argc, char **argv)
         events += ev_added;
 
         bool any_taken = srcs[0].taken > 0 || srcs[1].taken > 0;
-        if (wal_due(w, wal_now_mono()) || (any_taken && !w->open_batch)) {
+        if (wal_due(w, mono_ns()) || (any_taken && !w->open_batch)) {
             int noted = 0;
             for (unsigned ns = 0; ns < WAL_NAMESPACES; ns++)
                 if (srcs[ns].added) noted |= note_ring_seq(w, ns, srcs[ns].last_seq);
@@ -251,7 +244,7 @@ int main(int argc, char **argv)
         }
         samples += added;
 
-        uint64_t now = wal_now_mono();
+        uint64_t now = mono_ns();
         if (now >= next_beat) {
             uint64_t over = ring_overruns(srcs[0].ring) +
                             (srcs[1].ring != NULL ? ring_overruns(srcs[1].ring) : 0);

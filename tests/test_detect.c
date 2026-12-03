@@ -2,17 +2,12 @@
  * idle, stays quiet on more of the same, and names the area of each fault DESIGN.md §3
  * induces: a vacuum leak, a cooling fault, a pinned sensor, a silent one, a cold-soak
  * disagreement. All values here are synthetic, made in this file. */
+#include "check.h"
 #include "analysis/detect.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static uint32_t g_lcg = 2026u;
 static double noise(double sd)   /* about N(0, sd²): a sum of four uniforms */

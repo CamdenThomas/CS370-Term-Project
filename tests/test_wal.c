@@ -1,7 +1,9 @@
 /* Mechanism D's evidence without hardware (D-025): cut a real log at every byte offset,
  * as a power cut could, and recovery must keep exactly the committed batches before the
  * cut, drop everything after, and never accept a damaged record. */
+#include "check.h"
 #include "store/wal.h"
+#include "common/clock.h"
 #include "common/log.h"
 
 #include <dirent.h>
@@ -11,12 +13,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static void temp_dir(char *buf, size_t n)
 {
@@ -73,7 +69,7 @@ static void test_write_reopen_clean(void)
     CHECK(w->prev_end == REC_PREV_FIRST && w->boot_id == 1, "first boot");
     for (uint64_t i = 0; i < 150; i++) {
         CHECK(add_sample(w, i) == 0, "add");
-        if (wal_due(w, wal_now_mono())) CHECK(wal_commit(w) == 0, "commit when due");
+        if (wal_due(w, mono_ns())) CHECK(wal_commit(w) == 0, "commit when due");
     }
     CHECK(w->batch_samples == 150 % WAL_BATCH_SAMPLES, "batches of 64 committed as due");
     CHECK(wal_close(w, REC_SHUT_OPERATOR) == 0, "close");

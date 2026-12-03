@@ -1,6 +1,7 @@
 /* The ring's contract is a no-drop guarantee, so the tests are about
  * what must NOT happen: an unread slot must never be overwritten, and a refusal must
  * always be counted. */
+#include "check.h"
 #include "ipc/ring.h"
 #include "common/log.h"
 
@@ -9,12 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static ring_slot_t mk(uint64_t seq)
 {

@@ -1,16 +1,11 @@
 /* src/obd/pid.c against tests/tools/test_obdlib.py, case for case: the C decoder must
  * read a reply exactly as the Python logger that made the first Forester capture did. */
+#include "check.h"
 #include "obd/pid.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static obd_status_t parse(const char *raw, uint8_t pid, obd_answer_t *a)
 {

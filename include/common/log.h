@@ -19,6 +19,8 @@ void        log_init(const char *component, log_level_t min);
 void        log_set_src(data_src_t src);
 data_src_t  log_get_src(void);
 const char *log_src_name(data_src_t src);
+/* The inverse: "live", "replay" or "synth" to its label, anything else SRC_INVALID. */
+data_src_t  log_src_parse(const char *name);
 
 void log_emit(log_level_t lvl, const char *fmt, ...)
     __attribute__((format(printf, 2, 3)));
