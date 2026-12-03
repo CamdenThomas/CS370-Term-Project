@@ -1,5 +1,5 @@
 ####
-# CI for the project board (CLAUDE.md 7.11, docs/BOARD/BOARD.md).
+# CI for the project board (CLAUDE.md §7.10, docs/PROCESS.md "The board").
 #
 # Two guarantees, one workflow:
 #   manifest - docs/milestones.md, the board, is well-formed (offline, always fast)

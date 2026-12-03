@@ -4,7 +4,7 @@
 when the thing is true, run `python tools/board_sync.py`, and GitHub follows: the issue
 closes, the table's progress updates, and the project board moves the card to Done. Add a
 line to add an issue; sync writes its hidden `<!-- #n -->` tag. How it works:
-`docs/BOARD/BOARD.md`.
+`docs/PROCESS.md`, "The board".
 
 Bold lines are each milestone's exit criteria; the plain lines under them are the tasks
 that get there. A trailing `` `slug` `` is the short name other docs cite. Open lines have
@@ -60,7 +60,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] **Risk named plainly** <!-- #119 -->
 - [x] **Both partners' transcripts copied to `partners/<name>/transcripts/`** `tx1` <!--
       #17 -->
-- [ ] **Hardware ordered (`docs/hardware/BOM.md`): the dongle is bought; a USB-C cable and
+- [ ] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
       meter, two microSD cards** `order` <!-- #4 -->
 - [x] M1 hardware: supported-PID survey on the Outback (cut) `pidsub` @camden <!-- #11 -->
 - [ ] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
@@ -168,7 +168,7 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #156 -->
 - [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) `retention`
       <!-- #157 -->
-- [ ] M2 question: pid-survey.md records the VIN hash only, or the raw VIN too?
+- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too?
       `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
       <!-- #159 -->

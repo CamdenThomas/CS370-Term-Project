@@ -11,7 +11,7 @@
 # Run it on the Pi, as the box's user, from the repository root, after make. It stops
 # carwatch.service if that is running (both would drive the light), and the supervisor
 # runs in the foreground: Ctrl-C stops it, and obdsim with it. The faults to inject are
-# printed at start; docs/hardware/demo-bench.md is the runbook.
+# printed at start; docs/DEMO.md is the runbook.
 # cspell:words sendall
 set -euo pipefail
 

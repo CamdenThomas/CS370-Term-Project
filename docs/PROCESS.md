@@ -147,7 +147,7 @@ deliverable and squashing destroys it.
 **As configured** (board item `ghsetup`, verified 2026-09-12): the `Main` ruleset has all
 six, with **merge commits only**.
 
-## Why issues, and why the board is generated (§7.11)
+## The board (§7.10)
 
 **GitHub Issues replace the blockers list.** Anything that needs a human — a question, a
 decision, a measurement only one of us can take, a part that must be ordered — is an
@@ -160,7 +160,43 @@ milestone and a visible position in the queue, and is open to whoever is free (D
 The board is not project-management theater. It is a timestamped record that the questions
 were asked before the work, that a human answered them, and that the answer shaped the
 code — which is precisely the process the transcripts are graded against, corroborated by
-an independent system we did not write. How the board works: `docs/BOARD/BOARD.md`.
+an independent system we did not write.
+
+```sh
+python tools/board_sync.py              # make GitHub match the list
+python tools/board_sync.py --status     # open boxes per milestone
+python tools/board_sync.py --check      # what would change; exit 1 if anything would
+```
+
+Once per machine: `gh auth login`, then `gh auth refresh -s project` so sync can move cards
+on the `carwatch` project board. A line's parts are in `docs/milestones.md`'s header; its
+`<!-- #n -->` tag is written by sync, never typed.
+
+**What sync does.** A new line without a tag: creates the issue and writes the tag back. A
+ticked box whose issue is open: closes it. An issue closed on GitHub: ticks its box (sync
+never reopens). Changed wording, milestone or `@owner`: retitles, re-milestones or assigns
+(never removes one). The table's Due column sets the milestone dates; Progress is recounted.
+Sync never touches issue bodies or labels, and never closes an issue that has left the
+list: it reports it.
+
+**To cut a task**, tick it, add "(cut)" to its text, say why in that commit, and sync, so
+the record says it was dropped on purpose; a deleted line would leave an issue sync no
+longer manages. Only a human ticks a question, decision or hardware line.
+
+**What to cut first, if the schedule slips:** (1) fault-area naming: residuals and trends
+still *flag* without it, and the claim narrows to flag-only, in writing and at the defense;
+(2) the report download (`report`, D-028). The phone page is the only interface since
+`obdctl` went on 2026-12-02, so it stays. **Never cut:** the soak (`soak1`), the mechanism
+experiments (`expcrash`, `expkill`), the limitations section (`evalreport`), the
+transcript copy-outs. They are graded directly, and three cannot be rebuilt afterwards.
+
+**Checks.** `make test` runs `tests/tools/test_board_sync.py`: the parser, then the real
+list (it parses, tags and slugs are unique, every milestone has a due date and a box). CI
+(`.github/workflows/board.yml`) runs the same, plus `board_sync.py --check --no-board` to
+catch a forgotten sync, plus a soft check that each PR body says `Closes #<n>`.
+
+Until 2026-09-23 the board was a TOML file reconciled by a 940-line tool; D-020 replaced it
+with this list, and the old files are in git history.
 
 ## Prompt quality bar (§8, handout §10.4)
 

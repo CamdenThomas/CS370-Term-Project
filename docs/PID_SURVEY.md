@@ -1,8 +1,8 @@
-# Supported-PID survey
+# The PID survey and the captures
 
 **Sets the model's input list (D-021, D-022). Run it on each car's first drive.**
 
-Method: `tools/pidscan.py`, as `docs/hardware/first-drive.md` describes (Mac or Pi). It
+Method: `tools/pidscan.py`, run by `scripts/capture.sh` (below), on a Mac or the Pi. It
 sends `ATZ`, `ATE0`, `ATSP0`, then the supported-PID bitmaps `0100`, `0120`, `0140`, ...
 (each a 32-bit map of which PIDs in the next block the ECU answers), takes one reading of
 every supported PID, and writes a markdown block that `scripts/capture.sh` commits beside
@@ -59,3 +59,34 @@ The Forester also publishes 0x03, 0x0E, 0x13, 0x1C, 0x1F, 0x21, 0x2C, 0x2D, 0x2E
 
 Every supported PID becomes an input to the model for that car. Manufacturer (Mode 22)
 PIDs are a stretch: try them only if a fault area has too few sensors to call.
+
+## Survey and log a car
+
+The adapter is powered by the car's OBD2 port (pin 16), so this needs a running car.
+
+1. Once, with the network: `make toolcheck` (builds `.venv`), then rehearse with
+   `scripts/capture.sh sim 20`, which is never committed.
+2. On a branch, not `main` (the script refuses there, since it commits). Plug the LX in,
+   start the engine, and pair it: on a Mac in System Settings, Bluetooth, where it appears
+   as `/dev/cu.OBDLinkLX` (`ls /dev/cu.*`); on the Pi with `bluetoothctl` (pair, trust),
+   then `scripts/provision_pi.sh <MAC>`, which binds `/dev/obd`. A Mac opens the port once
+   per run: closing it drops the link, and a reopened port gets no bytes.
+3. `scripts/capture.sh <port> [seconds]` (`CAR=crv` for the CR-V): the survey, the drive log
+   (rpm and load one request in four, every answering ECU's line kept, D-033, D-044), and
+   `tools/obdsum.py`'s rates, gaps and events, all committed under `captures/<car>/<time>/`
+   only if every record says `src=live` (D-046). On a Mac it runs under `caffeinate -i`;
+   keep the lid open.
+4. A passenger watches the status line, or nobody does. Never the driver. A Bluetooth drop
+   shows as `link_lost`, and the logger reconnects by itself.
+5. Paste the survey's markdown block into the table above. A `multi_ecu` event names a PID
+   more than one controller answered; that list decides whose reading the analysis takes.
+   `tools/obdplot.py` and `tools/obdview.py` draw a drive.
+
+A drive logged with `tools/obdlog.py --gps` holds `gps` lines that show where the car is
+parked at home: leave them out of anything committed.
+
+## Captures
+
+| Date | Port | Capture | Samples/s | Notes |
+| --- | --- | --- | --- | --- |
+| 2026-10-28 | `/dev/cu.OBDLinkLX` | `captures/forester/20261028T220659.957/` | 20.7 | 54 s parked at a warm idle; 43 PIDs, CAN 11/500, no gaps; request cycle p50 42 ms, p99 91 ms |
