@@ -1,71 +1,38 @@
 # docs/ — the index
 
-The reference chain is **`CLAUDE.md` (rules) → this file (where) → the source doc
-(what)**. Every fact has one source. If two documents disagree, the one named here as the
-**source** wins and the other is stale: fix the stale one, never the source, to match.
+`CLAUDE.md` holds the rules, this file says where everything else lives, and each topic
+has one **source**. When two documents disagree, the source wins: fix the other one.
+`D-###` labels cite the old decision log, removed on 2026-10-28
+(`git show 8c09b3d:docs/DECISIONS.md`; D-046 is its last entry).
 
-`D-###` labels throughout the repository name entries of the old decision log, removed on
-2026-10-28; `git show 8c09b3d:docs/DECISIONS.md` shows it as it last stood, D-046 being its
-last entry.
+## Where each topic lives
 
-## Find it fast
-
-| Topic | Source | Also mentioned in (must agree) |
+| Topic | Source | Must agree with |
 | --- | --- | --- |
-| Rules for every session, git and PRs | [`../CLAUDE.md`](../CLAUDE.md) | — |
-| Why those rules, worked examples, repo settings | [`PROCESS.md`](PROCESS.md) | — |
-| Open work, questions, owners | [`milestones.md`](milestones.md) checkboxes → GitHub | — |
-| How the board works: a line, sync, CI | [`PROCESS.md`](PROCESS.md), "The board" | — |
-| Milestone dates | the table in [`milestones.md`](milestones.md) | GitHub milestone due dates (synced) |
-| Milestone exit criteria and the M5 deliverables | [`milestones.md`](milestones.md) (bold lines) | — |
-| What to cut first, what never | [`PROCESS.md`](PROCESS.md), "The board" | — |
-| Ownership rule (D-026) and the realized map | [`../CLAUDE.md`](../CLAUDE.md) §6, `DESIGN.md` §9 | — |
-| Hardware data path (Bluetooth OBD2 adapter) | [`HARDWARE.md`](HARDWARE.md) | README, DESIGN §1 |
-| The box: power at key-on and key-off, light, clock | [`HARDWARE.md`](HARDWARE.md) | README, DESIGN §6 |
-| Testbed cars | [`PID_SURVEY.md`](PID_SURVEY.md) | README, PROBLEM |
-| What was cut on 2026-10-28 and why | [`../CLAUDE.md`](../CLAUDE.md) §3, [`DESIGN.md`](DESIGN.md) §7 | README, PROBLEM |
-| Processes, rings and sockets | [`DESIGN.md`](DESIGN.md) §1 | README query interface |
-| Query verbs and reply records (draft until signed) | [`API.md`](API.md) | README query interface, `include/interface/kv.h` |
-| On-disk format, fsync, retention | [`DESIGN.md`](DESIGN.md) §5 | — |
-| The 48-hour soak's definition | [`../soak/README.md`](../soak/README.md) | DESIGN §7 |
-| Evaluation targets | [`DESIGN.md`](DESIGN.md) §8 | `EVALUATION.md` |
-| Commit message format | [`../.gitmessage`](../.gitmessage) | `CLAUDE.md` §7.4 |
-| PR body | [`../.github/PULL_REQUEST_TEMPLATE.md`](../.github/PULL_REQUEST_TEMPLATE.md) | `CLAUDE.md` §7.5 |
+| Rules for every session, git and PRs | [`../CLAUDE.md`](../CLAUDE.md) | `.gitmessage`, the PR template |
+| Why those rules; the board, cutting, repo settings | [`PROCESS.md`](PROCESS.md) | — |
+| Open work, questions, dates, exit criteria, M5 deliverables | [`milestones.md`](milestones.md) | GitHub (synced from it) |
+| Who owns what (D-026) | [`DESIGN.md`](DESIGN.md) §9 | `CLAUDE.md` §6 |
+| Processes, rings, sockets; storage; failure modes; light | [`DESIGN.md`](DESIGN.md) §1, §4–§6 | README |
+| Query verbs and reply records | [`API.md`](API.md) | `include/interface/kv.h`, README |
+| Evaluation targets, then results | [`DESIGN.md`](DESIGN.md) §8, then [`EVALUATION.md`](EVALUATION.md) | — |
+| Parts, wiring, measurements | [`HARDWARE.md`](HARDWARE.md) | README, DESIGN §6 |
+| The cars' sensors; surveying and logging a car | [`PID_SURVEY.md`](PID_SURVEY.md) | DESIGN §3 |
+| The demo bench and its live faults | [`DEMO.md`](DEMO.md) | `scripts/demo_bench.sh` |
+| The 48-hour soak | [`../soak/README.md`](../soak/README.md) | DESIGN §7 |
+| The Python tools | [`../tools/README.md`](../tools/README.md) | — |
+| Transcript copy-out | `../partners/<name>/transcripts/README.md` | `CLAUDE.md` §0 |
 | Markdown and spelling rules | [`../.markdownlint.jsonc`](../.markdownlint.jsonc), [`../cspell.json`](../cspell.json) | — |
-| Transcript copy-out commands | `../partners/<name>/transcripts/README.md` | `CLAUDE.md` §0, §9 |
+| The rubric | [`handout/CS370-TermProject.md`](handout/CS370-TermProject.md) | everything |
 
-## Graded deliverables
+## Graded documents
 
 | Document | Answers | First author | Due |
 | --- | --- | --- | --- |
-| [`PROBLEM.md`](PROBLEM.md) | Who is this for, what goes wrong without it, and why must it be a device? | Camden; Lance wrote its header and risk (c94da22) | M1 |
-| [`DESIGN.md`](DESIGN.md) | How is it built, which mechanisms, how does it fail, what will we measure? | Camden | M2, as-built at M5 |
+| [`PROBLEM.md`](PROBLEM.md) | Who is this for, what goes wrong without it, and why a device? | Camden; Lance wrote its header and risk (c94da22) | M1 |
+| [`DESIGN.md`](DESIGN.md) | How is it built, which mechanisms, how does it fail, what will we measure? | Camden | M2, as built at M5 |
 | [`EVALUATION.md`](EVALUATION.md) | What did we measure, and what are the limits? | Camden (skeleton) | M5 |
 | [`../README.md`](../README.md) | What carwatch is, and how a TA gets it running on a clean Pi | Camden | M5 |
 
-No document has an owner (D-026); "first author" is history, not an assignment.
-
-## How the project is run
-
-| Document | Answers | Kind |
-| --- | --- | --- |
-| [`milestones.md`](milestones.md) | What is open, what is done, and what must be true to reach each milestone? | **source** for all work; GitHub is derived |
-| [`PROCESS.md`](PROCESS.md) | Why are the git, PR and review rules shaped this way? | reasoning |
-| [`handout/CS370-TermProject.md`](handout/CS370-TermProject.md) | What does the rubric require? | reference: the rubric is law |
-
-## Hardware
-
-| Document | Answers |
-| --- | --- |
-| [`HARDWARE.md`](HARDWARE.md) | What is bought, how is it connected, and what has been measured? |
-| [`PID_SURVEY.md`](PID_SURVEY.md) | Which signals does each car publish, and how is a car surveyed and logged? |
-| [`DEMO.md`](DEMO.md) | How does the demo run with no car, and which faults do we inject live? |
-
-## Outside `docs/`
-
-| Path | What |
-| --- | --- |
-| [`../CLAUDE.md`](../CLAUDE.md) | Team rules, read by both partners and by Claude every session |
-| [`../tools/README.md`](../tools/README.md) | The Python tools, present and planned |
-| [`../soak/README.md`](../soak/README.md) | The 48-hour soak runner and fault injection |
-| [`../partners/`](../partners/) | Each partner's PROMPTLOG, REFLECTION and raw `.jsonl` transcripts |
+No document has an owner (D-026): "first author" is history, not an assignment. Each
+partner's PROMPTLOG, REFLECTION and raw transcripts are in [`../partners/`](../partners/).
