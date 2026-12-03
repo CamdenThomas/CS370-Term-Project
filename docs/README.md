@@ -18,7 +18,7 @@ last entry.
 | How the board works: a line, sync, CI | [`PROCESS.md`](PROCESS.md), "The board" | — |
 | Milestone dates | the table in [`milestones.md`](milestones.md) | GitHub milestone due dates (synced) |
 | Milestone exit criteria and the M5 deliverables | [`milestones.md`](milestones.md) (bold lines) | — |
-| What to cut first, critical paths | [`PLAN.md`](PLAN.md) | — |
+| What to cut first, what never | [`PROCESS.md`](PROCESS.md), "The board" | — |
 | Ownership rule (D-026) and the realized map | [`../CLAUDE.md`](../CLAUDE.md) §6, `DESIGN.md` §9 | — |
 | Hardware data path (Bluetooth OBD2 adapter) | [`hardware/wiring.md`](hardware/wiring.md) | README, DESIGN §1 |
 | The box: power at key-on and key-off, light, clock | [`hardware/wiring.md`](hardware/wiring.md) | README, DESIGN §6 |
@@ -50,7 +50,6 @@ No document has an owner (D-026); "first author" is history, not an assignment.
 | Document | Answers | Kind |
 | --- | --- | --- |
 | [`milestones.md`](milestones.md) | What is open, what is done, and what must be true to reach each milestone? | **source** for all work; GitHub is derived |
-| [`PLAN.md`](PLAN.md) | Why is the plan shaped this way, and what gets cut first? | reasoning |
 | [`PROCESS.md`](PROCESS.md) | Why are the git, PR and review rules shaped this way? | reasoning |
 | [`handout/CS370-TermProject.md`](handout/CS370-TermProject.md) | What does the rubric require? | reference: the rubric is law |
 

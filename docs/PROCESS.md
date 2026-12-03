@@ -179,8 +179,16 @@ never reopens). Changed wording, milestone or `@owner`: retitles, re-milestones 
 Sync never touches issue bodies or labels, and never closes an issue that has left the
 list: it reports it.
 
-**To cut a task**, tick it and add "(cut)" to its text, so the record says it was dropped
-on purpose. Only a human ticks a question, decision or hardware line.
+**To cut a task**, tick it, add "(cut)" to its text, say why in that commit, and sync, so
+the record says it was dropped on purpose; a deleted line would leave an issue sync no
+longer manages. Only a human ticks a question, decision or hardware line.
+
+**What to cut first, if the schedule slips:** (1) fault-area naming: residuals and trends
+still *flag* without it, and the claim narrows to flag-only, in writing and at the defense;
+(2) the report download (`report`, D-028). The phone page is the only interface since
+`obdctl` went on 2026-12-02, so it stays. **Never cut:** the soak (`soak1`), the mechanism
+experiments (`expcrash`, `expkill`), the limitations section (`evalreport`), the
+transcript copy-outs. They are graded directly, and three cannot be rebuilt afterwards.
 
 **Checks.** `make test` runs `tests/tools/test_board_sync.py`: the parser, then the real
 list (it parses, tags and slugs are unique, every milestone has a due date and a box). CI
