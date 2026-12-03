@@ -205,7 +205,10 @@ static void test_bus_asleep(void)
 static void test_late_reply_is_not_taken_for_the_next(void)
 {
     static const rule_t rules[] = {
-        { "010D", "41 0D 3C \r\r>", 600, false },   /* after the 300 ms timeout */
+        /* Late: after the 300 ms timeout, and inside resync's first wait (300 ms more, to
+         * 600), with 150 ms each side. At 600 it raced that wait's deadline: a bare CR
+         * went out and its own answer could be read as 010C's reply. */
+        { "010D", "41 0D 3C \r\r>", 450, false },
         { "010C", "41 0C 1A F8 \r\r>", 0, false },
     };
     fake_t f;

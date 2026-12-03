@@ -18,8 +18,8 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 20/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 13/41 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 21/39 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 13/42 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 2/6 |
 
@@ -263,7 +263,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M3 interface: `statusd` and its tests pass on macOS too; accept4, SOCK_NONBLOCK,
       /proc/self and SO_SNDBUF are Linux-only, so `make test` is red on a Mac (cut
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
-- [ ] M3 store: drop the probe ring and the second log namespace now that there is no
+- [x] M3 store: drop the probe ring and the second log namespace now that there is no
       sensor of our own `probering` <!-- #189 -->
 - [ ] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
       it; only the log partition is written `rofs` <!-- #190 -->
@@ -278,6 +278,8 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **Induced-fault captures recorded and labeled for each fault area (D-021)** <!--
       #123 -->
 - [ ] **`make asan` and `make memcheck` clean everywhere** `sanitize` <!-- #70 -->
+- [ ] M4 tests: GitHub's build is green: the supervisor e2e leak check under a piped
+      stdin, and test_elm's late reply on resync's deadline `flaky` <!-- #256 -->
 - [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
       scripted: the Forester, from the morning of 2026-12-04, every daemon running**
       `soak1` <!-- #68 -->

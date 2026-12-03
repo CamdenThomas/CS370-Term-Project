@@ -135,7 +135,10 @@ class SupervisorE2E(unittest.TestCase):
         self.wait_for(lambda: all(self.starts(n) for n in names), "every child started")
         time.sleep(2.0)                              # samples flowing, sockets connected
         baseline = fds(self.sup.pid)
-        own = {v for v in baseline.values() if v.startswith(("pipe:", "socket:"))}
+        # 0-2 are inherited on purpose (a child logs to the supervisor's stderr); under CI
+        # stdin is the runner's pipe, so only 3 and up are the supervisor's own.
+        own = {v for fd, v in baseline.items()
+               if fd > 2 and v.startswith(("pipe:", "socket:"))}
 
         for name in names:
             old = self.starts(name)[-1]
