@@ -49,7 +49,7 @@
 #define EV_ANA_FEATURES     0x0405u   /* from= cool= airfuel=: the sensors each group uses */
 
 /* storaged's own (wal.h names them for the write-ahead log). */
-#define EV_STORE_RING_GEN   0x0501u   /* "ns=<0|1> gen=<hex>": which ring instance fed us */
-#define EV_STORE_RING_SEQ   0x0502u   /* "ns=<0|1> seq=<hex>": last ring slot in this batch */
+#define EV_STORE_RING_GEN   0x0501u   /* "ns=0 gen=<hex>": which ring instance fed us */
+#define EV_STORE_RING_SEQ   0x0502u   /* "ns=0 seq=<hex>": last ring slot in this batch */
 
 #endif
