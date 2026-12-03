@@ -1,5 +1,6 @@
 /* statusd's JSON writer: exact output, escaping, numbers that survive a round trip, and
  * every way to misuse it or run out of room. */
+#include "check.h"
 #include "interface/json.h"
 #include "common/log.h"
 
@@ -9,12 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 /* out[] is followed by a guard, so a write past the end is caught here instead of
  * corrupting the test's own counters. */

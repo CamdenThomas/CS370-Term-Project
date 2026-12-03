@@ -109,8 +109,8 @@ uint64_t ring_rejected(const ring_t *r)
 size_t ring_depth(const ring_t *r)
 {
     /* tail first: head only grows, so a head read after the tail is never behind it.
-     * Read the other way round, a third party (the supervisor, `obdctl status`) could see
-     * the consumer pass a stale head and get a depth near 2^64.
+     * Read the other way round, a third party (the supervisor) could see the consumer pass
+     * a stale head and get a depth near 2^64.
      *
      * Tail first is not enough on its own: between the two reads the consumer can take
      * slots and the producer refill them, so head can run past the tail we hold by more

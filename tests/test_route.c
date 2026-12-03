@@ -1,6 +1,7 @@
 /* statusd's routes without a socket: a URL goes in, a status and a body come out. A scripted
  * fake source shows what request line was built (and that hostile input never reaches it),
  * and the synthetic source shows the whole path end to end. */
+#include "check.h"
 #include "interface/route.h"
 #include "interface/synth_source.h"
 #include "common/log.h"
@@ -9,12 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 #define NOW 1800000000ULL
 

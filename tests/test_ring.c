@@ -84,8 +84,8 @@ static void test_wraparound(void)
 }
 
 /* A producer, a consumer and a third reader running at once: the consumer must see
- * every sequence number in order, and the observer (the supervisor or `obdctl status`
- * asking how full the ring is) must never see a depth above capacity. */
+ * every sequence number in order, and the observer (the supervisor asking how full the
+ * ring is) must never see a depth above capacity. */
 #define CONCURRENT_N 400000u
 
 static ring_t     *g_ring;

@@ -1,16 +1,11 @@
 /* The control socket's reply lines (D-043, D-045) without a socket: the tag-and-fields
  * grammar, every refusal, and a reply cut at every byte. */
+#include "check.h"
 #include "interface/kv.h"
 #include "common/log.h"
 
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(cond, msg) do { \
-    if (!(cond)) { fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, msg); \
-                   failures++; } } while (0)
 
 static kv_kind_t parse(const char *s, kv_line_t *l)
 {

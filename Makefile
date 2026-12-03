@@ -27,7 +27,7 @@ ALL_SRC    = $(wildcard src/*/*.c)
 COMMON_SRC = $(filter-out %/main.c %_main.c,$(ALL_SRC))
 COMMON_OBJ = $(COMMON_SRC:%.c=$(BUILD)/%.o)
 
-DAEMONS    = obdd storaged analyzed supervisor obdctl statusd
+DAEMONS    = obdd storaged analyzed supervisor statusd
 DAEMON_BIN = $(addprefix $(BIN)/,$(DAEMONS))
 
 TEST_SRC   = $(wildcard tests/test_*.c)
@@ -42,7 +42,6 @@ $(BIN)/obdd:       $(BUILD)/src/obd/main.o        $(COMMON_OBJ)
 $(BIN)/storaged:   $(BUILD)/src/store/main.o      $(COMMON_OBJ)
 $(BIN)/analyzed:   $(BUILD)/src/analysis/main.o   $(COMMON_OBJ)
 $(BIN)/supervisor: $(BUILD)/src/supervisor/main.o $(COMMON_OBJ)
-$(BIN)/obdctl:     $(BUILD)/src/interface/main.o  $(COMMON_OBJ)
 $(BIN)/statusd:    $(BUILD)/src/interface/statusd_main.o $(COMMON_OBJ)
 
 $(DAEMON_BIN):
