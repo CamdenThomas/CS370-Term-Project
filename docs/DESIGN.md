@@ -185,9 +185,10 @@ cannot measure the gaps between them.
 
 | State | Entered when | Supervisor does | Light (D-027) |
 | --- | --- | --- | --- |
-| `BOOTING` | power-on, about 30 s (`bootbudget`) | start children, await heartbeats | steady yellow |
-| `RUNNING` | all healthy | record | green pulse |
-| `DEGRADED` | child down, dongle silent with the engine on, storage fault | record what it can; log absent against crashed | red blink |
+| `BOOTING` | power-on, until the first sample (about 30 s, `bootbudget`) | start children, await heartbeats | steady yellow |
+| `RUNNING` | all healthy, a sample in the last 10 s | record | a green pulse every second |
+| `WAITING` | all healthy, but no sample for 10 s: engine off, key in ACC, or the dongle gone | keep every child running; obdd retries the link | a yellow blink every 2 s |
+| `DEGRADED` | a child down or failing, or the ring backing up | record what it can; log absent against crashed | red at 4 Hz |
 | `OFF` | power gone | nothing; the next boot recovers | dark |
 
 ## 7. Constraints and substitutions
