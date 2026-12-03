@@ -107,20 +107,20 @@ why, here.
 | Bluetooth drops | pull the dongle for 10 min, engine running | `link_lost`, `reconnected` | | | |
 | Garbage or timeouts | `obdsim` serving bad replies (`synth`) | `reply_bad`, `adapter_reset` | | | |
 | Engine off, key in ACC | key to ACC | `ecu_silent` | | | |
-| A sensor unplugged | unplug one engine sensor, engine running (lights the CEL) | `pid_absent` or `pid_flat`, `mil_on`, `pid_present` | | | |
-| `obdd` hangs with the link up | `SIGSTOP` `obdd` for 30 s | `capture_stalled`, `child_restart` | | | |
-| A child crashes | `kill -9` each child, 20 times | `child_exit`, `child_restart` | | | |
-| Ring consumer stalls | `SIGSTOP` `storaged` for 5 min | `ring_full`, `heartbeat_late` | | | |
+| A sensor unplugged | unplug one engine sensor, engine running (lights the CEL) | `pid_absent`, `mil_on`, `pid_present`; `alert area=sensor` | | | |
+| `obdd` hangs with the link up | `SIGSTOP` `obdd` for 30 s | `box_state to=waiting`, then `to=running` once it is resumed | | | |
+| A child crashes | `kill -9` each child, 20 times | `child_exit`, `child_start` | | | |
+| Ring consumer stalls | `SIGSTOP` `storaged` for 5 min | `ring_backlog`, then `child_exit name=storaged` and `child_start` | | | |
 | Power cut mid-write | pull the USB-C cable, engine running, 50 times | `recovered` | | | |
-| Disk full; `fsync` error | log directory on a small loop-mounted filesystem, filled | `enospc`, `fsync_failed` | | | |
-| Torn checkpoint | truncate one checkpoint slot | `checkpoint_bad` | | | |
+| Disk full; `fsync` error | log directory on a small loop-mounted filesystem, filled | `fsync_failed`; `events_lost` if a batch held events | | | |
+| `analyzed` killed mid-learning | `kill -9` `analyzed` during a drive | at restart, the same verdicts as `analyzed --once` over the same log | | | |
 | A bad or oversized request to `statusd` | a 5 KB header, a `..` path, a POST | 431, 400, 405; `request_refused` | | | |
 | Report fails | request the CSV with `statusd` under a tight `ulimit -v` | `report_failed` | | | |
 | Supervisor dies | `kill -9` the supervisor | systemd restart, in the journal | | | |
-| Clock invalid | boot without the clock module | `rtc_invalid` | | | |
+| Clock invalid | boot without the clock module | `trusted=0 reason=no_rtc` in `/run/carwatch-clock.state` | | | |
 | Key-off and cable pulled | every key cycle of the soak; pull the USB-C | `recovered` at the next boot | | | |
 | Charger live with the engine off | leave the key in ACC | `ecu_silent`, nothing recorded | | | |
-| Undervoltage | a weak charger | `undervoltage` | | | |
+| Undervoltage | a weak charger | no event: `vcgencmd get_throttled`, read by hand | | | |
 | Power cut corrupts the root filesystem | the 50 cable pulls above, then boot | boots; the journal shows a read-only root | | | |
 | Bluetooth and Wi-Fi share a radio | phone on the access point during a drive | reply p99 in the heartbeat | | | |
 

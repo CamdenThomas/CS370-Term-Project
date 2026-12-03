@@ -40,7 +40,7 @@ OBD2 port -- OBDLink LX (Bluetooth Classic SPP, D-019); the Forester speaks CAN 
     v
   supervisor [E] fork/exec, hourly heartbeats, restart with backoff --GPIO--> light, 1-4 Hz
     ^  Unix socket /run/carwatch/ctl.sock, on demand (D-043)
-  obdctl (CLI)   statusd: GET-only HTTP over a poll() loop; page, JSON, CSV -> phone (D-013, D-045)
+                statusd: GET-only HTTP over a poll() loop; page, JSON, CSV -> phone (D-013, D-045)
 power: the owner's USB-C charger -> Pi 4. It dies at key-off, so every key-off is a power cut.
 ```
 
@@ -62,7 +62,7 @@ stresses a ring, and there is no sensor of our own to drive by interrupt.
 
 | Item | Component | Justification from the user's requirements | Measured by |
 | --- | --- | --- | --- |
-| D | `storaged`; checkpoints in `analyzed` | Power vanishes at every key-off and whenever the cable is pulled, yet the record and weeks of learned baselines must survive, and no baseline may learn a sample a cut later erased (D-031): append-only CRC'd records, 1 s commits, A/B checkpoints (D-025, D-035) | 50 cable pulls mid-write; records lost per cut; recovery time |
+| D | `storaged`; `analyzed` rebuilds from its log | Power vanishes at every key-off and whenever the cable is pulled, yet the record and weeks of learned baselines must survive, and no baseline may learn a sample a cut later erased (D-031): append-only CRC'd records, 1 s commits, and baselines rebuilt from committed records alone (D-025, D-035) | 50 cable pulls mid-write; records lost per cut; recovery time |
 | E | `supervisor`, `src/ipc/` | A recorder that dies silently harms an owner who thinks it is on duty. Analysis, the least trusted code, must not take capture or storage down; the page server, the only network code, must not either | `kill -9` each child 20×: detection, recovery, fd leaks |
 
 **Two distinct sensors that cooperate (handout §3.1).** The coolant thermistor, the
@@ -80,15 +80,15 @@ sensors as committed records labeled `live`.
 ## 3. Analysis: how normal is learned and a fault area named
 
 All our code (handout §3.3). Per committed sample, `analyzed` (1) bins by rpm × load ×
-coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps per-bin
-running mean and covariance (Welford), in A/B checkpoints; (3) scores the Mahalanobis
-distance from the bin's baseline, which fires when a *partnership* breaks; (4) fits
-Theil–Sen slopes of each area's residual across drives, shown on the page but not part of
-the claim, since one week of drives is not weeks of normal (Camden, 2026-12-02); (5)
-names the area by a rule we write: the sensor group in the table below that carries most
-of the residual, with no trained model (decided 2026-10-28); (6) surfaces verdicts through
-a hysteresis-and-dwell state machine, and the phone page shows the trends and statistics
-behind each one.
+coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps
+per-bin running mean and covariance (Welford), rebuilt from the log at every start; (3)
+scores the Mahalanobis distance from the bin's baseline, which fires when a *partnership*
+breaks; (4) fits Theil–Sen slopes of each area's residual across drives, shown on the page
+but not part of the claim, since one week of drives is not weeks of normal (Camden,
+2026-12-02); (5) names the area by a rule we write: the sensor group in the table below
+that carries most of the residual, with no trained model (decided 2026-10-28); (6)
+surfaces verdicts through a hysteresis-and-dwell state machine, and the phone page shows
+the trends and statistics behind each one.
 
 The Forester publishes every sensor below (`PID_SURVEY.md`); the CR-V is not yet
 surveyed.
@@ -117,17 +117,17 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | adapter | Bluetooth drops | `read` 0/`EIO`, `POLLHUP` | reopen `/dev/obd` with backoff | `link_lost`, `reconnected` |
 | adapter | garbage or timeouts | parse failure; timeout | 3 in a row: `ATZ`, then reopen | `reply_bad`, `adapter_reset` |
 | adapter | engine off, key in ACC | `0100` gets `NO DATA` | poll `0100` every few s, record nothing | `ecu_silent` |
-| ECU | a sensor unplugged or failed | 5 `NO DATA` in a row; or pinned or flat while its partners move; MIL on (PID 01) | mark absent or suspect, retry each minute. ECUs often substitute a value and light the CEL: not caught before the light | `pid_absent`, `pid_flat`, `mil_on`, `pid_present` |
-| `obdd` | hangs with the link up: heartbeat alive, no sample pushed | no sample in 10 s with the ECU answering | the supervisor restarts it | `capture_stalled` |
-| any child | crash, `kill -9` | `waitpid` | restart with backoff; others run on | `child_exit`, `child_restart` |
-| ring | consumer stalls | sequence gap; late heartbeat | refuse and count; restart `storaged`; red | `ring_full`, `heartbeat_late` |
+| ECU | a sensor unplugged or failed | 5 `NO DATA` in a row; or pinned or flat while its partners move; MIL on (PID 01) | mark absent or suspect, retry each minute. ECUs often substitute a value and light the CEL: not caught before the light | `pid_absent`, `pid_present`, `mil_on`; analyzed's `alert area=sensor` |
+| `obdd` | hangs with the link up, or the car goes quiet | no new sample in 10 s (`SUP_QUIET_MS`) | the box leaves RUNNING and the light blinks yellow; obdd's own link handling retries | `box_state to=waiting` |
+| any child | crash, `kill -9` | `waitpid` | restart with backoff; others run on; past 5 exits in 60 s, retry every 5 min | `child_exit`, `child_start`, `child_failed` |
+| ring | consumer stalls | the ring over half full for 30 s | refuse and count; the supervisor restarts `storaged`; red | `ring_full` (obdd), `ring_backlog` |
 | storaged | power cut mid-write (every key-off) | bad CRC or no `COMMIT` at boot | truncate the tail and the open batch (D-025) | `recovered` |
-| storaged | disk full; `fsync` or write `EIO` | `ENOSPC`, return values | drop the oldest segment if allowed; hold the durable offset; degrade, red | `enospc`, `fsync_failed` |
-| analyzed | torn checkpoint | slot CRC | load the other slot, redo the batches since | `checkpoint_bad` |
+| storaged | disk full; `fsync` or write `EIO` | return values | drop the batch from the log, keep its ring slots, retry in 1 s; the ring fills, then red | `fsync_failed`, `events_lost` |
+| analyzed | killed or cut mid-learning | — | nothing to repair: it keeps no state but the log, and rebuilds from it at start | its start line |
 | `statusd` | a bad or oversized request; the CSV report cannot be built (memory) | the parser's limits; the builder's return value | 4xx, 431 or 503; capture unaffected | `request_refused`, `report_failed` |
 | supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the log partition) |
-| clock | wall time untrusted at boot (no clock module, or its backup lost) | time before the build date | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `rtc_invalid` |
-| power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `vcgencmd` undervoltage; `0100` silent with power on | crash recovery (D); log; a silent ECU with power on is recorded, not a fault | `recovered`, `undervoltage`, `ecu_silent` |
+| clock | wall time untrusted at boot (no clock module, or its backup lost) | `scripts/clock_boot.sh` cannot read or trust the module | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `trusted=0` in `/run/carwatch-clock.state` |
+| power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `0100` silent with power on | crash recovery (D); a silent ECU with power on is recorded, not a fault | `recovered`, `ecu_silent` |
 | OS | power cut corrupts the root filesystem | boot fails | the root filesystem is read-only; only the log partition is written (board `rofs`) | journal, on the log partition |
 | radio | Bluetooth and Wi-Fi share one chip | reply p99 in the heartbeat | measure (`btcoex`) | heartbeat |
 
@@ -142,7 +142,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 - **Rates, measured:** 20.7 samples/s is 1.2 KB/s, about 4 MB per running hour; a 32 GB
   card holds years of two-hour days.
 - **Retention (D-041):** every segment is kept until the log filesystem is 80 % full, then
-  whole segments go oldest first, never one the newest checkpoint still needs. Text logs
+  whole segments go oldest first. Text logs
   go to the journal, persistent on the same partition, size-capped.
 - **fsync (D-035, `include/store/wal.h`):** commit every second; the 64-sample cap only
   bounds a replay burst, since live data brings 21 a second. A cut loses at most a second
@@ -155,8 +155,9 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
   truncates the rest (undo is truncation: nothing is overwritten), and writes a boot batch
   saying whether the last session ended clean. Since power dies at every key-off, almost
   every session ends unclean, and the soak measures recovery on every key cycle. `analyzed`
-  loads the newest valid checkpoint and redoes later batches through the live code path
-  (D-025).
+  keeps no checkpoint: at start it rebuilds its baselines from the whole log through the
+  live code path, so it knows exactly what the log holds (Camden, 2026-12-02, in place of
+  D-025's A/B checkpoints; about 4 MB per running hour reads back in seconds).
 
 ## 6. The box: hardware and power
 
@@ -184,9 +185,10 @@ cannot measure the gaps between them.
 
 | State | Entered when | Supervisor does | Light (D-027) |
 | --- | --- | --- | --- |
-| `BOOTING` | power-on, about 30 s (`bootbudget`) | start children, await heartbeats | steady yellow |
-| `RUNNING` | all healthy | record | green pulse |
-| `DEGRADED` | child down, dongle silent with the engine on, storage fault | record what it can; log absent against crashed | red blink |
+| `BOOTING` | power-on, until the first sample (about 30 s, `bootbudget`) | start children, await heartbeats | steady yellow |
+| `RUNNING` | all healthy, a sample in the last 10 s | record | a green pulse every second |
+| `WAITING` | all healthy, but no sample for 10 s: engine off, key in ACC, or the dongle gone | keep every child running; obdd retries the link | a yellow blink every 2 s |
+| `DEGRADED` | a child down or failing, or the ring backing up | record what it can; log absent against crashed | red at 4 Hz |
 | `OFF` | power gone | nothing; the next boot recovers | dark |
 
 ## 7. Constraints and substitutions
@@ -230,7 +232,7 @@ and Lance, 2026-12-02).
 | --- | --- | --- |
 | `src/ipc/` ring and shared memory; `src/store/` record format, CRC32, write-ahead log and `storaged`; `src/common/` logging; build and `board_sync` | Camden | M0: 0e66851, 269e2c5; M3: 3860d8e, 9b145d4, aaac098, 972015a |
 | `tools/` OBD2 logging and analysis tools; `scripts/capture.sh` and `captures/` | Camden | M2: PR #155, #183 |
-| `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd`; `obdctl` (`src/interface/main.c`) | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184); `obdctl` intended, a stub today |
+| `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd` | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184) |
 | `src/obd/` (`obdd`, the capture daemon: ELM327 session, Mode 01 decoding, schedule, replay) | Camden | M3: c66e8e6, c20ff5f, 8c94cc2, 5a0ce8e, 616ba41 (PRs #207–#213) |
 | `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden | M4: 5a3e2f3, e8705da, 072a0ec, b645fe9, 1579741, 11b17d6 (PR #222). Taken from "Lance, intended" on 2026-12-02 so the soak could run with every daemon; Lance has not yet confirmed the handover |
 | `src/analysis/` (`analyzed`: bins, baselines, residuals, the area rule, the state machine) | Camden | M4: 528ee99, d8736f1, c76b3c4, 73f61b5 (PR #224); trends are not built (shown, not claimed) |

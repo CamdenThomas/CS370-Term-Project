@@ -11,11 +11,11 @@ a time.
 CS 370 Operating Systems term project — Camden Thomas & Lance Baron, Colorado State
 University.
 
-> **Status: M2 submitted 2026-10-28.** The design is written and the first live capture
-> from the Forester is in `captures/forester/`. The shared-memory ring, `storaged` and
-> the phone page server `statusd` exist with tests; `obdd`, `analyzed` and the supervisor
-> are still stubs (M3). Every document is indexed in [`docs/README.md`](docs/README.md);
-> progress is in [`docs/milestones.md`](docs/milestones.md).
+> **Status, 2026-12-02:** every daemon runs and is tested: `obdd`, `storaged`,
+> `analyzed`, the supervisor and the phone page's `statusd`. The 48-hour soak runs in the
+> Forester from 2026-12-04, and its results go in `docs/EVALUATION.md`. Every document is
+> indexed in [`docs/README.md`](docs/README.md); progress is on the board,
+> [`docs/milestones.md`](docs/milestones.md).
 
 ## What it does
 
@@ -54,7 +54,8 @@ mean the box is not running:
 
 | Light | Meaning |
 | --- | --- |
-| green, slow pulse | ready: recording, all systems go |
+| green, a pulse every second | recording, all systems go |
+| yellow, a blink every 2 s | waiting: the car has gone quiet (engine off, key in ACC) or the dongle is gone |
 | red, fast blink | an issue in the box or in the car; the phone report says which |
 | steady yellow | booting |
 | any other steady light, or dark while the car runs | **not running** |
@@ -112,23 +113,18 @@ at the next boot after every key-off. Its log is `/var/lib/carwatch/log`.
 **If it can't boot, it can't be graded.** This section is graded: report anything in it
 that did not work as written.
 
-## Query interface
+## Reading it
 
-```sh
-obdctl status                                   # liveness, RSS, CPU, counts, sensors
-obdctl verdicts [--since WHEN]                  # current and historical diagnoses
-obdctl series PID --from WHEN --to WHEN [--binned]   # raw or per-bin history
-obdctl baseline PID [--bin RPM,LOAD,COOLANT]    # the learned normal, every bin or one
-obdctl faults [--since WHEN]                    # detection/degradation/recovery events
-```
-
-`WHEN` is ISO 8601 or relative, such as `-2h`. The protocol underneath is decision D-043.
-
-**From a phone:** join the box's own Wi-Fi network (no internet — it has none) and open
+**From a phone:** join the box's own Wi-Fi network (no internet: it has none) and open
 its status page. The page shows status, current verdicts and trends, and a **Download
-report** button returns an HTML report plus a CSV of the same data. It is read-only, and
-anything deeper is `obdctl` (decisions D-013, D-028). The box is off whenever the car is,
-so to read it at home, plug it into any USB-C charger there.
+report** button returns an HTML report plus a CSV of the same data. It is read-only
+(decisions D-013, D-028). The box is off whenever the car is, so to read it at home, plug
+it into any USB-C charger there.
+
+**On the box:** the control socket `/run/carwatch/ctl.sock` answers `status` (step 8
+above; decision D-043). The history (`verdicts`, `faults`, `series`) is the page's
+`/api/` routes, read from the log by `statusd`. Every request and reply is in
+`docs/API.md`.
 
 ## Repository layout
 
@@ -139,14 +135,14 @@ src/                systems core, C17, -Wall -Wextra -Werror clean
   store/            append-only crash-consistent log                     [mechanism D]
   analysis/         binning, baselines, residuals, trends, fault-area rule, state machine
   supervisor/       spawn, restart with backoff, heartbeats, the light  [mechanism E]
-  interface/        obdctl CLI + read-only phone status page and report (D-013, D-028)
+  interface/        statusd: the read-only phone page and report over HTTP (D-013, D-028)
   common/           logging and shared helpers
-include/            headers shared between subsystems (common, ipc, store)
+include/            each subsystem's headers, under the same names as src/
 tests/              C unit tests; tests/tools/ holds the Python tool tests (make test)
 tools/              Python only here: board sync, PID survey, drive logger, simulator,
                     plots, replay
 scripts/            provision a clean Pi; install the service; capture.sh records a car
-soak/               48-hour soak runner and fault injection
+soak/               the 48-hour soak: its runbook, then its raw logs
 captures/           every live capture from a real car, committed whole, by car and time
 docs/               everything written — start at docs/README.md
 partners/           each partner's PROMPTLOG, REFLECTION, raw transcripts
