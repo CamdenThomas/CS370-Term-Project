@@ -117,17 +117,17 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | adapter | Bluetooth drops | `read` 0/`EIO`, `POLLHUP` | reopen `/dev/obd` with backoff | `link_lost`, `reconnected` |
 | adapter | garbage or timeouts | parse failure; timeout | 3 in a row: `ATZ`, then reopen | `reply_bad`, `adapter_reset` |
 | adapter | engine off, key in ACC | `0100` gets `NO DATA` | poll `0100` every few s, record nothing | `ecu_silent` |
-| ECU | a sensor unplugged or failed | 5 `NO DATA` in a row; or pinned or flat while its partners move; MIL on (PID 01) | mark absent or suspect, retry each minute. ECUs often substitute a value and light the CEL: not caught before the light | `pid_absent`, `pid_flat`, `mil_on`, `pid_present` |
-| `obdd` | hangs with the link up: heartbeat alive, no sample pushed | no sample in 10 s with the ECU answering | the supervisor restarts it | `capture_stalled` |
-| any child | crash, `kill -9` | `waitpid` | restart with backoff; others run on | `child_exit`, `child_restart` |
-| ring | consumer stalls | sequence gap; late heartbeat | refuse and count; restart `storaged`; red | `ring_full`, `heartbeat_late` |
+| ECU | a sensor unplugged or failed | 5 `NO DATA` in a row; or pinned or flat while its partners move; MIL on (PID 01) | mark absent or suspect, retry each minute. ECUs often substitute a value and light the CEL: not caught before the light | `pid_absent`, `pid_present`, `mil_on`; analyzed's `alert area=sensor` |
+| `obdd` | hangs with the link up, or the car goes quiet | no new sample in 10 s (`SUP_QUIET_MS`) | the box leaves RUNNING and the light blinks yellow; obdd's own link handling retries | `box_state to=waiting` |
+| any child | crash, `kill -9` | `waitpid` | restart with backoff; others run on; past 5 exits in 60 s, retry every 5 min | `child_exit`, `child_start`, `child_failed` |
+| ring | consumer stalls | the ring over half full for 30 s | refuse and count; the supervisor restarts `storaged`; red | `ring_full` (obdd), `ring_backlog` |
 | storaged | power cut mid-write (every key-off) | bad CRC or no `COMMIT` at boot | truncate the tail and the open batch (D-025) | `recovered` |
-| storaged | disk full; `fsync` or write `EIO` | `ENOSPC`, return values | drop the oldest segment if allowed; hold the durable offset; degrade, red | `enospc`, `fsync_failed` |
+| storaged | disk full; `fsync` or write `EIO` | return values | drop the batch from the log, keep its ring slots, retry in 1 s; the ring fills, then red | `fsync_failed`, `events_lost` |
 | analyzed | killed or cut mid-learning | — | nothing to repair: it keeps no state but the log, and rebuilds from it at start | its start line |
 | `statusd` | a bad or oversized request; the CSV report cannot be built (memory) | the parser's limits; the builder's return value | 4xx, 431 or 503; capture unaffected | `request_refused`, `report_failed` |
 | supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the log partition) |
-| clock | wall time untrusted at boot (no clock module, or its backup lost) | time before the build date | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `rtc_invalid` |
-| power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `vcgencmd` undervoltage; `0100` silent with power on | crash recovery (D); log; a silent ECU with power on is recorded, not a fault | `recovered`, `undervoltage`, `ecu_silent` |
+| clock | wall time untrusted at boot (no clock module, or its backup lost) | `scripts/clock_boot.sh` cannot read or trust the module | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `trusted=0` in `/run/carwatch-clock.state` |
+| power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `0100` silent with power on | crash recovery (D); a silent ECU with power on is recorded, not a fault | `recovered`, `ecu_silent` |
 | OS | power cut corrupts the root filesystem | boot fails | the root filesystem is read-only; only the log partition is written (board `rofs`) | journal, on the log partition |
 | radio | Bluetooth and Wi-Fi share one chip | reply p99 in the heartbeat | measure (`btcoex`) | heartbeat |
 
