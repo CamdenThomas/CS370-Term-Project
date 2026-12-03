@@ -11,14 +11,13 @@ box whose obdd is live.
 import os
 import re
 import signal
-import struct
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-import zlib
 
+import cwlog
 import obdsim
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -27,32 +26,19 @@ BIN = os.environ.get("CARWATCH_BIN") or os.path.join(ROOT, "build", "bin")
 BIN = BIN if os.path.isabs(BIN) else os.path.join(ROOT, BIN)
 RING = "/dev/shm/carwatch-obd"           # RING_NAME_OBD (include/ipc/ring.h)
 
-# include/store/record.h: magic, kind, body_len, seq, mono_ns, wall_ns, src, flags,
-# reserved, boot_id; then the body; then a CRC32 of both.
-HDR = struct.Struct("<IHHQQQBBHI")  # cspell:disable-line
-REC_MAGIC, REC_SAMPLE, REC_EVENT = 0x31525743, 1, 6
-SRC_SYNTH = 3
 
-EV_SESSION, EV_STATIC, EV_MULTI, EV_SUPPORTED = 0x0201, 0x0202, 0x020C, 0x020E
+EV_SESSION, EV_STATIC = cwlog.EV_OBD_SESSION, cwlog.EV_OBD_STATIC_PIDS
+EV_MULTI, EV_SUPPORTED = cwlog.EV_OBD_MULTI_ECU, cwlog.EV_OBD_SUPPORTED
 RUN_SECONDS = 8
 
 
-def records(path):
-    """(kind, src, body) for every record in a segment, checking each CRC."""
-    with open(path, "rb") as f:
-        data = f.read()
-    off = 0
-    while off + HDR.size <= len(data):
-        magic, kind, body_len, _seq, _mono, _wall, src, _fl, _res, _boot = \
-            HDR.unpack_from(data, off)
-        if magic != REC_MAGIC:
-            raise AssertionError(f"bad magic at {off}")
-        end = off + HDR.size + body_len
-        (crc,) = struct.unpack_from("<I", data, end)
-        if zlib.crc32(data[off:end]) != crc:
-            raise AssertionError(f"bad CRC at {off}")
-        yield kind, src, data[off + HDR.size:end]
-        off = end + 4
+def read_log(logdir):
+    """Every record of a log storaged has closed (tools/cwlog.py). There, a torn or an
+    uncommitted tail is a bug, so either fails the test."""
+    recs, aside = cwlog.read_dir(logdir)
+    if aside != {"torn_bytes": 0, "uncommitted": 0}:
+        raise AssertionError(f"{logdir} after a clean stop: {aside}")
+    return recs
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "the ring is POSIX shm on Linux")
@@ -121,33 +107,30 @@ class ObddAgainstSim(unittest.TestCase):
         pushed, ring_full, _sent, dropped = map(int, m.groups())
         self.assertEqual((ring_full, dropped), (0, 0), "nothing refused, nothing dropped")
 
-        recs = []
-        for name in sorted(os.listdir(self.logdir)):
-            if name.endswith(".cwr"):
-                recs += list(records(os.path.join(self.logdir, name)))
-        samples = [(src, body) for kind, src, body in recs if kind == REC_SAMPLE]
+        recs = read_log(self.logdir)
+        samples = [r for r in recs if r.kind == cwlog.SAMPLE]
         events = {}
-        for kind, src, body in recs:
-            if kind == REC_EVENT:
-                code, n = struct.unpack_from("<HH", body)
-                events.setdefault(code, []).append((src, body[4:4 + n].decode("ascii")))
+        for r in recs:
+            if r.kind == cwlog.EVENT:
+                code, text = r.event()
+                events.setdefault(code, []).append((r.src, text))
 
         rate = pushed / RUN_SECONDS
         print(f"\n  obdd pushed {pushed} samples in {RUN_SECONDS} s ({rate:.1f}/s), "
               f"log holds {len(samples)}", file=sys.stderr)
         self.assertEqual(len(samples), pushed, "every pushed sample is in the log once")
         self.assertGreater(rate, 10.0, "obdsim answers about 20 a second")
-        self.assertTrue(all(src == SRC_SYNTH for src, _ in samples),
+        self.assertTrue(all(r.src == "synth" for r in samples),
                         "obdsim's banner says SIM: every sample is synth")
 
-        coolant = [struct.unpack_from("<BBB5sf", b) for _, b in samples if b[1] == 0x05]
+        coolant = [value for _, pid, value in (r.sample() for r in samples) if pid == 0x05]
         self.assertTrue(coolant, "coolant was polled")
-        self.assertTrue(all(-40.0 <= c[4] <= 215.0 for c in coolant), "coolant decoded")
+        self.assertTrue(all(-40.0 <= c <= 215.0 for c in coolant), "coolant decoded")
 
         for code, what in ((EV_SESSION, "session"), (EV_SUPPORTED, "supported"),
                            (EV_STATIC, "static_pids"), (EV_MULTI, "multi_ecu")):
             self.assertIn(code, events, f"a {what} event is in the log")
-        self.assertTrue(all(src == SRC_SYNTH for evs in events.values() for src, _ in evs),
+        self.assertTrue(all(src == "synth" for evs in events.values() for src, _ in evs),
                         "events keep obdd's label")
         session = events[EV_SESSION][0][1]
         self.assertIn("vin_hash=bb984ebda934", session, "the same hash as obdlib.py")
@@ -192,15 +175,12 @@ class ObddAgainstReplayingSim(ObddAgainstSim):
         self.assertEqual(self.stop(obdd), 0)
         time.sleep(1.5)
         self.assertEqual(self.stop(storaged), 0)
-        recs = []
-        for name in sorted(os.listdir(self.logdir)):
-            if name.endswith(".cwr"):
-                recs += list(records(os.path.join(self.logdir, name)))
-        samples = [src for kind, src, _ in recs if kind == REC_SAMPLE]
+        recs = read_log(self.logdir)
+        samples = [r.src for r in recs if r.kind == cwlog.SAMPLE]
         self.assertGreater(len(samples), 20, self.output("obdd")[-2000:])
-        self.assertEqual(set(samples), {2}, "every sample of a recorded drive is replay")
-        supported = [body[4:].decode("ascii", "replace") for kind, _, body in recs
-                     if kind == REC_EVENT and struct.unpack_from("<H", body)[0] == EV_SUPPORTED]
+        self.assertEqual(set(samples), {"replay"}, "every sample of a recorded drive is replay")
+        supported = [text for code, text in (r.event() for r in recs if r.kind == cwlog.EVENT)
+                     if code == EV_SUPPORTED]
         self.assertTrue(supported and "n=43" in supported[0], supported)
 
 

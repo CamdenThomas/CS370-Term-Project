@@ -8,7 +8,7 @@ import unittest
 
 import faultlog
 import faultscore
-from test_cwlog import Writer, ev, sample
+from cwlog import Writer, ev, sample
 
 T0 = 1_764_850_000                 # the session's first second, wall time
 H = 3600 * 10**9

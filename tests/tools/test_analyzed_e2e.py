@@ -18,47 +18,25 @@ import sys
 import tempfile
 import time
 import unittest
-import zlib
 
+import cwlog
 from test_obdd_e2e import BIN
 
-HDR = struct.Struct("<IHHQQQBBHI")  # include/store/record.h  # cspell:disable-line
-REC_MAGIC, REC_SAMPLE, REC_BEGIN, REC_COMMIT, REC_EVENT = 0x31525743, 1, 2, 3, 6
-SYNTH, REPLAY = 3, 2
-EV_SUPPORTED, EV_ALERT = 0x020E, 0x0401
+SYNTH = 3                              # src as analyzed sends it in an event packet
+EV_SUPPORTED, EV_ALERT = cwlog.EV_OBD_SUPPORTED, cwlog.EV_ANA_ALERT
 WALL0 = 1_764_700_000 * 10**9
 
 
-class LogWriter:
-    """Appends committed batches to one segment, as storaged does."""
-
-    def __init__(self, path):
-        self.path, self.seq, self.txn = path, 0, 0
-
-    def _rec(self, kind, body, src, boot, mono):
-        h = HDR.pack(REC_MAGIC, kind, len(body), self.seq, mono, WALL0 + mono, src, 0, 0, boot)
-        self.seq += 1
-        return h + body + struct.pack("<I", zlib.crc32(h + body))
-
-    def batch(self, items, boot=1):
-        """items: (kind, body, src, mono_ns). One BEGIN, the items, one COMMIT."""
-        mono = items[0][3]
-        out = [self._rec(REC_BEGIN, struct.pack("<Q", self.txn), SYNTH, boot, mono)]
-        out += [self._rec(k, b, s, boot, m) for k, b, s, m in items]
-        out.append(self._rec(REC_COMMIT, struct.pack("<QII", self.txn, len(items), 0),
-                             SYNTH, boot, items[-1][3]))
-        self.txn += 1
-        with open(self.path, "ab") as f:
-            f.write(b"".join(out))
+def at(mono, src="synth"):
+    return {"src": src, "mono": mono, "wall": WALL0 + mono}
 
 
 def sample(pid, value, src, mono):
-    return (REC_SAMPLE, struct.pack("<BBB5sf", 1, pid, 0, b"", value), src, mono)
+    return cwlog.sample(pid, value) + (at(mono, src),)
 
 
 def event(code, text, mono):
-    t = text.encode()
-    return (REC_EVENT, struct.pack("<HH", code, len(t)) + t, SYNTH, mono)
+    return cwlog.ev(code, text) + (at(mono),)
 
 
 class Car:
@@ -79,15 +57,15 @@ class Car:
                 vals[0x06] += 6
                 vals[0x07] += 10
                 vals[0x0B] += 5
-            items += [sample(p, v, SYNTH, m + i) for i, (p, v) in enumerate(vals.items())]
+            items += [sample(p, v, "synth", m + i) for i, (p, v) in enumerate(vals.items())]
             if replay_noise:   # another label's wild trims: must never be learned or judged
-                items.append(sample(0x07, 30.0, REPLAY, m + 50))
+                items.append(sample(0x07, 30.0, "replay", m + 50))
             if len(items) >= 60:
-                w.batch(items)
+                w.batch(items, src="synth")
                 items = []
             self.t += 0.5
         if items:
-            w.batch(items)
+            w.batch(items, src="synth")
 
 
 @unittest.skipUnless(sys.platform.startswith("linux"), "built and run on Linux")
@@ -98,9 +76,10 @@ class AnalyzedE2E(unittest.TestCase):
         self.dir = tempfile.TemporaryDirectory()
         self.logdir = os.path.join(self.dir.name, "log")
         os.mkdir(self.logdir)
-        self.w = LogWriter(os.path.join(self.logdir, "log-0000000000000000.cwr"))
+        self.w = cwlog.Writer(os.path.join(self.logdir, "log-0000000000000000.cwr"))
         self.car = Car()
-        self.w.batch([event(EV_SUPPORTED, "n=12 pids=04,05,06,07,0B,0C,0D,0F,10,15,24,46", 0)])
+        self.w.batch([event(EV_SUPPORTED, "n=12 pids=04,05,06,07,0B,0C,0D,0F,10,15,24,46", 0)],
+                     src="synth")
 
     def tearDown(self):
         self.dir.cleanup()

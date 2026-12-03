@@ -79,9 +79,8 @@ caffeinate -i env PYTHONPATH=tools .venv/bin/python tools/obdlog.py \
    keep every line in `raw_all` (D-044). Note which PIDs it names: that list decides how
    the analysis picks one controller's reading.
 
-2. Look at it: `tools/obdplot.py` (PNG figures in `data/plots/`), `tools/obdview.py`
-   (an offline HTML page per drive) and `tools/obdbins.py` (how well each rpm and load
-   cell is filled), each run the same way as `obdsum.py`.
+2. Look at it: `tools/obdplot.py` (PNG figures in `data/plots/`) and `tools/obdview.py`
+   (an offline HTML page per drive), each run the same way as `obdsum.py`.
 3. Paste the survey's markdown block, from `data/pidscan-*-live.md`, into
    `docs/hardware/pid-survey.md` under the Forester column.
 4. A capture made with `scripts/capture.sh` is committed whole by the script, under

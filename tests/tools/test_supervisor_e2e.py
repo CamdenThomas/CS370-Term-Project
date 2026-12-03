@@ -14,17 +14,17 @@ import os
 import re
 import signal
 import socket
-import struct
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
 
+import cwlog
 import obdsim
-from test_obdd_e2e import BIN, RING, REC_EVENT, REC_SAMPLE, records
+from test_obdd_e2e import BIN, RING
 
-EV_CHILD_START, EV_CHILD_EXIT, EV_CHILD_FAILED, EV_STATS = 0x0102, 0x0103, 0x0104, 0x0105
+EV_CHILD_EXIT, EV_STATS = cwlog.EV_SUP_CHILD_EXIT, cwlog.EV_SUP_STATS
 START = re.compile(r"event code=0x0102 src=\w+ name=(\w+) pid=(\d+) start=(\d+)")
 
 
@@ -125,16 +125,9 @@ class SupervisorE2E(unittest.TestCase):
         return self.sup.wait(timeout=30)
 
     def log(self):
-        recs = []
-        for name in sorted(os.listdir(self.logdir)):
-            if name.endswith(".cwr"):
-                recs += list(records(os.path.join(self.logdir, name)))
-        events = []
-        for kind, src, body in recs:
-            if kind == REC_EVENT:
-                code, n = struct.unpack_from("<HH", body)
-                events.append((code, src, body[4:4 + n].decode("ascii")))
-        return sum(1 for kind, _, _ in recs if kind == REC_SAMPLE), events
+        recs, _ = cwlog.read_dir(self.logdir)      # committed only: storaged may be running
+        events = [(r.event()[0], r.src, r.event()[1]) for r in recs if r.kind == cwlog.EVENT]
+        return sum(1 for r in recs if r.kind == cwlog.SAMPLE), events
 
     def test_kill_9_of_each_child_is_survived_without_leaking_a_descriptor(self):
         names = ("obdd", "storaged", "statusd")
@@ -178,7 +171,7 @@ class SupervisorE2E(unittest.TestCase):
                    for m in [re.search(r"rss_kib=(\d+)", t)] if m]
             self.assertTrue(rss and all(r > 0 for r in rss),
                             f"CPU and RSS of {name} are in the log: {stats}")
-        states = [text for code, _, text in events if code == 0x0106]
+        states = [text for code, _, text in events if code == cwlog.EV_SUP_BOX_STATE]
         self.assertIn("from=booting to=running", states, "samples made the box running")
         self.assertTrue(any(t.endswith("to=degraded") for t in states),
                         f"a killed child made the box degraded: {states}")
@@ -187,7 +180,7 @@ class SupervisorE2E(unittest.TestCase):
         self.assertIn("light_off reason=no_pins", self.output(), "no pins, no light, no fuss")
         sup_events = [src for code, src, _ in events if code >> 8 == 0x01]
         self.assertTrue(sup_events, "the supervisor's own events reached the log")
-        self.assertTrue(all(src == 3 for src in sup_events),
+        self.assertTrue(all(src == "synth" for src in sup_events),
                         "the supervisor's events carry its label, synth here")
 
     def test_a_child_that_keeps_dying_is_failed_not_looped(self):

@@ -28,7 +28,7 @@ import cwlog
 import faultlog
 import soakreport
 
-EV_ALERT, EV_COLDSOAK = 0x0401, 0x0403
+EV_ALERT, EV_COLDSOAK = cwlog.EV_ANA_ALERT, cwlog.EV_ANA_COLDSOAK
 AREAS = ("sensor", "airfuel", "cool")
 CATCH_MIN = 0.8                 # 4 of 5
 FALSE_MAX_PER_10H = 1.0

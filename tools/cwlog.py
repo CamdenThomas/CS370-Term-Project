@@ -8,10 +8,15 @@ CRC, where reading that segment stops) and an uncommitted tail (whole records af
 last COMMIT). storaged's own recovery truncates both at its next start, so on a log it has
 reopened both are zero.
 
-This is a reader for tools only: the product's reader is C (src/analysis/logread.c).
+The event codes are read from include/common/events.h, the one table of them, and named
+as it names them: cwlog.EV_SUP_STATS, cwlog.EV_ANA_ALERT and the rest. Writer, ev and
+sample write a log as storaged does, for tests and fixtures.
+
+This is for tools and tests only: the product's reader is C (src/analysis/logread.c).
 """
 import glob
 import os
+import re
 import struct
 import zlib
 from dataclasses import dataclass
@@ -26,6 +31,27 @@ FLAG_WALL_UNTRUSTED = 0x01
 PREV_END = {0: "clean", 1: "recovered", 2: "first"}
 SAMPLE_BODY = struct.Struct("<BBB5sf")
 BOOT_BODY = struct.Struct("<B3sII")
+
+EVENTS_H = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "include", "common",
+                        "events.h")
+
+
+def _event_codes(path=EVENTS_H):
+    with open(path) as f:
+        return {m[1]: int(m[2], 16)
+                for m in re.finditer(r"^#define (EV_\w+)\s+0x([0-9A-Fa-f]+)u", f.read(), re.M)}
+
+
+EV = _event_codes()
+globals().update(EV)
+
+
+def event_name(code):
+    """An event's name in the log's words: EV_OBD_LINK_LOST is link_lost."""
+    for name, c in EV.items():
+        if c == code and not name.startswith("EV_SENDER_"):
+            return name.split("_", 2)[2].lower()
+    return f"0x{code:04x}"
 
 
 @dataclass
@@ -103,3 +129,39 @@ def read_dir(path):
         torn += t
         uncommitted += u
     return records, {"torn_bytes": torn, "uncommitted": uncommitted}
+
+
+def ev(code, text):
+    """(EVENT, body) of one event, for Writer.batch."""
+    t = text.encode()
+    return EVENT, struct.pack("<HH", code, len(t)) + t
+
+
+def sample(pid, value, mode=1):
+    """(SAMPLE, body) of one Mode 01 reading, for Writer.batch."""
+    return SAMPLE, SAMPLE_BODY.pack(mode, pid, 0, b"", value)
+
+
+class Writer:
+    """Appends batches to one segment as storaged writes them: for tests and fixtures."""
+
+    def __init__(self, path):
+        self.path, self.seq, self.txn = path, 0, 0
+
+    def rec(self, kind, body, src="live", boot=1, mono=0, wall=0, flags=0):
+        b = encode(kind, body, self.seq, mono, wall, src, boot, flags)
+        self.seq += 1
+        return b
+
+    def batch(self, items, commit=True, **kw):
+        """items are (kind, body), or (kind, body, {field: value}) to give one record its
+        own src, mono, wall or flags; kw sets them for the batch. BEGIN, the items, and a
+        COMMIT unless commit is False."""
+        out = [self.rec(BEGIN, struct.pack("<Q", self.txn), **kw)]
+        for kind, body, *own in items:
+            out.append(self.rec(kind, body, **{**kw, **(own[0] if own else {})}))
+        if commit:
+            out.append(self.rec(COMMIT, struct.pack("<QII", self.txn, len(items), 0), **kw))
+        self.txn += 1
+        with open(self.path, "ab") as f:
+            f.write(b"".join(out))
