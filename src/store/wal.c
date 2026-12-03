@@ -15,11 +15,6 @@
 
 /* ---------------------------------------------------------------- scan (recovery) */
 
-static unsigned ns_of(const rec_sample_t *s)
-{
-    return s->mode == REC_MODE_BOX ? 1u : 0u;
-}
-
 void wal_scan(const uint8_t *buf, size_t len, wal_scan_t *out)
 {
     memset(out, 0, sizeof *out);
@@ -28,9 +23,8 @@ void wal_scan(const uint8_t *buf, size_t len, wal_scan_t *out)
     bool     in_batch = false;
     uint64_t txn = 0;
     uint32_t samples = 0;
-    uint64_t mono[WAL_NAMESPACES] = { 0 }, gen[WAL_NAMESPACES] = { 0 };
-    uint64_t batch_ring_seq[WAL_NAMESPACES] = { 0 };
-    bool     batch_has_ring_seq[WAL_NAMESPACES] = { false };
+    uint64_t gen = 0, batch_ring_seq = 0;
+    bool     batch_has_ring_seq = false;
     uint16_t last_kind = 0;
 
     size_t off = 0;
@@ -45,10 +39,9 @@ void wal_scan(const uint8_t *buf, size_t len, wal_scan_t *out)
             rec_begin_t b;
             memcpy(&b, body, sizeof b);
             in_batch = true; txn = b.txn_id; samples = 0;
-            memcpy(mono, out->last_mono, sizeof mono);
-            memcpy(gen, out->ring_gen, sizeof gen);
-            memcpy(batch_ring_seq, out->ring_seq, sizeof batch_ring_seq);
-            memcpy(batch_has_ring_seq, out->has_ring_seq, sizeof batch_has_ring_seq);
+            gen = out->ring_gen;
+            batch_ring_seq = out->ring_seq;
+            batch_has_ring_seq = out->has_ring_seq;
         } else if (!in_batch) {
             break;                                    /* every record belongs to a batch */
         } else if (h.kind == REC_COMMIT) {
@@ -63,16 +56,12 @@ void wal_scan(const uint8_t *buf, size_t len, wal_scan_t *out)
             out->last_txn = txn;
             out->last_boot_id = h.boot_id;
             out->samples_committed += samples;
-            memcpy(out->last_mono, mono, sizeof mono);
-            memcpy(out->ring_gen, gen, sizeof gen);
-            memcpy(out->ring_seq, batch_ring_seq, sizeof batch_ring_seq);
-            memcpy(out->has_ring_seq, batch_has_ring_seq, sizeof batch_has_ring_seq);
+            out->ring_gen = gen;
+            out->ring_seq = batch_ring_seq;
+            out->has_ring_seq = batch_has_ring_seq;
             samples = 0;
         } else if (h.kind == REC_SAMPLE) {
-            rec_sample_t s;
-            memcpy(&s, body, sizeof s);
             samples++;
-            mono[ns_of(&s)] = h.mono_ns;
         } else if (h.kind == REC_EVENT) {
             rec_event_t e;
             memset(&e, 0, sizeof e);
@@ -82,13 +71,15 @@ void wal_scan(const uint8_t *buf, size_t len, wal_scan_t *out)
             char text[REC_EVENT_TEXT_MAX + 1];
             memcpy(text, e.text, e.len);
             text[e.len] = '\0';
+            /* "ns=0": the one ring; logs from before 2026-12-02 may also hold an ns=1,
+             * the cut probe's, which nothing reads. */
             if (e.code == WAL_EV_RING_GEN &&
-                sscanf(text, "ns=%u gen=%" SCNx64, &ns, &g) == 2 && ns < WAL_NAMESPACES)
-                gen[ns] = g;
+                sscanf(text, "ns=%u gen=%" SCNx64, &ns, &g) == 2 && ns == 0)
+                gen = g;
             if (e.code == WAL_EV_RING_SEQ &&
-                sscanf(text, "ns=%u seq=%" SCNx64, &ns, &g) == 2 && ns < WAL_NAMESPACES) {
-                batch_ring_seq[ns] = g;
-                batch_has_ring_seq[ns] = true;
+                sscanf(text, "ns=%u seq=%" SCNx64, &ns, &g) == 2 && ns == 0) {
+                batch_ring_seq = g;
+                batch_has_ring_seq = true;
             }
         }
         last_kind = h.kind;

@@ -255,5 +255,5 @@ What this M2 version got wrong, written at M5. Already known on 2026-10-28: the 
 2026-10-21 had a DS18B20 cabin probe with its own daemon, a supercapacitor power block,
 a clean shutdown at key-off and a trained fault classifier; all four were cut before any
 was built, the classifier on 2026-10-28 in favor of a fault-area rule and the page's
-trends, and the code still carries a second ring namespace reserved for the probe (board
-`probering`).
+trends. The second ring namespace reserved for the probe stayed in storaged until
+2026-12-02 (board `probering`).

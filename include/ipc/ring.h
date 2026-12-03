@@ -26,7 +26,7 @@
 typedef struct {
     uint64_t seq;                    /* set by ring_push: the slot's position, never reused */
     uint64_t mono_ns;                /* CLOCK_MONOTONIC at capture */
-    uint8_t  mode;                   /* 0x01 for Mode 01; 0x00 for the box's own sensors (D-037) */
+    uint8_t  mode;                   /* 0x01: every sample is a Mode 01 reply */
     uint8_t  pid;
     uint8_t  len;                    /* bytes of data[] in use */
     uint8_t  src;                    /* data_src_t — live | replay | synth; 0 is refused */
@@ -38,9 +38,8 @@ typedef struct {
 #define RING_MAGIC   0x474E5243u  /* the bytes "CRNG" */
 #define RING_VERSION 3u           /* bump whenever ring_t or ring_slot_t changes layout */
 
-/* Shared-memory names (D-039): obdd's ring and ambientd's (D-037). */
+/* Shared-memory name (D-039): obdd's ring, the only one. */
 #define RING_NAME_OBD   "/carwatch-obd"
-#define RING_NAME_PROBE "/carwatch-probe"
 
 /* The header lets an attaching process refuse a ring written by a different build.
  * head and tail each own a cache line, so the producer's stores never invalidate the
