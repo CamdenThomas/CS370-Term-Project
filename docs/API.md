@@ -1,4 +1,4 @@
-# The query interface: what the phone page and `obdctl` can ask
+# The query interface: what the phone page can ask
 
 <!-- cspell:words airfuel coldsoak -->
 
@@ -135,8 +135,6 @@ committed log (2026-12-02), which opens a simpler route.
 | New sockets | three (supervisor, storaged, analyzed) | one (supervisor) |
 | Risk | storaged, the process mechanism D depends on, parses requests and reads while it writes | `statusd` holds about 1.5 MB more; D-043's rule "only the holder reads it" is bent, as D-031 already bends it for analyzed |
 | Who builds what | Camden: three servers; Lance: a socket client | Camden: `status` on `ctl.sock`; Lance: the log-following source, reusing `logread` |
-
-`obdctl` under B asks `ctl.sock` for `status` and reads the log once for the other verbs.
 
 **Chosen: B** (Camden and Lance, 2026-12-02). Lance builds the log-following source by
 2026-12-07, so the page shows the soak's real data before submission (`realsrc`); Camden

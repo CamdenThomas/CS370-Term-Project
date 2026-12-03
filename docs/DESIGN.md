@@ -40,7 +40,7 @@ OBD2 port -- OBDLink LX (Bluetooth Classic SPP, D-019); the Forester speaks CAN 
     v
   supervisor [E] fork/exec, hourly heartbeats, restart with backoff --GPIO--> light, 1-4 Hz
     ^  Unix socket /run/carwatch/ctl.sock, on demand (D-043)
-  obdctl (CLI)   statusd: GET-only HTTP over a poll() loop; page, JSON, CSV -> phone (D-013, D-045)
+                statusd: GET-only HTTP over a poll() loop; page, JSON, CSV -> phone (D-013, D-045)
 power: the owner's USB-C charger -> Pi 4. It dies at key-off, so every key-off is a power cut.
 ```
 
@@ -232,7 +232,7 @@ and Lance, 2026-12-02).
 | --- | --- | --- |
 | `src/ipc/` ring and shared memory; `src/store/` record format, CRC32, write-ahead log and `storaged`; `src/common/` logging; build and `board_sync` | Camden | M0: 0e66851, 269e2c5; M3: 3860d8e, 9b145d4, aaac098, 972015a |
 | `tools/` OBD2 logging and analysis tools; `scripts/capture.sh` and `captures/` | Camden | M2: PR #155, #183 |
-| `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd`; `obdctl` (`src/interface/main.c`) | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184); `obdctl` intended, a stub today |
+| `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd` | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184) |
 | `src/obd/` (`obdd`, the capture daemon: ELM327 session, Mode 01 decoding, schedule, replay) | Camden | M3: c66e8e6, c20ff5f, 8c94cc2, 5a0ce8e, 616ba41 (PRs #207–#213) |
 | `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden | M4: 5a3e2f3, e8705da, 072a0ec, b645fe9, 1579741, 11b17d6 (PR #222). Taken from "Lance, intended" on 2026-12-02 so the soak could run with every daemon; Lance has not yet confirmed the handover |
 | `src/analysis/` (`analyzed`: bins, baselines, residuals, the area rule, the state machine) | Camden | M4: 528ee99, d8736f1, c76b3c4, 73f61b5 (PR #224); trends are not built (shown, not claimed) |
