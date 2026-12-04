@@ -173,9 +173,11 @@ mounted read-only so a cut cannot corrupt the operating system (`rofs`). A clock
 I2C keeps wall time while the box is off (`rtcspec`); without one, records carry
 `WALL_UNTRUSTED`, time is monotonic within a boot and ordered across boots by `boot_id`,
 and `analyzed` keeps learning bins but holds cross-drive trends. The clock is an Adafruit
-PiRTC, a DS3231 that presses onto the header with a built-in backup cell, so the sealed
-box has nothing to solder and nothing the owner ever changes (Camden, 2026-12-02; ordered
-that day, due 12-03, `rtc`). With it every record carries real wall time, parked gaps
+PiRTC, a DS3231 that presses onto header pins 1–6, so the sealed box has nothing to
+solder (Camden, 2026-12-02; fitted 2026-12-03, `rtc`). Its backup cell is a CR1220, sold
+separately, not built in (`cell`): without it the module loses its time at every key-off,
+and the next boot is marked `trusted=0 reason=rtc_unreadable` (measured 2026-12-03).
+With the cell every record carries real wall time, parked gaps
 included, and the soak's calendar is the log itself. A written key-on and key-off log is
 kept anyway, as a witness and as the fallback if the clock is not fitted, cross-checked
 against counters the car keeps across key cycles: warm-ups (PID 30), distance (31) and
