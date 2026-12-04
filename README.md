@@ -96,8 +96,9 @@ except where it says laptop.
    offsets (`docs/HARDWARE.md`); leave it out and the box runs without a light.
    The script builds the daemons, installs `carwatch.service`, starts it, and waits for
    the supervisor's first heartbeat. If it added the clock overlay it says so: then
-   `sudo reboot`, run `scripts/rtc_set.sh <user>@<host>.local` on the laptop once, and
-   check that `cat /run/carwatch-clock.state` says `trusted=1`.
+   `sudo reboot`, and on the laptop run `ssh-copy-id <user>@<host>.local` and then
+   `scripts/rtc_set.sh <user>@<host>.local`, once each. With the module's CR1220 cell
+   fitted, a power cut and a boot later `cat /run/carwatch-clock.state` says `trusted=1`.
 8. **Check it.** With the car running, the light pulses green, and:
 
    ```sh
