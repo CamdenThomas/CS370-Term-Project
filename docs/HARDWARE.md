@@ -4,8 +4,8 @@ The product is a Raspberry Pi 4 in a small box with one USB-C port and one light
 Bluetooth OBD2 dongle in the car's OBD2 port (D-019). Nothing on the car is cut, spliced
 or pierced, and nothing of ours is wired to it: the dongle plugs in, the box plugs into
 the owner's charger. There is no power block, battery, supercapacitor, cooling or sensor
-of our own (scope cut 2026-10-28, `CLAUDE.md` §3); the clock's built-in coin cell keeps
-only the time, never the Pi.
+of our own (scope cut 2026-10-28, `CLAUDE.md` §3); the clock's CR1220 coin cell, sold
+separately, keeps only the time, never the Pi.
 
 ```text
   OBD2 port ──[OBDLink LX]~~ Bluetooth (RFCOMM) ~~▶ Pi (/dev/rfcomm0 → /dev/obd)
@@ -32,7 +32,8 @@ everything else is small and ordered only when its board line says so.
 | — | USB-C car charger | owner's | Not supplied: the box takes whatever the owner has. It must go dead with the key off (`keyoff`). |
 | 1 | USB-C power meter (inline) | $10 | Settles "does this charger go dead at key-off, what does it deliver, and does it sag at crank" in seconds. |
 | 1 | Tri-color LED (red, yellow, green), its resistors and the boot-time pull | — | The light (D-027): two or three GPIOs, resistor values from its datasheet (`ledspec`). |
-| 1 | Adafruit PiRTC, DS3231 ([4282](https://www.adafruit.com/product/4282)) | — | Ordered from Mouser 2026-12-02. Presses onto the header, built-in cell; keeps wall time while the box is off (`rtcspec`). |
+| 1 | Adafruit PiRTC, DS3231 ([4282](https://www.adafruit.com/product/4282)) | — | Ordered from Mouser 2026-12-02, fitted 2026-12-03. Presses onto the header's pins 1–6. Keeps wall time while the box is off only with its cell (`rtcspec`). |
+| 1 | CR1220 coin cell | ~$2 | The PiRTC's backup cell, **not included** with it; without it the clock is lost at every key-off (`cell`). |
 | 1 | Shell: heat-resistant plastic (ABS, ASA or similar), vent slots, no metal near the antenna | — | `enclspec`. PLA softens near 60 °C, below a parked cabin's temperature. A food container is an acceptable prototype (handout). |
 
 A header part's number is added only with its datasheet linked and checked by a human
@@ -95,9 +96,11 @@ The part is the Adafruit PiRTC, DS3231 ([product
 4282](https://www.adafruit.com/product/4282)), ordered 2026-12-02. It presses onto the
 corner of the header, so these connections are made by its socket, not by wires: wire
 nothing to the pins it covers, and give the light pins clear of it (`ledpins`). Its backup
-cell is built in, and that cell's temperature rating against a parked cabin is still open
-(`rtcspec`). Without a clock the box runs on monotonic time and marks every record's wall
-time untrusted (`DESIGN.md` §4).
+cell is a CR1220, sold separately (`cell`); without it the module loses its time at every
+key-off, and on 2026-12-03 the next boot read `trusted=0 reason=rtc_unreadable`. The
+cell's temperature rating against a parked cabin is still open (`rtcspec`). Without
+a clock the box runs on monotonic time and marks every record's wall time untrusted
+(`DESIGN.md` §4).
 
 ## Bring-up order
 
