@@ -19,7 +19,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 21/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 14/42 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 14/46 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 2/6 |
 
@@ -332,6 +332,17 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M4: capture across a real oil change on the CR-V (cut, D-021) `foil` <!-- #65 -->
 - [ ] M4 hardware: fit the PiRTC (DS3231, from Mouser, due 2026-12-03) on the header,
       set it once, and check it after a power cut `rtc` <!-- #215 -->
+- [ ] M4 hardware: buy a CR1220 cell and fit it in the PiRTC; without it every key-off
+      leaves the clock unreadable (measured 2026-12-03) `cell` <!-- #259 -->
+- [ ] M4 tools: `scripts/rtc_set.sh` fails when sudo on the Pi asks for a password, as
+      it does for the user made when the card is flashed (found 2026-12-03) `password`
+      <!-- #260 -->
+- [ ] M4 docs: the PiRTC's backup cell is a CR1220 sold separately, not built in; and
+      HARDWARE.md records the paired dongle `backup` <!-- #261 -->
+- [ ] M4 build: `make asan` cannot run on the Pi: its kernel's 39-bit address space
+      (CONFIG_ARM64_VA_BITS=39) lies below ASan's fixed allocator address, so ASan
+      evidence comes from the container and CI (found 2026-12-03) `sanitizer`
+      <!-- #262 -->
 - [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
