@@ -1,5 +1,7 @@
 # Hardware: parts, wiring, measurements
 
+<!-- cspell:words rfkill -->
+
 The product is a Raspberry Pi 4 in a small box with one USB-C port and one light, plus a
 Bluetooth OBD2 dongle in the car's OBD2 port (D-019). Nothing on the car is cut, spliced
 or pierced, and nothing of ours is wired to it: the dongle plugs in, the box plugs into
@@ -47,7 +49,7 @@ and a logic analyzer.
 | Item | Value | Note |
 | --- | --- | --- |
 | Dongle | OBDLink LX (STN chip; reports itself as `ELM327 v1.4b`) | **Bluetooth Classic, Serial Port Profile. Not BLE:** a BLE-only adapter has no RFCOMM channel and will not bind. |
-| Connection | The Pi's built-in Bluetooth | Paired and trusted once with `bluetoothctl`; record the dongle's MAC address here when the Pi is paired (`bench`). |
+| Connection | The Pi's built-in Bluetooth | Paired and trusted once with `bluetoothctl`, answering `yes` to the passkey it shows. Camden's OBDLink LX is `00:04:3E:8C:BF:43`, paired and bound to `/dev/obd` on 2026-12-03. On a freshly flashed Pi the radio starts soft-blocked: `power on` fails with `org.bluez.Error.Failed` until `sudo rfkill unblock bluetooth`, which held across a reboot. |
 | Stable name | `/dev/obd` | `rfcomm bind 0 <MAC> 1` creates `/dev/rfcomm0` at every boot, and a udev rule links it to `/dev/obd` (`scripts/provision_pi.sh`). The daemon never opens an `rfcomm` number. |
 | Baud | ignored | RFCOMM carries bytes without a line rate; `screen` and `obdd` may set any baud. |
 | Protocol | `ATSP0` (automatic) | The dongle negotiated `ISO 15765-4 (CAN 11/500)` on the Forester (`PID_SURVEY.md`). |
