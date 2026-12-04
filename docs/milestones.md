@@ -237,7 +237,8 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
       #89 -->
 - [x] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
-- [ ] M3 interface: obdctl UDS transport + status verb `obdstatus` <!-- #44 -->
+- [x] M3 interface: obdctl UDS transport + status verb (cut 2026-12-02: obdctl removed;
+      the supervisor answers `status` on ctl.sock, `ctlstatus`) `obdstatus` <!-- #44 -->
 - [x] M3 tools: fake OBD2 port — an ELM327 emulator on a pty, labeled synth `obdsim` <!--
       #90 -->
 - [x] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
@@ -258,9 +259,10 @@ by 8 pm 2026-12-07 to end before submission.
       `provision` <!-- #176 -->
 - [x] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
       (D-043) `statusd` <!-- #177 -->
-- [ ] M3 interface: `statusd` serves the real source, a client of the control socket, so
-      the page shows the car and not synth `realsource` <!-- #187 -->
-- [ ] M3 interface: `statusd` and its tests pass on macOS too; accept4, SOCK_NONBLOCK,
+- [x] M3 interface: `statusd` serves the real source, a client of the control socket, so
+      the page shows the car and not synth (cut 2026-12-02: statusd follows the log
+      instead, `realsrc`) `realsource` <!-- #187 -->
+- [x] M3 interface: `statusd` and its tests pass on macOS too; accept4, SOCK_NONBLOCK,
       /proc/self and SO_SNDBUF are Linux-only, so `make test` is red on a Mac (cut
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
 - [x] M3 store: drop the probe ring and the second log namespace now that there is no
@@ -285,8 +287,9 @@ by 8 pm 2026-12-07 to end before submission.
       `soak1` <!-- #68 -->
 - [x] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
 - [x] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
-- [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
-      `persist` <!-- #51 -->
+- [x] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
+      (cut 2026-12-02: analyzed rebuilds from the whole log at start) `persist` <!-- #51
+      -->
 - [x] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
 - [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
       (2026-12-02) `trend` <!-- #53 -->
@@ -295,7 +298,8 @@ by 8 pm 2026-12-07 to end before submission.
       2026-10-28: no trained model) `train` <!-- #55 -->
 - [x] M4 analysis: C inference over our own weights (cut 2026-10-28: no trained model)
       `infer` <!-- #56 -->
-- [ ] M4 interface: remaining four obdctl verbs `obdrest` <!-- #57 -->
+- [x] M4 interface: remaining four obdctl verbs (cut 2026-12-02: obdctl removed)
+      `obdrest` <!-- #57 -->
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
 - [x] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
@@ -314,8 +318,8 @@ by 8 pm 2026-12-07 to end before submission.
       page statusd serves, or a server of its own `webplan` <!-- #232 -->
 - [ ] M4 question: Lance confirms the supervisor's handover to Camden (DESIGN.md §9)
       `suphandover` <!-- #233 -->
-- [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
-      `expirq` <!-- #58 -->
+- [x] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
+      (cut 2026-10-28: mechanism B declined, no sensor of our own) `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
       <!-- #59 -->
 - [ ] M4 experiment: supervision — kill -9 each child, time detection and recovery
@@ -384,7 +388,7 @@ one PROMPTLOG judgment call, one question from across the ownership boundary), a
 modification** (each partner alone at the keyboard makes one small unseen change to their
 own subsystem).
 
-- [ ] M6 demo: a running car with live sensors at the demo, since the box is off at rest
+- [x] M6 demo: a running car with live sensors at the demo, since the box is off at rest
       (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
 - [x] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 (booked:
       Monday 2026-12-14 at noon) `demoslot` <!-- #219 -->
