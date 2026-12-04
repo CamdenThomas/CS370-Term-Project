@@ -60,13 +60,13 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] **Risk named plainly** <!-- #119 -->
 - [x] **Both partners' transcripts copied to `partners/<name>/transcripts/`** `tx1` <!--
       #17 -->
-- [ ] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
+- [x] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
       meter, two microSD cards** `order` <!-- #4 -->
 - [x] M1 hardware: supported-PID survey on the Outback (cut) `pidsub` @camden <!-- #11 -->
-- [ ] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
+- [x] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
 - [x] M1 decision: is analog oil pressure available? If not, what replaces diagnostic #1?
       (cut, D-021) `oilq` <!-- #13 -->
-- [ ] M1 review: Lance reviews docs/PROBLEM.md against the phone-app test `memorev` <!--
+- [x] M1 review: Lance reviews docs/PROBLEM.md against the phone-app test `memorev` <!--
       #16 -->
 - [x] M1 docs: factor the plug-in product design through the repo `productform` @camden
       <!-- #86 -->
@@ -105,12 +105,12 @@ by 8 pm 2026-12-07 to end before submission.
       (`captures/forester/20261028T220659.957/`)** `firstcap` <!-- #20 -->
 - [ ] **Baseline data collection started on a real car; the model learns normal from it**
       `baseline` <!-- #21 -->
-- [ ] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
-- [ ] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
+- [x] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
+- [x] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
       `profmail` <!-- #131 -->
 - [x] M2 docs: record the box redesign as D-022 to D-031 and bring every doc in line
       `boxdocs` <!-- #132 -->
-- [ ] M2 hardware: Bluetooth OBD2 adapter bring-up on the Pi, no car `bench` <!-- #18 -->
+- [x] M2 hardware: Bluetooth OBD2 adapter bring-up on the Pi, no car `bench` <!-- #18 -->
 - [x] M2 hardware: supported-PID survey on the 2008 Forester, with protocol and VIN
       `pidforester` <!-- #133 -->
 - [x] M2 hardware: two-node bench CAN bus — prove frames move before a car is attached
