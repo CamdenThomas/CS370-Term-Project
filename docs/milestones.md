@@ -99,7 +99,7 @@ by 8 pm 2026-12-07 to end before submission.
 
 ## M2 — Design document; both sensors electrically alive; **baseline collection starts**
 
-- [ ] **`docs/DESIGN.md` complete: every handout §8 section, five pages or fewer**
+- [x] **`docs/DESIGN.md` complete: every handout §8 section, five pages or fewer**
       `designdoc` <!-- #28 -->
 - [x] **Both sensors alive: real Mode 01 replies from a real car, captured and committed
       (`captures/forester/20261028T220659.957/`)** `firstcap` <!-- #20 -->
@@ -172,7 +172,7 @@ by 8 pm 2026-12-07 to end before submission.
       `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
       <!-- #159 -->
-- [ ] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
+- [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
       transcripts, the capture video `m2format` <!-- #161 -->
 - [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
       `verdictpath` <!-- #162 -->
@@ -200,7 +200,7 @@ by 8 pm 2026-12-07 to end before submission.
 
 - [ ] **`obdd` → ring → `storaged` → disk, end to end, on a real car** `m3demo` <!-- #47
       -->
-- [ ] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
+- [x] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [ ] **Overnight soak-style runs already happening at small scale** `nightly` <!-- #46
       -->
 - [x] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
@@ -234,9 +234,9 @@ by 8 pm 2026-12-07 to end before submission.
       `storerecover` <!-- #40 -->
 - [x] M3 supervisor: fork/exec, waitpid, fd hygiene across restart `supfork` <!-- #41 -->
 - [x] M3 supervisor: backoff and restart-storm guard `supbackoff` <!-- #42 -->
-- [ ] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
+- [x] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
       #89 -->
-- [ ] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
+- [x] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
 - [ ] M3 interface: obdctl UDS transport + status verb `obdstatus` <!-- #44 -->
 - [x] M3 tools: fake OBD2 port — an ELM327 emulator on a pty, labeled synth `obdsim` <!--
       #90 -->
@@ -247,16 +247,16 @@ by 8 pm 2026-12-07 to end before submission.
       `pilogger` <!-- #164 -->
 - [x] M3 supervisor: power-event handling and clean shutdown (cut 2026-10-28) `pwrmon`
       <!-- #145 -->
-- [ ] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
+- [x] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
       #146 -->
 - [ ] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream `wifiap` <!-- #147
       -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
 - [ ] M3 process: trimmed Pi image and boot-time measurement `bootimg` <!-- #149 -->
-- [ ] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
+- [x] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
       `provision` <!-- #176 -->
-- [ ] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
+- [x] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
       (D-043) `statusd` <!-- #177 -->
 - [ ] M3 interface: `statusd` serves the real source, a client of the control socket, so
       the page shows the car and not synth `realsource` <!-- #187 -->
@@ -269,11 +269,11 @@ by 8 pm 2026-12-07 to end before submission.
       it; only the log partition is written `rofs` <!-- #190 -->
 - [ ] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       `m3venue` <!-- #178 -->
-- [ ] M3 process: transcript copy-out `tx3` <!-- #48 -->
+- [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
 
 ## M4 — Feature freeze; 48-hour soak begins
 
-- [ ] **Feature freeze: no new features after this line; bugs only** `freeze` <!-- #67 -->
+- [x] **Feature freeze: no new features after this line; bugs only** `freeze` <!-- #67 -->
 - [ ] **Mechanisms D and E implemented and measured** <!-- #122 -->
 - [ ] **Induced-fault captures recorded and labeled for each fault area (D-021)** <!--
       #123 -->
