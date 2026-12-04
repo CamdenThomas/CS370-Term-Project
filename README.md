@@ -1,6 +1,6 @@
 # carwatch
 
-<!-- cspell:words Imager sendall -->
+<!-- cspell:words Imager rfkill sendall -->
 
 A small in-car box that watches one car's engine. It reads the car's own sensors through
 a Bluetooth OBD2 dongle, learns what *that specific car* looks like at each operating
@@ -77,6 +77,10 @@ except where it says laptop.
 4. **Pair the dongle, once.** Plug the OBDLink LX into the car's OBD2 port with the
    ignition on, so the dongle is powered. Then press its button and run
    `bluetoothctl`, then `power on`, `scan on`, `pair <MAC>`, `trust <MAC>` and `quit`.
+   Answer `yes` when `pair` asks you to confirm a passkey. Keep the Pi within a few
+   meters of the car. If `power on` fails with `org.bluez.Error.Failed`, the radio is
+   soft-blocked, as it is on a freshly flashed card: `quit`, run
+   `sudo rfkill unblock bluetooth`, and start `bluetoothctl` again.
 5. **Bind it to `/dev/obd` at every boot:** `scripts/provision_pi.sh <MAC>`. It ends by
    listing `/dev/rfcomm0` and `/dev/obd`.
 6. **Build and test:** `make && make test`. Both must pass with no warnings. Later, run
