@@ -331,7 +331,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
       false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
 - [ ] M4 soak: `scripts/soak_start.sh` checks the box and starts the soak from the laptop,
-      and `--check` reads its health during the 48 hours `starter`
+      and `--check` reads its health during the 48 hours `starter` <!-- #267 -->
 - [ ] M4 ground truth: induce and label a vacuum leak on a testbed car `fvac` <!-- #62 -->
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->
