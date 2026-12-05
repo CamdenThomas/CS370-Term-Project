@@ -48,6 +48,14 @@ typedef struct {
     uint8_t     src;
     bool        live;          /* caught up and not --once: verdicts are sent */
     uint64_t    alerts, clears, ignored;
+    /* A drive's trend is met when the next boot's first sample is, which at key-on is
+     * while catching up: the drive's own analyzed died at key-off before it could send
+     * it. The newest drive's trend events wait here until caught up, and are sent then
+     * unless the log already holds one for that boot (an analyzed restarted mid-drive). */
+    ana_event_t pending[ANA_GROUPS];
+    unsigned    n_pending;
+    bool        trend_logged;
+    uint32_t    trend_logged_boot;  /* boot= of the newest trend event in the log */
 } analyzed_t;
 
 static void sleep_ms(long ms)
@@ -82,28 +90,37 @@ static const char *kind_name(ana_ev_kind_t k)
     return "?";
 }
 
+static void verdict_text(const ana_event_t *e, char *text, size_t size)
+{
+    char bin[16], pid[12] = "-";
+    ana_bin_name(e->bin, bin, sizeof bin);
+    if (e->pid >= 0) snprintf(pid, sizeof pid, "%02X", (unsigned)e->pid & 0xFFu);
+    if (e->kind == ANA_EV_FEATURES)
+        snprintf(text, size, "%s", e->detail);
+    else if (e->kind == ANA_EV_BIN_READY)
+        snprintf(text, size, "bin=%s %s", bin, e->detail);
+    else if (e->kind == ANA_EV_TREND)
+        snprintf(text, size, "area=%s slope_per_day=%.4f mean=%.3f %s boot=%" PRIu32
+                 " wall_s=%" PRIu64, ana_area_name(e->area), e->score, e->secs, e->detail,
+                 e->boot_id, e->wall_ns / 1000000000u);
+    else
+        snprintf(text, size, "area=%s pid=%s score=%.1f bin=%s secs=%.1f why=%s "
+                 "boot=%" PRIu32 " wall_s=%" PRIu64, ana_area_name(e->area), pid, e->score,
+                 bin, e->secs, e->detail, e->boot_id, e->wall_ns / 1000000000u);
+}
+
 static void on_verdict(void *ctx, const ana_event_t *e)
 {
     analyzed_t *a = ctx;
     if (e->kind == ANA_EV_ALERT) a->alerts++;
     if (e->kind == ANA_EV_CLEAR) a->clears++;
+    if (e->kind == ANA_EV_TREND && !a->live) {
+        if (a->n_pending > 0 && a->pending[0].boot_id != e->boot_id) a->n_pending = 0;
+        if (a->n_pending < ANA_GROUPS) a->pending[a->n_pending++] = *e;
+    }
 
-    char bin[16], pid[12] = "-", text[EV_TEXT_MAX];
-    ana_bin_name(e->bin, bin, sizeof bin);
-    if (e->pid >= 0) snprintf(pid, sizeof pid, "%02X", (unsigned)e->pid & 0xFFu);
-    if (e->kind == ANA_EV_FEATURES)
-        snprintf(text, sizeof text, "%s", e->detail);
-    else if (e->kind == ANA_EV_BIN_READY)
-        snprintf(text, sizeof text, "bin=%s %s", bin, e->detail);
-    else if (e->kind == ANA_EV_TREND)
-        snprintf(text, sizeof text, "area=%s slope_per_day=%.4f mean=%.3f %s boot=%" PRIu32
-                 " wall_s=%" PRIu64, ana_area_name(e->area), e->score, e->secs, e->detail,
-                 e->boot_id, e->wall_ns / 1000000000u);
-    else
-        snprintf(text, sizeof text, "area=%s pid=%s score=%.1f bin=%s secs=%.1f why=%s "
-                 "boot=%" PRIu32 " wall_s=%" PRIu64, ana_area_name(e->area), pid, e->score,
-                 bin, e->secs, e->detail, e->boot_id, e->wall_ns / 1000000000u);
-
+    char text[EV_TEXT_MAX];
+    verdict_text(e, text, sizeof text);
     if (a->live) ev_send(&a->ev, code_of(e->kind), a->src, "%s", text);
     else LOG_I("verdict kind=%s %s", kind_name(e->kind), text);
 }
@@ -144,13 +161,38 @@ static void on_record(void *ctx, const rec_hdr_t *h, const uint8_t *body)
     size_t n = len < REC_EVENT_TEXT_MAX ? len : REC_EVENT_TEXT_MAX;
     memcpy(text, body + 4, n);
     text[n] = '\0';
-    if (code == EV_OBD_SUPPORTED) {
+    if (code == EV_ANA_TREND) {
+        const char *p = strstr(text, " boot=");
+        char *end;
+        unsigned long b = p != NULL ? strtoul(p + 6, &end, 10) : 0;
+        if (p != NULL && end != p + 6) {
+            a->trend_logged = true;
+            a->trend_logged_boot = (uint32_t)b;
+        }
+    } else if (code == EV_OBD_SUPPORTED) {
         const char *p = strstr(text, "pids=");
         if (p != NULL) ana_supported(&a->ana, p + 5);
     } else if (code == EV_OBD_PID_ABSENT || code == EV_OBD_PID_PRESENT) {
         int pid = hex_after(text, "pid=");
         if (pid >= 0) ana_pid_state(&a->ana, (uint8_t)pid, code == EV_OBD_PID_ABSENT);
     }
+}
+
+/* Once caught up: the newest drive's trend, unless an earlier analyzed sent it. */
+static void send_pending_trends(analyzed_t *a)
+{
+    if (a->n_pending == 0) return;
+    if (a->trend_logged && a->trend_logged_boot == a->pending[0].boot_id) {
+        a->n_pending = 0;
+        return;
+    }
+    for (unsigned i = 0; i < a->n_pending; i++) {
+        char text[EV_TEXT_MAX];
+        verdict_text(&a->pending[i], text, sizeof text);
+        ev_send(&a->ev, EV_ANA_TREND, a->src, "%s", text);
+    }
+    LOG_I("trend_sent_late boot=%" PRIu32 " groups=%u", a->pending[0].boot_id, a->n_pending);
+    a->n_pending = 0;
 }
 
 static int usage(void)
@@ -231,6 +273,7 @@ int main(int argc, char **argv)
         if (n == 0 && !a.live) {
             a.live = true;    /* caught up: from here a verdict is news */
             summary(&a, &r, "caught_up");
+            send_pending_trends(&a);
         }
         (void)ev_flush(&a.ev);
         int64_t now = mono_ms();
