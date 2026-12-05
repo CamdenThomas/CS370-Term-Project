@@ -51,5 +51,8 @@
 /* storaged's own (wal.h names them for the write-ahead log). */
 #define EV_STORE_RING_GEN   0x0501u   /* "ns=0 gen=<hex>": which ring instance fed us */
 #define EV_STORE_RING_SEQ   0x0502u   /* "ns=0 seq=<hex>": last ring slot in this batch */
+#define EV_STORE_STATS      0x0503u   /* commits= bytes= samples= fsync_us_p50/p99/max=
+                                         lag_ms_p50/p99/max= commit_ms= batch_samples=:
+                                         every five minutes and at a clean stop */
 
 #endif

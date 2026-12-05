@@ -60,14 +60,25 @@ static long parse_range(const char *s, long lo, long hi)
 /* One line of what the commits since the last one cost, then a fresh count. */
 static void log_store_stats(wal_t *w)
 {
+    /* To the journal and, as an event, into the log itself: the journal may lose its
+     * last minutes at a key-off, and a record in the log is as durable as the samples. */
     const wal_stats_t *st = &w->stats;
-    LOG_I("store_stats commits=%u bytes=%" PRIu64 " samples=%u fsync_us_p50=%" PRIu64
-          " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64 " lag_ms_p50=%" PRIu64
-          " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64 " commit_ms=%" PRIu64
-          " batch_samples=%u", st->commits, st->bytes, st->lag_us.n,
-          hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99), st->fsync_us.max_us,
-          hist_pct(&st->lag_us, 50) / 1000u, hist_pct(&st->lag_us, 99) / 1000u,
-          st->lag_us.max_us / 1000u, w->batch_ns / 1000000u, w->batch_cap);
+    rec_event_t e;
+    memset(&e, 0, sizeof e);
+    e.code = EV_STORE_STATS;
+    int n = snprintf(e.text, sizeof e.text, "commits=%u bytes=%" PRIu64 " samples=%u "
+                     "fsync_us_p50=%" PRIu64 " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64
+                     " lag_ms_p50=%" PRIu64 " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64
+                     " commit_ms=%" PRIu64 " batch_samples=%u", st->commits, st->bytes,
+                     st->lag_us.n, hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99),
+                     st->fsync_us.max_us, hist_pct(&st->lag_us, 50) / 1000u,
+                     hist_pct(&st->lag_us, 99) / 1000u, st->lag_us.max_us / 1000u,
+                     w->batch_ns / 1000000u, w->batch_cap);
+    if (n < 0) n = 0;
+    e.len = (uint16_t)((size_t)n < sizeof e.text ? (size_t)n : sizeof e.text - 1u);
+    LOG_I("store_stats %.*s", (int)e.len, e.text);
+    if (wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e, (uint16_t)(4u + e.len)) != 0)
+        LOG_W("store_stats_not_logged: the journal line above is the only copy");
     wal_stats_reset(w);
 }
 
@@ -295,8 +306,8 @@ int main(int argc, char **argv)
         LOG_E("ring_seq_note_failed ring=%s", obd.name);
     if (wal_commit(w) == 0 && obd.taken > 0)
         (void)ring_release(obd.ring, obd.taken);
+    log_store_stats(w);   /* before the close, whose commit makes it durable */
     rc = wal_close(w, REC_SHUT_SIGNAL) == 0 ? 0 : 1;
-    log_store_stats(w);
     LOG_I("stop samples=%" PRIu64 " events=%" PRIu64 " events_refused=%" PRIu64 " clean=%d",
           samples, events, rx.refused, rc == 0);
 
