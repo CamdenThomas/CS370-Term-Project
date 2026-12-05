@@ -1,0 +1,16 @@
+# carwatch-wifi: home Wi-Fi when it is in range, else the box's own access point
+# (scripts/wifi_fallback.sh, board wifiap #147). scripts/wifiap.sh fills @REPO@ and
+# installs it, with the access point's NetworkManager connection.
+[Unit]
+Description=carwatch: the box's own Wi-Fi access point when home Wi-Fi is not in range
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=@REPO@/scripts/wifi_fallback.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
