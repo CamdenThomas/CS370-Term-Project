@@ -121,7 +121,7 @@ why, here.
 | Key-off and cable pulled | every key cycle of the soak; pull the USB-C | `recovered` at the next boot | | | |
 | Charger live with the engine off | leave the key in ACC | `ecu_silent`, nothing recorded | | | |
 | Undervoltage | a weak charger | no event: `vcgencmd get_throttled`, read by hand | | | |
-| Power cut corrupts the root filesystem | the 50 cable pulls above, then boot | boots; the journal shows a read-only root | | | |
+| Power cut corrupts the root filesystem | the 50 cable pulls above, then boot | boots; the kernel log shows any ext4 recovery (the root is writable: `rofs` cut) | | | |
 | Bluetooth and Wi-Fi share a radio | phone on the access point during a drive | reply p99 in the heartbeat | | | |
 
 ## 6. Mechanism comparisons

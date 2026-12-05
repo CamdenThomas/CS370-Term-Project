@@ -34,6 +34,9 @@ own. What a person does is below, in order. Times are local (Mountain).
 
 ### Before the start: freeze, clock, shakedown
 
+The box is SD-only: the log (`/var/lib/carwatch/log`) and the journal are on the Pi's SD
+card, with no USB stick (the read-only root, `rofs`, was cut on 2026-12-04).
+
 1. On the Pi, from the repository, on the merged main that will run the soak
    (Camden, 2026-12-04: everything lands before the soak, so the demo runs the soaked
    build): `git checkout main && git pull`, then

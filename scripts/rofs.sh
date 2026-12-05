@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# CUT (board rofs #190, Camden, 2026-12-04): the box is SD-only, with a writable root and
+# no USB stick. Of the commands below only status, journal and sdcard apply to it; the
+# rest are kept as the record of what was tried.
+#
 # The read-only root (board rofs #190; DESIGN.md §6): every key-off is a power cut, so the
 # operating system is never written, and only the log disk is.
 #
