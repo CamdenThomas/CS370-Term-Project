@@ -225,12 +225,17 @@ echo "kernel: $UNAME"
 echo "service: $ACTIVE"
 [ "$ACTIVE" = active ] ||
     die "carwatch.service is '$ACTIVE', not active. On the Pi: journalctl -u carwatch -b"
-LOGFS=$(pi "findmnt -n -o FSTYPE -T $LOG" || true)
+LOGFS=$(pi "findmnt -n -o FSTYPE,LABEL -T $LOG" || true)
 echo "log filesystem: ${LOGFS:-unknown}"
 case "$LOGFS" in
-    ""|overlay|tmpfs)
+    ""|overlay*|tmpfs*)
         die "the log directory $LOG is on '${LOGFS:-nothing}': in RAM it would not survive" \
             "a key-off. On the Pi: scripts/rofs.sh status" ;;
+    *carwatch-log) ;;
+    *)
+        echo "The log is not on the USB log disk (carwatch-log): the stick is not mounted, or"
+        echo "scripts/rofs.sh logdisk was not run. That is fine only without the read-only root."
+        yes_or_no "Soak with the log on '$LOGFS'?" || die "the log is not on the log disk" ;;
 esac
 if [ -z "$FREEZE" ]; then
     git -C "$REPO" fetch -q origin main 2>/dev/null ||

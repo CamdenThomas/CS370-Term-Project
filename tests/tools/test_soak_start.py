@@ -34,7 +34,7 @@ case "$*" in
     "uname -a") echo "Linux raspberrypi 6.12.47+rpt-rpi-v8 aarch64 GNU/Linux" ;;
     "id -un") echo camden ;;
     "systemctl is-active carwatch") echo active ;;
-    "findmnt -n -o FSTYPE -T /var/lib/carwatch/log") echo "$FAKE_LOGFS" ;;
+    "findmnt -n -o FSTYPE,LABEL -T /var/lib/carwatch/log") echo "$FAKE_LOGFS" ;;
     "python3 -") cat > /dev/null; cat "$FAKE_STATUS" ;;
     *journalctl*) cat "$FAKE_JOURNAL" ;;
     "du -sh /var/lib/carwatch/log") echo "1.2M	/var/lib/carwatch/log" ;;
@@ -87,7 +87,7 @@ class SoakStart(unittest.TestCase):
 
     def run_script(self, typed, *args, key_login=0, aside=1,
                    clock="trusted=1 source=rtc time=2026-12-04T20:00:00Z", offset=0,
-                   head=FREEZE, logfs="ext4"):
+                   head=FREEZE, logfs="ext4 carwatch-log"):
         env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"],
                    FAKE_CALLS=self.calls, FAKE_KEY_LOGIN=str(key_login),
                    FAKE_ASIDE=str(aside), FAKE_CLOCK=clock, FAKE_OFFSET=str(offset),
@@ -194,6 +194,11 @@ class SoakStart(unittest.TestCase):
             r = self.run_script("", logfs=fs)
             self.assert_stopped_untouched(r)
             self.assertIn("would not survive", r.stderr)
+
+    def test_a_log_on_the_sd_card_must_be_accepted(self):
+        r = self.run_script("n\n", logfs="ext4 rootfs")
+        self.assert_stopped_untouched(r)
+        self.assertIn("not on the USB log disk", r.stdout)
 
     def test_a_commit_other_than_the_freeze_must_be_accepted(self):
         r = self.run_script("n\n", head="abcdef1234")
