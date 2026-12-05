@@ -245,15 +245,29 @@ int wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
         w->batch_mono = mono_ns();
         w->batch_samples = 0;
     }
+    if (kind == REC_SAMPLE && w->batch_samples >= WAL_BATCH_MAX) return -1;
     if (append(w, kind, src, mono, wall, body, body_len) != 0) return -1;
-    if (kind == REC_SAMPLE) w->batch_samples++;
+    if (kind == REC_SAMPLE) w->sample_mono[w->batch_samples++] = mono;
     return 0;
+}
+
+int wal_set_batch(wal_t *w, uint64_t ns, uint32_t cap)
+{
+    if (ns == 0 || cap == 0 || cap > WAL_BATCH_MAX) return -1;
+    w->batch_ns = ns;
+    w->batch_cap = cap;
+    return 0;
+}
+
+void wal_stats_reset(wal_t *w)
+{
+    memset(&w->stats, 0, sizeof w->stats);
 }
 
 bool wal_due(const wal_t *w, uint64_t now_mono_ns)
 {
-    return w->open_batch && (w->batch_samples >= WAL_BATCH_SAMPLES ||
-                             now_mono_ns - w->batch_mono >= WAL_BATCH_NS);
+    return w->open_batch && (w->batch_samples >= w->batch_cap ||
+                             now_mono_ns - w->batch_mono >= w->batch_ns);
 }
 
 static void drop_batch(wal_t *w)
@@ -284,10 +298,19 @@ int wal_commit(wal_t *w)
         }
         done += (size_t)n;
     }
+    uint64_t t0 = mono_ns();
     if (fsync(w->fd) != 0) {
         LOG_E("fsync_failed txn=%" PRIu64 " errno=%d (%s)", w->next_txn, errno,
               strerror(errno));
         goto undo;
+    }
+    uint64_t t1 = mono_ns();
+    w->stats.commits++;
+    w->stats.bytes += w->len;
+    hist_add(&w->stats.fsync_us, (t1 - t0) / 1000u);
+    for (uint32_t i = 0; i < w->batch_samples; i++) {
+        uint64_t m = w->sample_mono[i];
+        hist_add(&w->stats.lag_us, t1 > m ? (t1 - m) / 1000u : 0);
     }
 
     w->seg_bytes += w->len;
@@ -319,6 +342,8 @@ int wal_open(wal_t *w, const char *dir, uint8_t src, uint8_t flags)
     w->fd = -1;
     w->src = src;
     w->flags = flags;
+    w->batch_ns = WAL_BATCH_NS;
+    w->batch_cap = WAL_BATCH_SAMPLES;
     if (snprintf(w->dir, sizeof w->dir, "%s", dir) >= (int)sizeof w->dir) {
         LOG_E("wal_dir_too_long dir=%s", dir);
         return -1;

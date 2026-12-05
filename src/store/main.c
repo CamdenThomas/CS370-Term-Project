@@ -1,13 +1,19 @@
 /* storaged — append-only, crash-consistent log. Mechanism D lives here.
  *
- * Drains obdd's ring (D-031) into the write-ahead log in batches: BEGIN, samples, COMMIT, one fsync, at 64 samples or one
- * second (D-025, D-035). A ring slot is released only after the batch holding it is
- * durable, so a kill -9 at any instant loses nothing (D-039).
+ * Drains obdd's ring (D-031) into the write-ahead log in batches: BEGIN, samples, COMMIT,
+ * one fsync, at 64 samples or one second (D-025, D-035) unless --batch-samples or
+ * --commit-ms say otherwise (expbatch, #165). A ring slot is released only after the batch
+ * holding it is durable, so a kill -9 at any instant loses nothing (D-039).
  *
  * Every other daemon's events arrive on one Unix socket, D-042's, and go into the same
  * batches, ordered with the samples by seq.
  *
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
+ *            [--commit-ms 1..60000] [--batch-samples 1..512]
+ *
+ * Every five minutes and at a clean stop it logs a store_stats line: commits, bytes
+ * written, and the fsync time and the capture-to-durable lag of every sample since the
+ * last such line, as p50, p99 and max (EVALUATION 2 and 6.3).
  *
  * --src labels storaged's own records (boot, shutdown, events); every sample and every
  * received event keeps the label its sender gave it. Without the event socket storaged
@@ -30,12 +36,51 @@
 #include <time.h>
 
 #define HEARTBEAT_NS (3600ull * 1000000000ull)   /* hourly (handout §3.4) */
+/* store_stats more often than the heartbeat: every key-off is a power cut, so a line
+ * waiting for the hour or a clean stop would be lost with most drives. */
+#define STATS_NS     (300ull * 1000000000ull)
 #define IDLE_NS      20000000L                   /* poll the ring every 20 ms when idle */
-/* Events per batch. Room for these beside 64 samples is in WAL_BUF_BYTES' slack of 32
+/* Events per batch. Room for these beside a full batch is in WAL_BUF_BYTES' slack of 32
  * records, so events can never crowd samples out of a batch. A few arrive per drive. */
 #define EVENTS_PER_BATCH 16u
 
 static volatile sig_atomic_t g_stop;
+
+/* N in [lo, hi] from a string of decimal digits only, or -1. */
+static long parse_range(const char *s, long lo, long hi)
+{
+    if (*s < '0' || *s > '9') return -1;   /* strtol would take " 50" and "+50" */
+    char *end = NULL;
+    errno = 0;
+    long v = strtol(s, &end, 10);
+    if (errno != 0 || end == s || *end != '\0' || v < lo || v > hi) return -1;
+    return v;
+}
+
+/* One line of what the commits since the last one cost, then a fresh count. */
+static void log_store_stats(wal_t *w)
+{
+    /* To the journal and, as an event, into the log itself: the journal may lose its
+     * last minutes at a key-off, and a record in the log is as durable as the samples. */
+    const wal_stats_t *st = &w->stats;
+    rec_event_t e;
+    memset(&e, 0, sizeof e);
+    e.code = EV_STORE_STATS;
+    int n = snprintf(e.text, sizeof e.text, "commits=%u bytes=%" PRIu64 " samples=%u "
+                     "fsync_us_p50=%" PRIu64 " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64
+                     " lag_ms_p50=%" PRIu64 " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64
+                     " commit_ms=%" PRIu64 " batch_samples=%u", st->commits, st->bytes,
+                     st->lag_us.n, hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99),
+                     st->fsync_us.max_us, hist_pct(&st->lag_us, 50) / 1000u,
+                     hist_pct(&st->lag_us, 99) / 1000u, st->lag_us.max_us / 1000u,
+                     w->batch_ns / 1000000u, w->batch_cap);
+    if (n < 0) n = 0;
+    e.len = (uint16_t)((size_t)n < sizeof e.text ? (size_t)n : sizeof e.text - 1u);
+    LOG_I("store_stats %.*s", (int)e.len, e.text);
+    if (wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e, (uint16_t)(4u + e.len)) != 0)
+        LOG_W("store_stats_not_logged: the journal line above is the only copy");
+    wal_stats_reset(w);
+}
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
 
@@ -81,7 +126,7 @@ static uint64_t drain(wal_t *w, source_t *s)
 {
     uint64_t added = 0;
     ring_slot_t slot;
-    while (w->batch_samples < WAL_BATCH_SAMPLES && ring_peek(s->ring, s->taken, &slot)) {
+    while (w->batch_samples < w->batch_cap && ring_peek(s->ring, s->taken, &slot)) {
         s->taken++;
         s->last_seq = slot.seq;
         if (s->skip && slot.seq <= s->skip_seq) continue;   /* durable before a restart */
@@ -141,6 +186,7 @@ int main(int argc, char **argv)
     const char *dir = "/var/lib/carwatch/log";
     const char *events_path = EV_SOCK_DEFAULT;
     uint8_t src = SRC_LIVE;
+    long commit_ms = (long)(WAL_BATCH_NS / 1000000u), batch_samples = WAL_BATCH_SAMPLES;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--dir") == 0 && i + 1 < argc) {
             dir = argv[++i];
@@ -149,16 +195,24 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc &&
                    (src = (uint8_t)log_src_parse(argv[i + 1])) != SRC_INVALID) {
             i++;
+        } else if (strcmp(argv[i], "--commit-ms") == 0 && i + 1 < argc &&
+                   (commit_ms = parse_range(argv[i + 1], 1, 60000)) > 0) {
+            i++;
+        } else if (strcmp(argv[i], "--batch-samples") == 0 && i + 1 < argc &&
+                   (batch_samples = parse_range(argv[i + 1], 1, WAL_BATCH_MAX)) > 0) {
+            i++;
         } else {
             fprintf(stderr, "usage: storaged [--dir DIR] [--src live|replay|synth] "
-                            "[--events PATH]\n");
+                            "[--events PATH] [--commit-ms 1..60000] "
+                            "[--batch-samples 1..%u]\n", WAL_BATCH_MAX);
             return 1;
         }
     }
 
     log_init("storaged", LOG_INFO);
     log_set_src((data_src_t)src);
-    LOG_I("start format=CWR1 dir=%s", dir);
+    LOG_I("start format=CWR1 dir=%s commit_ms=%ld batch_samples=%ld", dir, commit_ms,
+          batch_samples);
 
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
@@ -188,6 +242,10 @@ int main(int argc, char **argv)
         goto out;
     }
     if (wal_open(w, dir, src, 0) != 0) goto out;
+    if (wal_set_batch(w, (uint64_t)commit_ms * 1000000u, (uint32_t)batch_samples) != 0) {
+        LOG_E("bad_batch commit_ms=%ld batch_samples=%ld", commit_ms, batch_samples);
+        goto out;
+    }
 
     if (w->recovered.ring_gen == obd.ring->generation && w->recovered.has_ring_seq) {
         obd.skip = true;
@@ -199,7 +257,7 @@ int main(int argc, char **argv)
 
     uint64_t samples = 0, events = 0;
     uint32_t ev_in_batch = 0;
-    uint64_t next_beat = mono_ns();
+    uint64_t next_beat = mono_ns(), next_stats = next_beat + STATS_NS;
     while (!g_stop) {
         uint64_t added = drain(w, &obd);
         uint32_t ev_added = take_events(w, &rx, &ev_in_batch);
@@ -231,6 +289,10 @@ int main(int argc, char **argv)
             log_heartbeat(samples, ring_overruns(obd.ring));
             next_beat = now + HEARTBEAT_NS;
         }
+        if (now >= next_stats) {
+            log_store_stats(w);
+            next_stats = now + STATS_NS;
+        }
         if (added == 0 && ev_added == 0) {
             struct timespec idle = { 0, IDLE_NS };
             (void)nanosleep(&idle, NULL);
@@ -244,6 +306,7 @@ int main(int argc, char **argv)
         LOG_E("ring_seq_note_failed ring=%s", obd.name);
     if (wal_commit(w) == 0 && obd.taken > 0)
         (void)ring_release(obd.ring, obd.taken);
+    log_store_stats(w);   /* before the close, whose commit makes it durable */
     rc = wal_close(w, REC_SHUT_SIGNAL) == 0 ? 0 : 1;
     LOG_I("stop samples=%" PRIu64 " events=%" PRIu64 " events_refused=%" PRIu64 " clean=%d",
           samples, events, rx.refused, rc == 0);

@@ -10,6 +10,7 @@
 #define CARWATCH_WAL_H
 
 #include "common/events.h"
+#include "common/hist.h"
 #include "store/record.h"
 
 #include <stdbool.h>
@@ -17,9 +18,10 @@
 #include <stdint.h>
 
 #define WAL_SEGMENT_BYTES   (16u * 1024u * 1024u)   /* D-034 */
-#define WAL_BATCH_SAMPLES   64u                     /* D-035 */
-#define WAL_BATCH_NS        1000000000ull           /* D-035: one second */
-#define WAL_BUF_BYTES       (WAL_BATCH_SAMPLES * 56u + 32u * REC_MAX_SIZE)
+#define WAL_BATCH_SAMPLES   64u                     /* D-035: the default cap */
+#define WAL_BATCH_NS        1000000000ull           /* D-035: the default, one second */
+#define WAL_BATCH_MAX       512u                    /* the largest cap wal_set_batch takes */
+#define WAL_BUF_BYTES       (WAL_BATCH_MAX * 56u + 32u * REC_MAX_SIZE)
 
 /* Event codes storaged writes itself; the table is include/common/events.h (D-042). */
 #define WAL_EV_RING_GEN     EV_STORE_RING_GEN
@@ -39,6 +41,15 @@ typedef struct {
     uint64_t ring_seq;            /* last committed WAL_EV_RING_SEQ */
 } wal_scan_t;
 
+/* What the commits since the last wal_stats_reset cost: each fsync's time, and for each
+ * sample the time from its capture (its mono_ns) to its batch's fsync returning. */
+typedef struct {
+    uint32_t commits;
+    uint64_t bytes;               /* written to the log */
+    hist_t   fsync_us;
+    hist_t   lag_us;              /* sample capture to durable */
+} wal_stats_t;
+
 typedef struct {
     char       dir[200];
     int        fd;
@@ -54,6 +65,10 @@ typedef struct {
     uint64_t   batch_seq0;        /* next_seq before the open batch's BEGIN */
     uint64_t   batch_mono;        /* when the open batch began */
     uint32_t   batch_samples;
+    uint64_t   batch_ns;          /* commit a batch this old (default WAL_BATCH_NS) */
+    uint32_t   batch_cap;         /* or holding this many samples (default 64) */
+    uint64_t   sample_mono[WAL_BATCH_MAX];   /* the open batch's samples' capture times */
+    wal_stats_t stats;
     size_t     len;
     uint8_t    buf[WAL_BUF_BYTES];
 } wal_t;
@@ -70,7 +85,14 @@ int  wal_open(wal_t *w, const char *dir, uint8_t src, uint8_t flags);
 int  wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
              const void *body, uint16_t body_len);
 
-/* True when the open batch holds 64 samples or is a second old (D-035). */
+/* Sets the batch policy (expbatch, #165): commit at cap samples or ns old. Defaults are
+ * D-035's 64 and one second. Returns 0, or -1 (changing nothing) unless 1 <= cap <=
+ * WAL_BATCH_MAX and ns > 0. */
+int  wal_set_batch(wal_t *w, uint64_t ns, uint32_t cap);
+
+void wal_stats_reset(wal_t *w);
+
+/* True when the open batch holds batch_cap samples or is batch_ns old (D-035). */
 bool wal_due(const wal_t *w, uint64_t now_mono_ns);
 
 /* Appends COMMIT, writes the batch and fsyncs. Returns 0 once it is durable, or -1 having
