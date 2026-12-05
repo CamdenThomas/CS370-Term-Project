@@ -11,7 +11,7 @@
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
  *            [--commit-ms 1..60000] [--batch-samples 1..512]
  *
- * At every heartbeat and at a clean stop it logs a store_stats line: commits, bytes
+ * Every five minutes and at a clean stop it logs a store_stats line: commits, bytes
  * written, and the fsync time and the capture-to-durable lag of every sample since the
  * last such line, as p50, p99 and max (EVALUATION 2 and 6.3).
  *
@@ -36,6 +36,9 @@
 #include <time.h>
 
 #define HEARTBEAT_NS (3600ull * 1000000000ull)   /* hourly (handout §3.4) */
+/* store_stats more often than the heartbeat: every key-off is a power cut, so a line
+ * waiting for the hour or a clean stop would be lost with most drives. */
+#define STATS_NS     (300ull * 1000000000ull)
 #define IDLE_NS      20000000L                   /* poll the ring every 20 ms when idle */
 /* Events per batch. Room for these beside 64 samples is in WAL_BUF_BYTES' slack of 32
  * records, so events can never crowd samples out of a batch. A few arrive per drive. */
@@ -242,7 +245,7 @@ int main(int argc, char **argv)
 
     uint64_t samples = 0, events = 0;
     uint32_t ev_in_batch = 0;
-    uint64_t next_beat = mono_ns();
+    uint64_t next_beat = mono_ns(), next_stats = next_beat + STATS_NS;
     while (!g_stop) {
         uint64_t added = drain(w, &obd);
         uint32_t ev_added = take_events(w, &rx, &ev_in_batch);
@@ -272,8 +275,11 @@ int main(int argc, char **argv)
         uint64_t now = mono_ns();
         if (now >= next_beat) {
             log_heartbeat(samples, ring_overruns(obd.ring));
-            log_store_stats(w);
             next_beat = now + HEARTBEAT_NS;
+        }
+        if (now >= next_stats) {
+            log_store_stats(w);
+            next_stats = now + STATS_NS;
         }
         if (added == 0 && ev_added == 0) {
             struct timespec idle = { 0, IDLE_NS };
