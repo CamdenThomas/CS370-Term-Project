@@ -83,9 +83,10 @@ All our code (handout §3.3). Per committed sample, `analyzed` (1) bins by rpm �
 coolant temperature, so a cold idle is never compared with a warm cruise; (2) keeps
 per-bin running mean and covariance (Welford), rebuilt from the log at every start; (3)
 scores the Mahalanobis distance from the bin's baseline, which fires when a *partnership*
-breaks; (4) fits Theil–Sen slopes of each area's residual across drives, shown on the page
-but not part of the claim, since one week of drives is not weeks of normal (Camden,
-2026-12-02); (5) names the area by a rule we write: the sensor group in the table below
+breaks; (4) fits Theil–Sen slopes of each area's residual across drives (one point per
+drive: its mean d²/k over a minute or more of scored snapshots, against its wall time),
+logged as a trend event and meant for the page but not part of the claim, since one week
+of drives is not weeks of normal (Camden, 2026-12-02); (5) names the area by a rule we write: the sensor group in the table below
 that carries most of the residual, with no trained model (decided 2026-10-28); (6)
 surfaces verdicts through a hysteresis-and-dwell state machine, and the phone page shows
 the trends and statistics behind each one.
@@ -237,7 +238,7 @@ and Lance, 2026-12-02).
 | `src/interface/` HTTP parser, JSON, control-socket reply grammar, routes, `poll()` server, page and `statusd` | Lance | M3: 61be86f, 591718b, e316a32, 38c25ed (PR #184) |
 | `src/obd/` (`obdd`, the capture daemon: ELM327 session, Mode 01 decoding, schedule, replay) | Camden | M3: c66e8e6, c20ff5f, 8c94cc2, 5a0ce8e, 616ba41 (PRs #207–#213) |
 | `src/supervisor/` (mechanism E: fork/exec, heartbeats, backoff, the light) | Camden | M4: 5a3e2f3, e8705da, 072a0ec, b645fe9, 1579741, 11b17d6 (PR #222). Taken from "Lance, intended" on 2026-12-02 so the soak could run with every daemon; Lance has not yet confirmed the handover |
-| `src/analysis/` (`analyzed`: bins, baselines, residuals, the area rule, the state machine) | Camden | M4: 528ee99, d8736f1, c76b3c4, 73f61b5 (PR #224); trends are not built (shown, not claimed) |
+| `src/analysis/` (`analyzed`: bins, baselines, residuals, the area rule, the state machine) | Camden | M4: 528ee99, d8736f1, c76b3c4, 73f61b5 (PR #224); trends: `include/analysis/trend.h` (PR #271), logged, not on the page |
 
 ## 10. AI-use plan
 
