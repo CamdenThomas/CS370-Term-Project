@@ -275,9 +275,11 @@ by 8 pm 2026-12-07 to end before submission.
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
 - [x] M3 store: drop the probe ring and the second log namespace now that there is no
       sensor of our own `probering` <!-- #189 -->
-- [ ] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
-      it; only the log partition is written (merged in #275; ticked when `rofs.sh status`
-      passes on the Pi) `rofs` <!-- #190 -->
+- [x] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
+      it; only the log partition is written (cut 2026-12-04, Camden: the overlay did not
+      boot on the Pi and there was no screen to see why; the soak runs without it, so the
+      demo does too, and the log stays on the SD card, with no USB stick) `rofs`
+      <!-- #190 -->
 - [x] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       (cut 2026-12-04, Camden: stale, M3 is past) `m3venue` <!-- #178 -->
 - [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
