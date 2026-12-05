@@ -46,9 +46,10 @@
 
 static volatile sig_atomic_t g_stop;
 
-/* N in [lo, hi] from a whole decimal string, or -1. */
+/* N in [lo, hi] from a string of decimal digits only, or -1. */
 static long parse_range(const char *s, long lo, long hi)
 {
+    if (*s < '0' || *s > '9') return -1;   /* strtol would take " 50" and "+50" */
     char *end = NULL;
     errno = 0;
     long v = strtol(s, &end, 10);
