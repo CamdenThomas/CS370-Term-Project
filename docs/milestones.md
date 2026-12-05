@@ -168,8 +168,8 @@ by 8 pm 2026-12-07 to end before submission.
       signed (cut 2026-10-28) `capbench` <!-- #143 -->
 - [ ] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 `archfig`
       <!-- #156 -->
-- [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) `retention`
-      <!-- #157 -->
+- [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
+      2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
 - [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too?
       `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`

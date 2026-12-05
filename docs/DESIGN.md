@@ -141,8 +141,9 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
   (D-040).
 - **Rates, measured:** 20.7 samples/s is 1.2 KB/s, about 4 MB per running hour; a 32 GB
   card holds years of two-hour days.
-- **Retention (D-041):** every segment is kept until the log filesystem is 80 % full, then
-  whole segments go oldest first. Text logs
+- **Retention (Camden, 2026-12-04, as built):** every segment is kept; nothing deletes or
+  rolls up. At about 4 MB per running hour a 4 GB log disk holds about 1000 running hours,
+  far past the course; D-041's oldest-first deletion at 80 % full was never built. Text logs
   go to the journal, persistent on the same partition, size-capped.
 - **fsync (D-035, `include/store/wal.h`):** commit every second; the 64-sample cap only
   bounds a replay burst, since live data brings 21 a second. A cut loses at most a second
