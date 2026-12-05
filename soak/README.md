@@ -32,33 +32,24 @@ notice.
 The box runs as its installed service, `carwatch.service`, and records every drive on its
 own. What a person does is below, in order. Times are local (Mountain).
 
-### Thursday night: freeze
+### Before the start: freeze, clock, shakedown
 
 1. On the Pi, from the repository, on the commit that will run the soak:
    `RTC=1 LED_PINS=<r,g,b> HTTP_BIND=<ap address or 127.0.0.1> scripts/install.sh`
    (`LED_PINS` from board item `ledpins`). Reboot when it says so.
 2. From the laptop: `scripts/rtc_set.sh` (default `camden@raspberrypi.local`) sets the
-   PiRTC once. Then on the Pi, `cat /run/carwatch-clock.state` must say `trusted=1`.
-3. Write down `git rev-parse HEAD`, `uname -a` and the car's odometer. These go into the
-   commit that adds the logs.
-4. Shakedown: one short drive. During it the light pulses green. Afterward:
+   PiRTC once, with its CR1220 fitted. Pull the Pi's power for a minute and boot it.
+3. From the laptop, in the car with the engine running: `scripts/soak_start.sh`. It
+   refuses unless the clock is trusted and within 5 s of the laptop's; records the commit,
+   the tree, `uname -a` and the odometer; has you do a 15-minute shakedown drive; requires
+   every process up, the box running and live samples flowing; and shows the boot's
+   `ERROR` lines. Only when you type `START` does it stop carwatch, move the shakedown's
+   log to `/var/lib/carwatch/log-shakedown` (nothing is deleted, and this is the only time
+   the log is touched by hand), and start carwatch on an empty log. That moment is T0. It
+   writes `soak/logs/soak-<T0>/start.txt`, and never moves the log twice.
 
-   ```sh
-   python3 -c 'import socket; s = socket.socket(socket.AF_UNIX); \
-       s.connect("/run/carwatch/ctl.sock"); s.sendall(b"status\n"); \
-       print(s.makefile().read())'                   # every proc up, then ok
-   journalctl -u carwatch -b | tail -40                # no error lines
-   ```
-
-5. Move the shakedown's log aside, so the soak's log starts with the soak. Nothing is
-   deleted, and this is the only time the log is touched by hand:
-
-   ```sh
-   sudo systemctl stop carwatch
-   sudo mv /var/lib/carwatch/log /var/lib/carwatch/log-shakedown
-   sudo install -d -m 0755 -o "$USER" -g "$USER" /var/lib/carwatch/log
-   sudo systemctl start carwatch
-   ```
+During the soak, `scripts/soak_start.sh --check` (engine running, laptop on the Pi's
+Wi-Fi) reads the clock, the status and the log's size, and changes nothing.
 
 ### Friday: normal use, no faults
 
@@ -124,8 +115,7 @@ of the notes anyway: the `kill -9` is found in the log itself.
 ### Sunday evening: collect, then report
 
 ```sh
-STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-mkdir -p soak/logs/soak-$STAMP
+STAMP=$(ls -d soak/logs/soak-*/ | tail -n 1 | sed 's|.*/soak-||; s|/$||')  # soak_start's
 rsync -a camden@raspberrypi.local:/var/lib/carwatch/log/ soak/logs/soak-$STAMP/log/
 cp <the pasted notes> soak/logs/soak-$STAMP/notes.txt        # raw, as typed
 python3 tools/faultlog.py soak/logs/soak-$STAMP/notes.txt --date 2026-12-04 \
