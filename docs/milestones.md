@@ -116,7 +116,8 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 hardware: two-node bench CAN bus — prove frames move before a car is attached
       (cut) `twonode` @camden <!-- #19 -->
 - [ ] M2 decision: finalize the on-disk format, including transaction, boot and shutdown
-      records `recfmt` <!-- #22 -->
+      records (Camden, 2026-12-04: as built, CWR1 in `include/store/record.h`, D-034)
+      `recfmt` <!-- #22 -->
 - [ ] M2 decision: fsync discipline — batch size and interval `fsync` <!-- #23 -->
 - [x] M2 docs: architecture diagram with a rate on every arrow `archdiag` <!-- #24 -->
 - [x] M2 docs: failure-mode table `failtable` <!-- #25 -->
