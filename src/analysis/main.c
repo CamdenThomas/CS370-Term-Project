@@ -64,6 +64,7 @@ static uint16_t code_of(ana_ev_kind_t k)
     case ANA_EV_COLDSOAK:  return EV_ANA_COLDSOAK;
     case ANA_EV_BIN_READY: return EV_ANA_BIN_READY;
     case ANA_EV_FEATURES:  return EV_ANA_FEATURES;
+    case ANA_EV_TREND:     return EV_ANA_TREND;
     }
     return 0;
 }
@@ -76,6 +77,7 @@ static const char *kind_name(ana_ev_kind_t k)
     case ANA_EV_COLDSOAK:  return "coldsoak";
     case ANA_EV_BIN_READY: return "bin_ready";
     case ANA_EV_FEATURES:  return "features";
+    case ANA_EV_TREND:     return "trend";
     }
     return "?";
 }
@@ -93,6 +95,10 @@ static void on_verdict(void *ctx, const ana_event_t *e)
         snprintf(text, sizeof text, "%s", e->detail);
     else if (e->kind == ANA_EV_BIN_READY)
         snprintf(text, sizeof text, "bin=%s %s", bin, e->detail);
+    else if (e->kind == ANA_EV_TREND)
+        snprintf(text, sizeof text, "area=%s slope_per_day=%.4f mean=%.3f %s boot=%" PRIu32
+                 " wall_s=%" PRIu64, ana_area_name(e->area), e->score, e->secs, e->detail,
+                 e->boot_id, e->wall_ns / 1000000000u);
     else
         snprintf(text, sizeof text, "area=%s pid=%s score=%.1f bin=%s secs=%.1f why=%s "
                  "boot=%" PRIu32 " wall_s=%" PRIu64, ana_area_name(e->area), pid, e->score,
@@ -123,7 +129,10 @@ static void on_record(void *ctx, const rec_hdr_t *h, const uint8_t *body)
         rec_sample_t s;
         memcpy(&s, body, sizeof s);
         if (s.mode == 0x01)
+        {
             ana_sample(&a->ana, h->boot_id, h->mono_ns, h->wall_ns, s.pid, s.value);
+            if (h->flags & REC_FLAG_WALL_UNTRUSTED) ana_wall_untrusted(&a->ana);
+        }
         return;
     }
     if (h->kind != REC_EVENT) return;
@@ -202,6 +211,7 @@ int main(int argc, char **argv)
         long n;
         while ((n = lr_poll(&r, on_record, &a)) > 0) {}
         if (n < 0) rc = 1;
+        ana_end_drive(&a.ana);   /* the log's last drive is over: its trend counts */
         summary(&a, &r, "done");
         lr_close(&r);
         return rc;

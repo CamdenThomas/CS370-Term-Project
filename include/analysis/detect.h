@@ -30,11 +30,18 @@
  *
  * Which sensors a car has comes from obdd's supported event, or failing that from what
  * the first ANA_LEARN_SET_MS of data carried; the set is then fixed for the log's life.
+ *
+ * When a drive ends (the next boot_id, or ana_end_drive), each group's mean score over the
+ * drive's scored snapshots becomes one point of that group's trend, if it had
+ * ANA_TREND_SNAPS of them and its wall time is trusted; from TREND_MIN_DRIVES points on, a
+ * trend event carries the Theil–Sen slope per day. A drive whose clock lost its time is
+ * held out (DESIGN.md §3: cross-drive trends wait until wall time is trusted).
  */
 #ifndef CARWATCH_DETECT_H
 #define CARWATCH_DETECT_H
 
 #include "analysis/model.h"
+#include "analysis/trend.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -51,6 +58,7 @@
 #define ANA_COLD_C        40.0
 #define ANA_SOAK_AGREE_C  5.0
 #define ANA_SOAK_OFF_C    12.0
+#define ANA_TREND_SNAPS   24u      /* scored snapshots: a minute makes a drive a trend point */
 
 typedef enum { AREA_NONE, AREA_COOLING, AREA_AIRFUEL, AREA_SENSOR, AREA_UNKNOWN,
                ANA_AREAS } ana_area_t;
@@ -58,17 +66,18 @@ enum { ANA_G_COOL, ANA_G_AIRFUEL, ANA_G_ALL, ANA_GROUPS };
 typedef enum { ANA_NORMAL, ANA_SUSPECT, ANA_ALERT } ana_state_t;
 
 typedef enum { ANA_EV_ALERT, ANA_EV_CLEAR, ANA_EV_COLDSOAK, ANA_EV_BIN_READY,
-               ANA_EV_FEATURES } ana_ev_kind_t;
+               ANA_EV_FEATURES, ANA_EV_TREND } ana_ev_kind_t;
 
 typedef struct {
     ana_ev_kind_t kind;
     ana_area_t    area;
     int           pid;          /* the suspect sensor, or -1 */
-    double        score;        /* the highest d²/k of the episode */
+    double        score;        /* the highest d²/k of the episode; trend: slope per day */
     unsigned      bin;
     uint32_t      boot_id;
     uint64_t      wall_ns;      /* of the snapshot that decided it */
-    double        secs;         /* alert: how long it was suspect; clear: how long it lasted */
+    double        secs;         /* alert: how long it was suspect; clear: how long it lasted;
+                                   trend: the drive's mean d²/k */
     char          detail[96];   /* absent | silent | pinned | coldsoak, or the feature set */
 } ana_event_t;
 
@@ -106,6 +115,13 @@ typedef struct {
     ana_area_t   alert_area;
 
     ana_stats_t  stats[ANA_BINS][ANA_GROUPS];
+
+    /* This drive's mean residual per group, for the cross-drive trends (trend.h). */
+    double         drive_sum[ANA_GROUPS];
+    unsigned       drive_n[ANA_GROUPS];
+    uint64_t       drive_wall_ns;     /* of its first scored snapshot */
+    bool           drive_untrusted;   /* a record said the clock lost its time (D-030) */
+    trend_series_t trend[ANA_GROUPS];
     uint64_t     snapshots, skipped, learned, scored, bins_ready;
 } ana_t;
 
@@ -121,6 +137,10 @@ void ana_pid_state(ana_t *a, uint8_t pid, bool absent);
 /* One committed sample, in log order. NaN values (PIDs with no formula) are ignored. */
 void ana_sample(ana_t *a, uint32_t boot_id, uint64_t mono_ns, uint64_t wall_ns, uint8_t pid,
                 float value);
+/* The record just given to ana_sample carried WALL_UNTRUSTED: its drive makes no trend. */
+void ana_wall_untrusted(ana_t *a);
+/* The log has ended mid-drive (--once): close the drive as the next boot would. */
+void ana_end_drive(ana_t *a);
 
 const char *ana_area_name(ana_area_t area);
 const char *ana_state_name(ana_state_t s);

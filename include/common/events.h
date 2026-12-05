@@ -47,6 +47,8 @@
 #define EV_ANA_COLDSOAK     0x0403u   /* area=sensor pid=: one temperature off the other two */
 #define EV_ANA_BIN_READY    0x0404u   /* bin= ready=<n>: a bin has learned enough to judge */
 #define EV_ANA_FEATURES     0x0405u   /* from= cool= airfuel=: the sensors each group uses */
+#define EV_ANA_TREND        0x0406u   /* area= slope_per_day= mean= drives= boot= wall_s=:
+                                         a drive ended; the Theil-Sen slope across drives */
 
 /* storaged's own (wal.h names them for the write-ahead log). */
 #define EV_STORE_RING_GEN   0x0501u   /* "ns=0 gen=<hex>": which ring instance fed us */
