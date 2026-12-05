@@ -113,7 +113,7 @@ sudo systemctl restart carwatch.service
 echo "== waiting for the supervisor's heartbeat (60 s at most) =="
 for _ in $(seq 60); do
     if journalctl -u carwatch.service --since "$since" --no-pager 2>/dev/null |
-       grep -q "supervisor .* heartbeat"; then
+       grep "supervisor .* heartbeat" >/dev/null; then
         journalctl -u carwatch.service --since "$since" --no-pager | tail -n 12
         cat <<EOF
 

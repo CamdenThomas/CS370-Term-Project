@@ -161,7 +161,7 @@ on() {
     sudo update-initramfs -u -k all
     local initrd
     initrd=$(dirname "$c")/initramfs8
-    if [ -f "$initrd" ] && ! lsinitramfs "$initrd" 2>/dev/null | grep -q overlayroot; then
+    if [ -f "$initrd" ] && ! lsinitramfs "$initrd" 2>/dev/null | grep overlayroot >/dev/null; then
         die "$initrd has no overlayroot after update-initramfs: the overlay would not come up; nothing on the command line was changed"
     fi
     sudo sed -i -e '1s/ *overlayroot=[^ ]*//g' -e "1s/^/$PARAM /" "$c"
