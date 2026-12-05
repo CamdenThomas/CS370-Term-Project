@@ -27,21 +27,25 @@ Raw, unedited logs are the graded deliverable. **Do not tidy them.** Real system
 never that tidy, and a cleaned soak log is the artifact this course is best equipped to
 notice.
 
-## Runbook: Friday 2026-12-04 to Sunday 2026-12-06, the Forester
+## Runbook: Saturday 2026-12-05 08:00 to Monday 2026-12-07 08:00, the Forester
 
 The box runs as its installed service, `carwatch.service`, and records every drive on its
 own. What a person does is below, in order. Times are local (Mountain).
 
 ### Before the start: freeze, clock, shakedown
 
-1. On the Pi, from the repository, on the commit that will run the soak:
-   `RTC=1 LED_PINS=<r,g,b> HTTP_BIND=<ap address or 127.0.0.1> scripts/install.sh`
-   (`LED_PINS` from board item `ledpins`). Reboot when it says so.
+1. On the Pi, from the repository, on the merged main that will run the soak
+   (Camden, 2026-12-04: everything lands before the soak, so the demo runs the soaked
+   build): `git checkout main && git pull`, then
+   `RTC=1 LED_PINS=17,27 HTTP_BIND=192.168.4.1 scripts/install.sh`. `LED_PINS` are the
+   red and green legs of the L-59EGW (board `ledpins`); it is wired with the car off when
+   it arrives on Sunday, and until then the pins drive nothing. Reboot when it says so.
 2. From the laptop: `scripts/rtc_set.sh` (default `camden@raspberrypi.local`) sets the
    PiRTC once, with its CR1220 fitted. Pull the Pi's power for a minute and boot it.
 3. From the laptop, in the car with the engine running: `scripts/soak_start.sh`. It
    refuses unless the clock is trusted and within 5 s of the laptop's; records the commit,
-   the tree, `uname -a` and the odometer; has you do a 15-minute shakedown drive; requires
+   the tree, `uname -a` and the odometer, and asks before soaking a commit that builds
+   differently from the merged main; has you do a 15-minute shakedown drive; requires
    every process up, the box running and live samples flowing; and shows the boot's
    `ERROR` lines. Only when you type `START` does it stop carwatch, move the shakedown's
    log to `/var/lib/carwatch/log-shakedown` (nothing is deleted, and this is the only time
@@ -51,18 +55,26 @@ own. What a person does is below, in order. Times are local (Mountain).
 During the soak, `scripts/soak_start.sh --check` (engine running, laptop on the Pi's
 Wi-Fi) reads the clock, the status and the log's size, and changes nothing.
 
-### Friday: normal use, no faults
+### Saturday: normal use, no faults
 
 Drive as usual: errands, the commute, a highway stretch if there is one. Analyzed learns
 this car's normal from these drives. A bin needs about ten minutes of the same operating
 point before it judges anything, so variety and length both help. No faults today
 (DESIGN 8: faults come after a day of normal).
 
-At each key-on, glance at the light: steady yellow while it boots, then a green pulse once
-samples flow. A red blink means a process is down. Note the time and keep driving; the
-log records what happened.
+There is no light on Saturday: the L-59EGW arrives Sunday. To see the box is recording,
+`scripts/soak_start.sh --check` from the laptop in Wi-Fi range; otherwise drive and let the
+log record what happened.
 
-### Saturday and Sunday: induced faults
+### Sunday: induced faults
+
+First, with the car off (the box is then unpowered), fit the light: GPIO17 (header pin
+11) through a 220 Ω resistor to the red anode, GPIO27 (pin 13) through a 220 Ω resistor
+to the green anode, and the common cathode to ground (pin 9). Take which leg is which
+from the L-59EGW datasheet's drawing, not from memory. At the next key-on it should show
+steady yellow (both legs) while it boots, then a green pulse once samples flow; a red
+blink means a process is down. If red and green come out swapped, swap the two anode
+wires. Note the time of the key-off and the key-on in the notes.
 
 The target is five of each of the three scored faults (DESIGN 8), plus one dongle pull
 and one `kill -9`. Fewer is acceptable if it is reported as fewer. Run them in blocks
@@ -94,12 +106,11 @@ soak's sake.
 In the phone's notes, in local time, as it happens:
 
 ```text
-Sat 12-05
-14:02 vac on   hose by the throttle body
-14:12 vac off
-14:25 maf unplug
-14:35 maf back
 Sun 12-06
+09:40 vac on   hose by the throttle body
+09:50 vac off
+10:05 maf unplug
+10:15 maf back
 10:40 cool on
 10:55 cool off
 11:20 dongle out
@@ -112,13 +123,13 @@ line it cannot read for certain, giving the line number. A line it does not know
 as the `kill` line, has to be removed before the import. Keep that line in the raw copy
 of the notes anyway: the `kill -9` is found in the log itself.
 
-### Sunday evening: collect, then report
+### Monday morning: collect, then report
 
 ```sh
 STAMP=$(ls -d soak/logs/soak-*/ | tail -n 1 | sed 's|.*/soak-||; s|/$||')  # soak_start's
 rsync -a camden@raspberrypi.local:/var/lib/carwatch/log/ soak/logs/soak-$STAMP/log/
 cp <the pasted notes> soak/logs/soak-$STAMP/notes.txt        # raw, as typed
-python3 tools/faultlog.py soak/logs/soak-$STAMP/notes.txt --date 2026-12-04 \
+python3 tools/faultlog.py soak/logs/soak-$STAMP/notes.txt --date 2026-12-05 \
     -o soak/logs/soak-$STAMP/faults.csv
 PYTHONPATH=tools .venv/bin/python tools/soakreport.py soak/logs/soak-$STAMP/log \
     -o soak/logs/soak-$STAMP/report --src live          # the venv has matplotlib

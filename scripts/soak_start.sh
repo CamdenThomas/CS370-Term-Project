@@ -29,7 +29,12 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 OUT_ROOT=${SOAK_OUT:-$REPO/soak/logs}
 WAIT_S=${WAIT_S:-180}       # how long to wait for the Pi to come up on Wi-Fi
 SETTLE_S=${SETTLE_S:-20}    # after the restart, before the first look
-FREEZE=467512c              # the soak build (2026-12-02); only rtc_set.sh changed since
+# The soak build is the merged main, fetched by the laptop at step 5 (Camden, 2026-12-04:
+# everything lands before the soak, so the demo runs the soaked build). SOAK_FREEZE names
+# another commit; the tests use it.
+FREEZE=${SOAK_FREEZE:-}
+BUILD_PATHS=(src include Makefile systemd scripts/install.sh)   # what the Pi runs
+INSTALL_LINE="RTC=1 LED_PINS=17,27 HTTP_BIND=192.168.4.1 scripts/install.sh"
 LOG=/var/lib/carwatch/log
 ASIDE=/var/lib/carwatch/log-shakedown
 CLOCK_STATE=/run/carwatch-clock.state
@@ -227,15 +232,27 @@ case "$LOGFS" in
         die "the log directory $LOG is on '${LOGFS:-nothing}': in RAM it would not survive" \
             "a key-off. On the Pi: scripts/rofs.sh status" ;;
 esac
-case "$HEAD" in
-    "$FREEZE"*) echo "this is the freeze commit $FREEZE" ;;
-    *)
-        echo "This is not the freeze commit $FREEZE (the soak build)."
-        yes_or_no "Run the soak on $HEAD anyway?" ||
-            die "the Pi is not on the freeze commit. On the Pi: cd ~/carwatch &&" \
-                "git checkout $FREEZE && RTC=1 scripts/install.sh"
-        ;;
-esac
+if [ -z "$FREEZE" ]; then
+    git -C "$REPO" fetch -q origin main 2>/dev/null ||
+        echo "(could not fetch: comparing with the laptop's last origin/main)"
+    FREEZE=$(git -C "$REPO" rev-parse origin/main)
+fi
+SAME_BUILD=""
+if [ "$HEAD" != "$FREEZE" ] && git -C "$REPO" cat-file -e "$HEAD^{commit}" 2>/dev/null &&
+   git -C "$REPO" diff --quiet "$HEAD" "$FREEZE" -- "${BUILD_PATHS[@]}"; then
+    SAME_BUILD=1
+fi
+if [ "$HEAD" = "$FREEZE" ]; then
+    echo "this is the merged main, $FREEZE: the soak build"
+elif [ -n "$SAME_BUILD" ]; then
+    echo "the merged main is $FREEZE; the Pi's commit builds the same (${BUILD_PATHS[*]}"
+    echo "are identical), so only files the Pi does not run differ"
+else
+    echo "This is not the merged main $FREEZE (the soak build), and it builds differently."
+    yes_or_no "Run the soak on $HEAD anyway?" ||
+        die "the Pi is not on the merged main. On the Pi: cd ~/carwatch &&" \
+            "git fetch && git checkout $FREEZE && $INSTALL_LINE"
+fi
 TREE=clean
 if [ -n "$DIRTY" ]; then
     TREE="dirty: $(echo "$DIRTY" | tr '\n' ' ')"
@@ -339,7 +356,7 @@ mkdir -p "$DIR"
     echo "t0_utc       $(sed -n 2p <<<"$TIMES")"
     echo "t0_local     $(sed -n 3p <<<"$TIMES")"
     echo "end_local    $(sed -n 4p <<<"$TIMES")   (T0 + 48 h)"
-    echo "soak2_by     Mon 2026-12-07 20:00 local (board soak2 #69)"
+    echo "main         $FREEZE (the merged main when the soak started)"
     echo "pi           $PI"
     echo "head         $HEAD"
     echo "tree         $TREE"
@@ -375,6 +392,6 @@ cat <<EOF
   odometer   $ODO mi
 
 Write T0 at the top of your phone notes. At the end, collect into $DIR
-(soak/README.md, "Sunday evening"). A health check any time the engine runs:
+(soak/README.md, "Monday morning"). A health check any time the engine runs:
   scripts/soak_start.sh --check
 EOF
