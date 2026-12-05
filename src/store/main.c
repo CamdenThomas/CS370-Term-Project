@@ -9,7 +9,13 @@
  * batches, ordered with the samples by seq.
  *
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
- *            [--commit-ms 1..60000] [--batch-samples 1..512]
+ *            [--commit-ms 1..60000] [--batch-samples 1..512] [--clock-state PATH]
+ *
+ * At start it reads the clock state scripts/clock_boot.sh wrote at boot (default
+ * /run/carwatch-clock.state). Unless it says trusted=1, every record of this run carries
+ * WALL_UNTRUSTED (D-030, DESIGN.md §6): its wall time may be made up, and analyzed holds
+ * such drives out of the cross-drive trends. No file is not trusted, as the supervisor's
+ * status says.
  *
  * Every five minutes and at a clean stop it logs a store_stats line: commits, bytes
  * written, and the fsync time and the capture-to-durable lag of every sample since the
@@ -181,17 +187,34 @@ static uint32_t take_events(wal_t *w, ev_receiver_t *rx, uint32_t *in_batch)
     return added;
 }
 
+/* Whether the boot's clock state says trusted=1; line gets its first line, or why not. */
+static bool clock_trusted(const char *path, char *line, size_t size)
+{
+    FILE *f = fopen(path, "re");
+    if (f == NULL) {
+        snprintf(line, size, "unreadable: %s", strerror(errno));
+        return false;
+    }
+    if (fgets(line, (int)size, f) == NULL) snprintf(line, size, "empty");
+    (void)fclose(f);
+    line[strcspn(line, "\n")] = '\0';
+    return strncmp(line, "trusted=1", 9) == 0 && (line[9] == ' ' || line[9] == '\0');
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = "/var/lib/carwatch/log";
     const char *events_path = EV_SOCK_DEFAULT;
     uint8_t src = SRC_LIVE;
+    const char *clock_state = "/run/carwatch-clock.state";
     long commit_ms = (long)(WAL_BATCH_NS / 1000000u), batch_samples = WAL_BATCH_SAMPLES;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--dir") == 0 && i + 1 < argc) {
             dir = argv[++i];
         } else if (strcmp(argv[i], "--events") == 0 && i + 1 < argc) {
             events_path = argv[++i];
+        } else if (strcmp(argv[i], "--clock-state") == 0 && i + 1 < argc) {
+            clock_state = argv[++i];
         } else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc &&
                    (src = (uint8_t)log_src_parse(argv[i + 1])) != SRC_INVALID) {
             i++;
@@ -204,7 +227,7 @@ int main(int argc, char **argv)
         } else {
             fprintf(stderr, "usage: storaged [--dir DIR] [--src live|replay|synth] "
                             "[--events PATH] [--commit-ms 1..60000] "
-                            "[--batch-samples 1..%u]\n", WAL_BATCH_MAX);
+                            "[--batch-samples 1..%u] [--clock-state PATH]\n", WAL_BATCH_MAX);
             return 1;
         }
     }
@@ -213,6 +236,9 @@ int main(int argc, char **argv)
     log_set_src((data_src_t)src);
     LOG_I("start format=CWR1 dir=%s commit_ms=%ld batch_samples=%ld", dir, commit_ms,
           batch_samples);
+    char clock_line[64];
+    bool trusted = clock_trusted(clock_state, clock_line, sizeof clock_line);
+    LOG_I("clock trusted=%d state=%s (%s)", (int)trusted, clock_state, clock_line);
 
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
@@ -241,7 +267,7 @@ int main(int argc, char **argv)
         LOG_E("alloc_failed bytes=%zu", sizeof *w);
         goto out;
     }
-    if (wal_open(w, dir, src, 0) != 0) goto out;
+    if (wal_open(w, dir, src, (uint8_t)(trusted ? 0u : REC_FLAG_WALL_UNTRUSTED)) != 0) goto out;
     if (wal_set_batch(w, (uint64_t)commit_ms * 1000000u, (uint32_t)batch_samples) != 0) {
         LOG_E("bad_batch commit_ms=%ld batch_samples=%ld", commit_ms, batch_samples);
         goto out;

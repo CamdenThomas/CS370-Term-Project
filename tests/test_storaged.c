@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -168,6 +169,72 @@ static void test_batch_options(ring_t *obd, const char *dir)
     (void)unlink(out);
 }
 
+/* The flags of every record in a log directory's first segment: whether any had
+ * WALL_UNTRUSTED, whether all did, and how many records there were. */
+static unsigned segment_flags(const char *logdir, bool *any, bool *all)
+{
+    char path[600];
+    snprintf(path, sizeof path, "%s/log-%016x.cwr", logdir, 0u);
+    *any = false;
+    *all = true;
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) return 0;
+    static uint8_t buf[1u << 20];
+    size_t len = fread(buf, 1, sizeof buf, f);
+    (void)fclose(f);
+    unsigned n = 0;
+    size_t off = 0;
+    rec_hdr_t h;
+    const uint8_t *body;
+    size_t size;
+    while (off < len && rec_decode(buf + off, len - off, &h, &body, &size) == REC_OK) {
+        bool u = (h.flags & REC_FLAG_WALL_UNTRUSTED) != 0;
+        *any |= u;
+        *all &= u;
+        n++;
+        off += size;
+    }
+    return n;
+}
+
+/* D-030: every record of a boot whose clock scripts/clock_boot.sh did not trust carries
+ * WALL_UNTRUSTED; with trusted=1, none does. No state file is not trusted. */
+static void test_clock_flag(ring_t *obd, const char *dir)
+{
+    static const struct { const char *state; bool untrusted; } runs[] = {
+        { "trusted=1 source=rtc time=2026-12-05T15:00:00Z\n", false },
+        { "trusted=0 reason=rtc_unreadable\n", true },
+        { NULL, true },
+    };
+    for (unsigned r = 0; r < 3; r++) {
+        char logdir[300], state[300], out[300];
+        snprintf(logdir, sizeof logdir, "%s/clock%u", dir, r);
+        snprintf(state, sizeof state, "%s/clock%u.state", dir, r);
+        snprintf(out, sizeof out, "%s/clock%u.out", dir, r);
+        CHECK(mkdir(logdir, 0755) == 0, "a log directory per run");
+        if (runs[r].state != NULL) {
+            FILE *f = fopen(state, "w");
+            CHECK(f != NULL && fputs(runs[r].state, f) >= 0 && fclose(f) == 0,
+                  "write the clock state");
+        }
+        pid_t pid = start_storaged_with(logdir, out, "--clock-state", state, NULL, NULL);
+        CHECK(pid > 0, "start storaged with a clock state");
+        for (uint32_t i = 0; i < 10; i++) push(obd, i);
+        CHECK(wait_drained(obd) == 0, "drained");
+        CHECK(kill(pid, SIGTERM) == 0 && exit_status(pid) == 0, "clean stop");
+        bool any, all;
+        unsigned n = segment_flags(logdir, &any, &all);
+        CHECK(n > 10, "the samples and storaged's own records");
+        if (runs[r].untrusted)
+            CHECK(all, "an untrusted clock: every record says so");
+        else
+            CHECK(!any, "a trusted clock: no record says otherwise");
+        (void)unlink(state);
+        (void)unlink(out);
+        remove_dir(logdir);
+    }
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -245,6 +312,7 @@ int main(int argc, char **argv)
     }
 
     test_batch_options(obd, dir);
+    test_clock_flag(obd, dir);
 
     ev_sender_close(&ev);
     CHECK(ring_overruns(obd) == 0 && ring_rejected(obd) == 0, "no refusals");
