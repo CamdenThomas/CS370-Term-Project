@@ -6,7 +6,8 @@
 #   scripts/rofs.sh on                 # the root becomes a RAM overlay from the next boot
 #   scripts/rofs.sh off                # back to a writable root from the next boot
 #   scripts/rofs.sh status             # what this boot has; fails if the log is not on disk
-#   scripts/rofs.sh journal            # keep the journal on the log disk (logdisk does it too)
+#   scripts/rofs.sh journal            # keep the journal across boots (logdisk does it too)
+#   scripts/rofs.sh sdcard             # undo logdisk: the log goes back to the SD card
 #
 # logdisk formats the stick ext4 (after you type ERASE), copies /var/lib/carwatch onto it,
 # and mounts it there by UUID at every boot, with the systemd journal kept on it too
@@ -17,6 +18,12 @@
 # 40-rpi-volatile-storage.conf, to spare the SD card), so logdisk and journal add a
 # journald drop-in that sorts after it, Storage=persistent: measured on the Pi 2026-12-04,
 # where the bind mount alone left "no persistent journal was found".
+#
+# sdcard undoes logdisk (Camden, 2026-12-04: no USB stick in the box, since one knocked
+# loose in the car would stop the recording; rofs #190 was cut). It stops carwatch, copies
+# the log on the stick back under the SD card's /var/lib/carwatch, and removes the two
+# fstab lines and carwatch's RequiresMountsFor drop-in. From the next boot the log and the
+# journal (still persistent) are on the SD card.
 #
 # on installs overlayroot and puts overlayroot=tmpfs:recurse=0 on the kernel command
 # line. recurse=0 matters: overlayroot's default, recurse=1, also makes every other fstab
@@ -60,18 +67,15 @@ status() {
     else
         echo "next boot: overlay off"
     fi
-    src=$(findmnt -n -o SOURCE "$LOGDISK" 2>/dev/null || true)
+    src=$(findmnt -n -o SOURCE -T "$LOGDISK/log" 2>/dev/null || true)
     fs=$(findmnt -n -o FSTYPE -T "$LOGDISK/log" 2>/dev/null || true)
     opts=$(findmnt -n -o OPTIONS -T "$LOGDISK/log" 2>/dev/null || true)
-    echo "log disk: ${src:-not mounted} fs=${fs:-?} opts=${opts:-?}"
-    if [ -z "$src" ]; then
-        echo "  FAIL: $LOGDISK is not a mount of its own"; bad=1
-    fi
+    echo "log:      ${src:-?} fs=${fs:-?} opts=${opts:-?}"
     case "$fs" in
         ext4) ;;
-        *) echo "  FAIL: the log is on '$fs', not the ext4 log disk: it would not survive"; bad=1 ;;
+        *) echo "  FAIL: the log is on '$fs', not ext4 on a disk: it would not survive"; bad=1 ;;
     esac
-    case ",$opts," in *,rw,*) ;; *) echo "  FAIL: the log disk is not mounted read-write"; bad=1 ;; esac
+    case ",$opts," in *,rw,*) ;; *) echo "  FAIL: the log is not mounted read-write"; bad=1 ;; esac
     if [ "$bad" -eq 0 ]; then
         if touch "$LOGDISK/log/.rofs-probe" && sync && rm -f "$LOGDISK/log/.rofs-probe"; then
             echo "  a write to the log directory and sync: ok"
@@ -81,13 +85,10 @@ status() {
     fi
     local mid
     mid=$(cat /etc/machine-id 2>/dev/null || true)
-    if [ -z "$(findmnt -n -o SOURCE /var/log/journal 2>/dev/null || true)" ]; then
-        echo "journal:  not on the log disk (lost at key-off)"
-    elif [ -n "$mid" ] && [ -f "/var/log/journal/$mid/system.journal" ]; then
-        echo "journal:  on the log disk, kept across boots"
+    if [ -n "$mid" ] && [ -f "/var/log/journal/$mid/system.journal" ]; then
+        echo "journal:  kept across boots, on $(findmnt -n -o SOURCE -T /var/log/journal 2>/dev/null || echo '?')"
     else
-        echo "journal:  the log disk is mounted for it, but journald keeps it in RAM (lost at"
-        echo "          key-off): scripts/rofs.sh journal"
+        echo "journal:  in RAM only (lost at key-off): scripts/rofs.sh journal"
     fi
     [ "$bad" -eq 0 ]
 }
@@ -159,15 +160,45 @@ logdisk() {
 }
 
 journal() {
-    echo "== keep the journal on the log disk =="
-    [ -n "$(findmnt -n -o SOURCE /var/log/journal 2>/dev/null || true)" ] ||
-        die "/var/log/journal is not mounted from the log disk: scripts/rofs.sh logdisk first"
+    echo "== keep the journal across boots =="
     sudo install -d -m 0755 "$(dirname "$JOURNALD")"
-    printf '[Journal]\n# The journal is on the USB log disk (scripts/rofs.sh): keep it across key-offs.\nStorage=persistent\n' |
+    printf '[Journal]\n# carwatch (scripts/rofs.sh): keep the journal across key-offs.\nStorage=persistent\n' |
         sudo tee "$JOURNALD" >/dev/null
     sudo systemctl restart systemd-journald
     sudo journalctl --flush
     systemd-analyze cat-config systemd/journald.conf | grep -E '^Storage=' | tail -n 1
+}
+
+sdcard() {
+    local mnt
+    [ -n "$(findmnt -n -o SOURCE "$LOGDISK" 2>/dev/null || true)" ] ||
+        die "$LOGDISK is not mounted from a log disk: the log is on the SD card already"
+    root_is_overlay && die "the root is the RAM overlay now: scripts/rofs.sh off, reboot, then this"
+
+    echo "== stop carwatch while its log moves =="
+    sudo systemctl stop carwatch.service
+
+    echo "== copy the log disk back onto the SD card =="
+    # A plain bind of / shows the SD card's own /var/lib/carwatch, under the stick's mount.
+    mnt=$(mktemp -d)
+    sudo mount --bind / "$mnt"
+    sudo install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$mnt$LOGDISK/log"
+    sudo cp -a "$LOGDISK/log/." "$mnt$LOGDISK/log/"
+    if [ -d "$LOGDISK/log-shakedown" ]; then
+        sudo cp -a "$LOGDISK/log-shakedown" "$mnt$LOGDISK/"
+    fi
+    sudo du -sh "$LOGDISK/log" "$mnt$LOGDISK/log"
+    sudo umount "$mnt"
+    rmdir "$mnt"
+
+    echo "== stop mounting it at boot =="
+    sudo sed -i -e "\|[[:space:]]$LOGDISK[[:space:]]|d" -e "\|^$LOGDISK/journal[[:space:]]|d" /etc/fstab
+    sudo rm -f "$DROPIN"
+    sudo systemctl daemon-reload
+    echo
+    echo "The log is copied back to the SD card, and the stick is no longer mounted at boot."
+    echo "carwatch stays stopped until the reboot, so nothing is written in between. Now:"
+    echo "  sudo poweroff, unplug the stick, power on, then scripts/rofs.sh status"
 }
 
 on() {
@@ -207,5 +238,6 @@ case "${1:-}" in
     off) off ;;
     status) status || exit 1 ;;
     journal) journal ;;
-    *) die "usage: scripts/rofs.sh logdisk /dev/sdX | on | off | status | journal" ;;
+    sdcard) sdcard ;;
+    *) die "usage: scripts/rofs.sh logdisk /dev/sdX | on | off | status | journal | sdcard" ;;
 esac

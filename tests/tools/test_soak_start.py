@@ -6,7 +6,7 @@ step that cannot be undone is moving the shakedown's log aside: these tests hold
 happens exactly once, only after every check passed and START was typed, and never when
 a check fails or the soak was already started.
 """
-# cspell:words raspberrypi
+# cspell:words raspberrypi vfat rootfs
 import glob
 import os
 import stat
@@ -195,10 +195,15 @@ class SoakStart(unittest.TestCase):
             self.assert_stopped_untouched(r)
             self.assertIn("would not survive", r.stderr)
 
-    def test_a_log_on_the_sd_card_must_be_accepted(self):
-        r = self.run_script("n\n", logfs="ext4 rootfs")
+    def test_a_log_on_the_sd_card_passes_without_asking(self):
+        r = self.run_script("123456\n123456\ny\nSTART\n", logfs="ext4 rootfs")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("Soak with the log on", r.stdout)
+
+    def test_a_log_not_on_ext4_must_be_accepted(self):
+        r = self.run_script("n\n", logfs="vfat STICK")
         self.assert_stopped_untouched(r)
-        self.assertIn("not on the USB log disk", r.stdout)
+        self.assertIn("not ext4", r.stdout)
 
     def test_a_commit_other_than_the_freeze_must_be_accepted(self):
         r = self.run_script("n\n", head="abcdef1234")

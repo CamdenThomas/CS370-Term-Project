@@ -143,9 +143,12 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 - **Rates, measured:** 20.7 samples/s is 1.2 KB/s, about 4 MB per running hour; a 32 GB
   card holds years of two-hour days.
 - **Retention (Camden, 2026-12-04, as built):** every segment is kept; nothing deletes or
-  rolls up. At about 4 MB per running hour a 4 GB log disk holds about 1000 running hours,
-  far past the course; D-041's oldest-first deletion at 80 % full was never built. Text logs
-  go to the journal, persistent on the same partition, size-capped.
+  rolls up. The log is on the Pi's 16 GB SD card (Camden, 2026-12-04: no USB log disk in
+  the box, since one knocked loose in the car stops the recording); at about 4 MB per
+  running hour its free space holds thousands of running hours, far past the course; D-041's
+  oldest-first deletion at 80 % full was never built. Text logs go to the journal, kept
+  across boots on the same card (`Storage=persistent`, `scripts/rofs.sh journal`) and
+  size-capped by journald.
 - **fsync (D-035, `include/store/wal.h`):** commit every second; the 64-sample cap only
   bounds a replay burst, since live data brings 21 a second. A cut loses at most a second
   of signals that move over minutes; longer batches would lose warm-up at each cold-start
