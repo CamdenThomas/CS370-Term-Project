@@ -116,8 +116,10 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 hardware: two-node bench CAN bus — prove frames move before a car is attached
       (cut) `twonode` @camden <!-- #19 -->
 - [ ] M2 decision: finalize the on-disk format, including transaction, boot and shutdown
-      records `recfmt` <!-- #22 -->
-- [ ] M2 decision: fsync discipline — batch size and interval `fsync` <!-- #23 -->
+      records (Camden, 2026-12-04: as built, CWR1 in `include/store/record.h`, D-034)
+      `recfmt` <!-- #22 -->
+- [ ] M2 decision: fsync discipline — batch size and interval (Camden, 2026-12-04: as
+      built, a commit every second or 64 samples, D-035) `fsync` <!-- #23 -->
 - [x] M2 docs: architecture diagram with a rate on every arrow `archdiag` <!-- #24 -->
 - [x] M2 docs: failure-mode table `failtable` <!-- #25 -->
 - [x] M2 docs: evaluation plan with committed target numbers `evalplan` <!-- #26 -->
@@ -134,8 +136,9 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 hw: make hwcheck green; regenerate wiring.md and BOM.md from the schematic (cut
       2026-10-28) `hwgate` <!-- #34 -->
 - [x] M2 process: transcript copy-out `tx2` <!-- #35 -->
-- [ ] M2 hardware: measure Bluetooth and Wi-Fi sharing the Pi 4's one radio `btcoex` <!--
-      #110 -->
+- [ ] M2 hardware: measure Bluetooth and Wi-Fi sharing the Pi 4's one radio (cut
+      2026-12-04, Camden: obd_stats' reply times in the soak are the only measure) `btcoex`
+      <!-- #110 -->
 - [x] M2 decision: add a sensor on the Pi itself — MPU-6050, DS18B20, both, or neither?
       (answered 2026-10-28: neither) `pisensor` <!-- #93 -->
 - [x] M2 hardware: order the DS18B20 probe and its 4.7 kΩ resistor, once drawn (D-037)
@@ -143,9 +146,10 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 hardware: DS18B20 bench bring-up on the Pi, with a `w1_slave` read pasted (cut
       2026-10-28) `probebench` <!-- #169 -->
 - [ ] M2 hardware: meter the owner's charger: dead at key-off, live in ACC, a crank dip
-      that reboots the Pi, `vcgencmd get_throttled` `keyoff` <!-- #61 -->
-- [ ] M2 hardware: measure the OBD2 dongle's key-off current from pin 16 `dongledrain`
-      <!-- #134 -->
+      that reboots the Pi, `vcgencmd get_throttled` (cut 2026-12-04, Camden: no meter
+      before the deadline; the soak's key cycles are the evidence) `keyoff` <!-- #61 -->
+- [ ] M2 hardware: measure the OBD2 dongle's key-off current from pin 16 (cut 2026-12-04,
+      Camden: no meter before the deadline) `dongledrain` <!-- #134 -->
 - [x] M2 docs: power worksheet: Pi draw by state, shutdown and crank energy, bank size
       (cut 2026-10-28) `powerspec` <!-- #135 -->
 - [x] M2 docs: power-event state machine and the grace period (cut 2026-10-28) `shutfsm`
@@ -166,15 +170,16 @@ by 8 pm 2026-12-07 to end before submission.
       signed (cut 2026-10-28) `capbench` <!-- #143 -->
 - [ ] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 `archfig`
       <!-- #156 -->
-- [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) `retention`
-      <!-- #157 -->
-- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too?
-      `vinsurvey` <!-- #158 -->
-- [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
-      <!-- #159 -->
+- [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
+      2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
+- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too? (Camden,
+      2026-12-04: the hash only) `vinsurvey` <!-- #158 -->
+- [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works (cut
+      2026-12-04, Camden: stale, nothing uses GPS) `gpstest` <!-- #159 -->
 - [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
       transcripts, the capture video `m2format` <!-- #161 -->
 - [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
+      (Camden, 2026-12-04: as built, events over D-042's socket into storaged's batches)
       `verdictpath` <!-- #162 -->
 - [x] M2 docs: name obdctl's five verbs and the supervisor socket protocol `ipcspec` <!--
       #163 -->
@@ -201,8 +206,8 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **`obdd` → ring → `storaged` → disk, end to end, on a real car** `m3demo` <!-- #47
       -->
 - [x] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
-- [ ] **Overnight soak-style runs already happening at small scale** `nightly` <!-- #46
-      -->
+- [x] **Overnight soak-style runs already happening at small scale** (cut 2026-12-04,
+      Camden: stale, the 48-hour soak replaces it) `nightly` <!-- #46 -->
 - [x] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
       #45 -->
 - [x] M3 capture: interrupt-driven read path for the Pi-side sensor (cut 2026-10-28)
@@ -254,7 +259,8 @@ by 8 pm 2026-12-07 to end before submission.
       -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
-- [ ] M3 process: trimmed Pi image and boot-time measurement `bootimg` <!-- #149 -->
+- [x] M3 process: trimmed Pi image and boot-time measurement (cut 2026-12-04, Camden: no
+      time before the deadline) `bootimg` <!-- #149 -->
 - [x] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
       `provision` <!-- #176 -->
 - [x] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
@@ -270,7 +276,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
       it; only the log partition is written `rofs` <!-- #190 -->
 - [ ] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
-      `m3venue` <!-- #178 -->
+      (cut 2026-12-04, Camden: stale, M3 is past) `m3venue` <!-- #178 -->
 - [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
 
 ## M4 — Feature freeze; 48-hour soak begins

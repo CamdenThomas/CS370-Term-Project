@@ -20,8 +20,8 @@ work in `screen /dev/obd`.
 | Supported Mode 01 PIDs | 43 | |
 | Raw replies | `captures/forester/20261028T220659.957/pidscan.md` | |
 
-The VIN is stored only as its hash (D-033); whether the raw VIN is also recorded is open
-(`vinsurvey`).
+The VIN is stored only as its hash (D-033); the raw VIN is not recorded anywhere in the
+repository (Camden, 2026-12-04, `vinsurvey`).
 
 ## The sensors the design uses
 
