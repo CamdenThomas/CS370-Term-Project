@@ -69,7 +69,7 @@ echo "== DHCP for the phone (dnsmasq) =="
 dpkg -s dnsmasq-base >/dev/null 2>&1 || sudo apt-get install -y dnsmasq-base
 
 echo "== the access point connection, $AP =="
-UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null | head -n 1)
+UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null | head -n 1 || true)
 [ -n "$UUID" ] || UUID=$(cat /proc/sys/kernel/random/uuid)
 sudo sh -c "umask 077 && cat > '$NM_DIR/$AP.nmconnection'" <<KEYFILE
 [connection]
