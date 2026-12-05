@@ -344,10 +344,12 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
 - [ ] M4 ground truth: sensor unplug — and demo-day rehearsal `funplug` <!-- #64 -->
 - [x] M4: capture across a real oil change on the CR-V (cut, D-021) `foil` <!-- #65 -->
-- [ ] M4 hardware: fit the PiRTC (DS3231, from Mouser, due 2026-12-03) on the header,
-      set it once, and check it after a power cut `rtc` <!-- #215 -->
-- [ ] M4 hardware: buy a CR1220 cell and fit it in the PiRTC; without it every key-off
-      leaves the clock unreadable (measured 2026-12-03) `cell` <!-- #259 -->
+- [x] M4 hardware: fit the PiRTC (DS3231, from Mouser, due 2026-12-03) on the header,
+      set it once, and check it after a power cut (Camden, 2026-12-04: trusted=1 after a
+      power cut, with the CR1220 fitted) `rtc` <!-- #215 -->
+- [x] M4 hardware: buy a CR1220 cell and fit it in the PiRTC; without it every key-off
+      leaves the clock unreadable (measured 2026-12-03; Camden, 2026-12-04: fitted)
+      `cell` <!-- #259 -->
 - [x] M4 tools: `scripts/rtc_set.sh` fails when sudo on the Pi asks for a password, as
       it does for the user made when the card is flashed (found 2026-12-03) `password`
       <!-- #260 -->
