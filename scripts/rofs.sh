@@ -18,7 +18,7 @@
 # mount read-only, the log disk included (overlayroot.conf; raspberrypi/bookworm-feedback
 # #137). Changes to the root while it is on vanish at the next boot: to update the box,
 # `scripts/rofs.sh off`, reboot, pull and install, `scripts/rofs.sh on`, reboot.
-# cspell:words overlayroot sfdisk wipefs noatime nofail initramfs lsblk mkfs
+# cspell:words overlayroot sfdisk wipefs noatime nofail initramfs lsblk mkfs lsinitramfs udevadm
 set -euo pipefail
 
 LOGDISK=/var/lib/carwatch
@@ -41,11 +41,19 @@ root_is_overlay() { [ "$(findmnt -n -o FSTYPE /)" = overlay ]; }
 
 status() {
     local bad=0 c src fs opts
-    c=$(cmdline)
+    c=$(cmdline) || return 1
     if root_is_overlay; then echo "root:     read-only, RAM overlay (this boot)"
     else echo "root:     writable (this boot)"; fi
-    if grep -qw "$PARAM" "$c"; then echo "next boot: overlay on ($PARAM)"
-    else echo "next boot: overlay off"; fi
+    if grep -qF "$PARAM" "$c"; then
+        echo "next boot: overlay on ($PARAM)"
+        if ! root_is_overlay; then
+            echo "  FAIL: the overlay is asked for but this boot's root is writable: a reboot is"
+            echo "        pending, or the initramfs has no overlayroot (scripts/rofs.sh off)"
+            bad=1
+        fi
+    else
+        echo "next boot: overlay off"
+    fi
     src=$(findmnt -n -o SOURCE "$LOGDISK" 2>/dev/null || true)
     fs=$(findmnt -n -o FSTYPE -T "$LOGDISK/log" 2>/dev/null || true)
     opts=$(findmnt -n -o OPTIONS -T "$LOGDISK/log" 2>/dev/null || true)
@@ -76,6 +84,7 @@ status() {
 logdisk() {
     local dev=${1:-} part uuid mnt
     [ -n "$dev" ] || die "usage: scripts/rofs.sh logdisk /dev/sdX (lsblk lists the disks)"
+    dev=$(readlink -f "$dev")
     root_is_overlay && die "the root is the RAM overlay now: scripts/rofs.sh off, reboot, then this"
     [ -b "$dev" ] || die "$dev is not a block device"
     [ "$(lsblk -dno TYPE "$dev")" = disk ] || die "$dev is a partition; name the whole stick, as /dev/sda"
@@ -99,7 +108,7 @@ logdisk() {
     sudo wipefs -a "$dev"
     printf 'label: gpt\n,,L\n' | sudo sfdisk -q "$dev"
     sudo partprobe "$dev" 2>/dev/null || true
-    sleep 2
+    sudo udevadm settle
     part=$(lsblk -lno NAME "$dev" | sed -n 2p)
     [ -n "$part" ] || die "no partition appeared on $dev"
     part=/dev/$part
@@ -119,6 +128,7 @@ logdisk() {
 
     echo "== mount it at every boot =="
     sudo sed -i -e "\|[[:space:]]$LOGDISK[[:space:]]|d" -e "\|^$LOGDISK/journal[[:space:]]|d" /etc/fstab
+    [ -z "$(tail -c 1 /etc/fstab)" ] || echo | sudo tee -a /etc/fstab >/dev/null
     {
         echo "UUID=$uuid $LOGDISK ext4 defaults,noatime,nofail,x-systemd.device-timeout=20s 0 2"
         echo "$LOGDISK/journal /var/log/journal none bind,nofail,x-systemd.requires-mounts-for=$LOGDISK 0 0"
@@ -148,8 +158,13 @@ on() {
     grep -q '^auto_initramfs=1' "$cfg" 2>/dev/null ||
         die "$cfg has no auto_initramfs=1: overlayroot lives in the initramfs, which this boot may not load"
     dpkg -s overlayroot >/dev/null 2>&1 || sudo apt-get install -y overlayroot
-    sudo sed -i -e 's/ *overlayroot=[^ ]*//g' -e "s/^/$PARAM /" "$c"
-    sudo update-initramfs -u
+    sudo update-initramfs -u -k all
+    local initrd
+    initrd=$(dirname "$c")/initramfs8
+    if [ -f "$initrd" ] && ! lsinitramfs "$initrd" 2>/dev/null | grep -q overlayroot; then
+        die "$initrd has no overlayroot after update-initramfs: the overlay would not come up; nothing on the command line was changed"
+    fi
+    sudo sed -i -e '1s/ *overlayroot=[^ ]*//g' -e "1s/^/$PARAM /" "$c"
     echo "kernel command line: $(cat "$c")"
     echo "From the next boot the root is read-only. Now: sudo reboot, then scripts/rofs.sh status"
     echo "If it does not boot: take the SD card to the laptop, open cmdline.txt on its boot"
@@ -159,7 +174,7 @@ on() {
 off() {
     local c
     c=$(cmdline)
-    sudo sed -i -e 's/ *overlayroot=[^ ]*//g' -e 's/^ *//' "$c"
+    sudo sed -i -e '1s/ *overlayroot=[^ ]*//g' -e '1s/^ *//' "$c"
     echo "kernel command line: $(cat "$c")"
     echo "From the next boot the root is writable again. Now: sudo reboot"
 }
