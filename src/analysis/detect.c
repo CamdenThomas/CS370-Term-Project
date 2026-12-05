@@ -290,6 +290,12 @@ static void snapshot(ana_t *a, uint64_t now, uint64_t wall_ns)
         area = AREA_UNKNOWN;
     }
     if (top >= 0.0) a->scored++;
+    for (unsigned g = 0; g < ANA_GROUPS; g++) {
+        if (score[g] < 0.0) continue;
+        if (a->drive_wall_ns == 0) a->drive_wall_ns = wall_ns;
+        a->drive_sum[g] += score[g];
+        a->drive_n[g]++;
+    }
     step(a, area, top, pid, why, bin, wall_ns);
 
     /* Learn only what is normal while nothing is open: a fault is never learned. */
@@ -307,10 +313,34 @@ static void snapshot(ana_t *a, uint64_t now, uint64_t wall_ns)
     a->learned++;
 }
 
+void ana_end_drive(ana_t *a)
+{
+    static const ana_area_t area_of[ANA_GROUPS] = { AREA_COOLING, AREA_AIRFUEL, AREA_UNKNOWN };
+    bool trusted = !a->drive_untrusted && a->drive_wall_ns != 0;
+    for (unsigned g = 0; g < ANA_GROUPS && trusted; g++) {
+        if (a->drive_n[g] < ANA_TREND_SNAPS) continue;
+        double mean = a->drive_sum[g] / a->drive_n[g];
+        trend_push(&a->trend[g], (double)a->drive_wall_ns / 86400e9, mean);
+        if (a->trend[g].n < TREND_MIN_DRIVES) continue;
+        double slope = trend_slope(&a->trend[g]);
+        if (isnan(slope)) continue;
+        char d[32];
+        snprintf(d, sizeof d, "drives=%u", a->trend[g].n);
+        emit(a, ANA_EV_TREND, area_of[g], -1, slope, 0, a->drive_wall_ns, mean, d);
+    }
+    memset(a->drive_sum, 0, sizeof a->drive_sum);
+    memset(a->drive_n, 0, sizeof a->drive_n);
+    a->drive_wall_ns = 0;
+    a->drive_untrusted = false;
+}
+
+void ana_wall_untrusted(ana_t *a) { a->drive_untrusted = true; }
+
 void ana_sample(ana_t *a, uint32_t boot_id, uint64_t mono_ns, uint64_t wall_ns, uint8_t pid,
                 float value)
 {
     if (!a->have_boot || boot_id != a->boot_id) {
+        if (a->have_boot) ana_end_drive(a);   /* under the old boot_id: the trend is its */
         /* A new drive: monotonic time starts over, and nothing current carries across. */
         a->have_boot = true;
         a->boot_id = boot_id;
