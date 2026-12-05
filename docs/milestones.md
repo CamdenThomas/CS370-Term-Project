@@ -177,6 +177,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
       transcripts, the capture video `m2format` <!-- #161 -->
 - [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
+      (Camden, 2026-12-04: as built, events over D-042's socket into storaged's batches)
       `verdictpath` <!-- #162 -->
 - [x] M2 docs: name obdctl's five verbs and the supervisor socket protocol `ipcspec` <!--
       #163 -->
