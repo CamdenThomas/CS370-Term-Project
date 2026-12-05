@@ -54,7 +54,7 @@ HOME_CON=$(nmcli -g GENERAL.CONNECTION device show "$DEV" 2>/dev/null || true)
 echo "home Wi-Fi: $HOME_CON"
 # The box keeps 192.168.4.1 on home Wi-Fi too: a home network in 192.168.4.0/24 (eero's
 # default, for one) would have two hosts claim it.
-if ip -4 -o addr show dev "$DEV" | grep -v "inet ${ADDR%/*}/" | grep -q " inet 192\.168\.4\."; then
+if ip -4 -o addr show dev "$DEV" | grep -v "inet ${ADDR%/*}/" | grep " inet 192\.168\.4\." >/dev/null; then
     die "home Wi-Fi is 192.168.4.0/24, the box's own network: they would collide; nothing was changed"
 fi
 
@@ -69,7 +69,7 @@ echo "== DHCP for the phone (dnsmasq) =="
 dpkg -s dnsmasq-base >/dev/null 2>&1 || sudo apt-get install -y dnsmasq-base
 
 echo "== the access point connection, $AP =="
-UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null | head -n 1)
+UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null | head -n 1 || true)
 [ -n "$UUID" ] || UUID=$(cat /proc/sys/kernel/random/uuid)
 sudo sh -c "umask 077 && cat > '$NM_DIR/$AP.nmconnection'" <<KEYFILE
 [connection]
@@ -104,7 +104,7 @@ unset P1 P2
 sudo nmcli connection reload
 
 echo "== home Wi-Fi keeps 192.168.4.1 too =="
-if ! nmcli -g ipv4.addresses connection show "$HOME_CON" | grep -qF "${ADDR%/*}/"; then
+if ! nmcli -g ipv4.addresses connection show "$HOME_CON" | grep -F "${ADDR%/*}/" >/dev/null; then
     sudo nmcli connection modify "$HOME_CON" +ipv4.addresses "$ADDR"
 fi
 sudo nmcli connection modify "$HOME_CON" connection.autoconnect-priority 10
