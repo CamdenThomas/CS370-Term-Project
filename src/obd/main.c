@@ -18,6 +18,9 @@
  *
  * At each connection it records what it found: session (adapter, protocol, voltage, the
  * VIN's hash), supported (the PID list), static_pids (13, 1C, 1D, 51, read once). Every
+ * five minutes and at its stop it logs an obd_stats line: the poll loop's
+ * requests by outcome, their rate, and the adapter's reply time as p50, p99 and max
+ * (EVALUATION 2). Every
  * sample carries src=live, or synth when the adapter's banner says SIM: tools/obdsim.py
  * (CLAUDE.md §2.7), or replay when it says REPLAY: obdsim --capture, the demo bench
  * serving a recorded drive.
@@ -37,6 +40,7 @@
  */
 #include "common/clock.h"
 #include "common/events.h"
+#include "common/hist.h"
 #include "common/log.h"
 #include "ipc/ring.h"
 #include "ipc/uds.h"
@@ -55,6 +59,9 @@
 #include <time.h>
 
 #define HEARTBEAT_MS     (3600 * 1000)   /* hourly (handout §3.4) */
+/* obd_stats more often than the heartbeat: every key-off is a power cut, so a line
+ * waiting for the hour or a clean stop would be lost with most drives. */
+#define STATS_MS         (300 * 1000)
 #define BACKOFF_MIN_MS   1000
 #define BACKOFF_MAX_MS   30000
 #define BUS_RETRY_MAX_MS 30000            /* obdlog's BUS_RETRY_MAX */
@@ -80,6 +87,11 @@ typedef struct {
     int64_t     next_beat_ms;
     uint64_t    samples, ring_full;
     bool        ring_full_said;
+    /* The poll loop's requests since the last obd_stats line (EVALUATION 2). */
+    uint64_t    req, req_ok, req_nodata, req_bad, req_other, req_resynced, busy_us;
+    int64_t     stats_since_ms, next_stats_ms;
+    hist_t      reply_us;     /* request sent to answer read, for OK and NO DATA, except
+                                 after a timeout, when the adapter is resynced first */
 } obdd_t;
 
 static bool stopping(const obdd_t *o)
@@ -87,9 +99,40 @@ static bool stopping(const obdd_t *o)
     return g_stop || (o->deadline_ms != 0 && mono_ms() >= o->deadline_ms);
 }
 
+/* One line of what the poll loop's requests did since the last one, then a fresh count:
+ * how many, how each ended, the rate, and the adapter's reply time. interval_s is the
+ * wall of the interval, busy_s the part spent inside requests: the interval also holds
+ * reconnects and waits on a quiet ECU, so requests / busy_s is the poll rate while
+ * polling. The same text goes into the log as an event when there were requests: the
+ * journal may lose its last minutes at a key-off, the log does not. */
+static void log_obd_stats(obdd_t *o)
+{
+    int64_t now = mono_ms();
+    double secs = (double)(now - o->stats_since_ms) / 1000.0;
+    char text[EV_TEXT_MAX];
+    snprintf(text, sizeof text, "requests=%" PRIu64 " ok=%" PRIu64 " nodata=%" PRIu64
+             " bad=%" PRIu64 " other=%" PRIu64 " resynced=%" PRIu64 " rate_per_s=%.1f"
+             " interval_s=%.0f busy_s=%.0f reply_ms_p50=%" PRIu64 " reply_ms_p99=%" PRIu64
+             " reply_ms_max=%" PRIu64, o->req, o->req_ok, o->req_nodata, o->req_bad,
+             o->req_other, o->req_resynced, secs > 0.0 ? (double)o->req / secs : 0.0, secs,
+             (double)o->busy_us / 1e6, hist_pct(&o->reply_us, 50) / 1000u,
+             hist_pct(&o->reply_us, 99) / 1000u, o->reply_us.max_us / 1000u);
+    LOG_I("obd_stats %s", text);
+    if (o->req > 0) ev_send(&o->ev, EV_OBD_STATS, o->src, "%s", text);
+    o->req = o->req_ok = o->req_nodata = o->req_bad = o->req_other = 0;
+    o->req_resynced = o->busy_us = 0;
+    hist_reset(&o->reply_us);
+    o->stats_since_ms = now;
+}
+
 static void heartbeat(obdd_t *o)
 {
-    if (mono_ms() < o->next_beat_ms) return;
+    int64_t now = mono_ms();
+    if (now >= o->next_stats_ms) {
+        log_obd_stats(o);
+        o->next_stats_ms = now + STATS_MS;
+    }
+    if (now < o->next_beat_ms) return;
     log_heartbeat(o->samples, o->ring_full);
     o->next_beat_ms += HEARTBEAT_MS;
 }
@@ -304,8 +347,19 @@ static elm_status_t poll_loop(obdd_t *o, elm_t *e, sched_t *sched)
         if (ab.absent[pid]) ab.absent_at[pid] = ab.now;   /* its retry; the next in a minute */
 
         obd_answer_t a;
+        bool resync = e->stale;   /* the query resyncs first: its time is not a reply's */
+        uint64_t sent_ns = mono_ns();
         elm_status_t st = elm_query(e, 0x01, pid, &a);
         uint64_t at_ns = mono_ns();
+        o->req++;
+        o->busy_us += (at_ns - sent_ns) / 1000u;
+        if (resync) o->req_resynced++;
+        else if (st == ELM_OK || st == ELM_NODATA)
+            hist_add(&o->reply_us, (at_ns - sent_ns) / 1000u);
+        if (st == ELM_OK) o->req_ok++;
+        else if (st == ELM_NODATA) o->req_nodata++;
+        else if (st == ELM_TIMEOUT || st == ELM_ERROR) o->req_bad++;
+        else o->req_other++;
         switch (st) {
         case ELM_NODATA:
             if (no_data[pid] < 255) no_data[pid]++;
@@ -562,6 +616,8 @@ int main(int argc, char **argv)
                       RING_NAME_OBD);
     ev_sender_init(&o.ev, events);
     o.next_beat_ms = mono_ms();
+    o.stats_since_ms = o.next_beat_ms;
+    o.next_stats_ms = o.next_beat_ms + STATS_MS;
 
     int rc = 0;
     elm_t e;
@@ -593,6 +649,7 @@ int main(int argc, char **argv)
         (void)nanosleep(&t, NULL);
     }
     ev_sender_close(&o.ev);
+    log_obd_stats(&o);
     LOG_I("stop samples=%" PRIu64 " ring_full=%" PRIu64 " events_sent=%" PRIu64
           " events_dropped=%" PRIu64, o.samples, o.ring_full, o.ev.sent, o.ev.dropped);
     ring_detach(o.ring);   /* never destroyed here: storaged may still be draining it */

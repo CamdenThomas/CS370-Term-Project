@@ -107,6 +107,23 @@ class ObddAgainstSim(unittest.TestCase):
         pushed, ring_full, _sent, dropped = map(int, m.groups())
         self.assertEqual((ring_full, dropped), (0, 0), "nothing refused, nothing dropped")
 
+        # The timing line for EVALUATION 2: every request counted, the adapter's reply
+        # time as p50 <= p99 <= max, at the stop as at each heartbeat; time inside requests
+        # within the interval.
+        stats = re.findall(r"obd_stats (requests=(\d+) ok=(\d+) nodata=(\d+) bad=(\d+) "
+                           r"other=(\d+) resynced=(\d+) rate_per_s=[\d.]+ interval_s=(\d+) "
+                           r"busy_s=(\d+) reply_ms_p50=(\d+) reply_ms_p99=(\d+) "
+                           r"reply_ms_max=(\d+))", self.output("obdd"))
+        self.assertTrue(stats, "obdd logged an obd_stats line")
+        total = [sum(int(s[i]) for s in stats) for i in range(1, 6)]
+        self.assertGreaterEqual(total[1], pushed, "every pushed sample was a counted answer")
+        self.assertEqual(total[0], sum(total[1:5]),
+                         "every request is an answer, a NO DATA, a bad reply or other")
+        last = stats[-1]
+        self.assertLessEqual(int(last[8]), int(last[7]), "busy within the interval")
+        p50, p99, mx = int(last[9]), int(last[10]), int(last[11])
+        self.assertTrue(0 <= p50 <= p99 <= mx < 1000, f"reply times in order: {last}")
+
         recs = read_log(self.logdir)
         samples = [r for r in recs if r.kind == cwlog.SAMPLE]
         events = {}
@@ -114,6 +131,9 @@ class ObddAgainstSim(unittest.TestCase):
             if r.kind == cwlog.EVENT:
                 code, text = r.event()
                 events.setdefault(code, []).append((r.src, text))
+
+        self.assertIn(("synth", last[0]), events.get(cwlog.EV_OBD_STATS, []),
+                      "the stop's obd_stats is in the log too, not only in the journal")
 
         rate = pushed / RUN_SECONDS
         print(f"\n  obdd pushed {pushed} samples in {RUN_SECONDS} s ({rate:.1f}/s), "

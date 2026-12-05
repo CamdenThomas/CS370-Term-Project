@@ -40,6 +40,9 @@
 #define EV_OBD_REPLAY       0x020Du   /* obdd --replay: which capture, at what speed */
 #define EV_OBD_SUPPORTED    0x020Eu   /* n= pids=01,03,...: what the ECUs list (43 on the
                                          Forester: too long to share the session event) */
+#define EV_OBD_STATS        0x020Fu   /* requests= ok= nodata= bad= other= resynced=
+                                         rate_per_s= interval_s= busy_s= reply_ms_p50/p99/
+                                         max=: every five minutes and at a clean stop */
 
 /* analyzed (Camden, 2026-12-02): verdicts, labeled like the data they judge. */
 #define EV_ANA_ALERT        0x0401u   /* area= pid= score= bin= secs= why= boot= wall_s= */
