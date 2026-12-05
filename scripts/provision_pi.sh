@@ -35,7 +35,7 @@ sudo apt-get install -y build-essential valgrind git bluez python3-venv
 
 echo "== serial access =="
 # obdd and the tools open /dev/obd, which the udev rule below gives to dialout.
-if id -nG "$USER_NAME" | tr ' ' '\n' | grep -qx dialout; then
+if id -nG "$USER_NAME" | tr ' ' '\n' | grep -x dialout >/dev/null; then
     echo "$USER_NAME is already in dialout"
 else
     sudo usermod -aG dialout "$USER_NAME"
@@ -63,7 +63,7 @@ echo "== OBD2 adapter: bind $MAC to /dev/obd at boot (D-019) =="
 # Evidence, not a guess (CLAUDE.md 8.4): newer bluez builds may leave rfcomm out.
 RFCOMM=$(command -v rfcomm || true)
 [ -n "$RFCOMM" ] || die "this Pi's bluez has no rfcomm tool: paste 'dpkg -L bluez | grep -i rfcomm' and 'bluetoothctl --version' into the board item 'bench' before going on"
-bluetoothctl info "$MAC" 2>/dev/null | grep -q "Paired: yes" ||
+bluetoothctl info "$MAC" 2>/dev/null | grep "Paired: yes" >/dev/null ||
     die "$MAC is not paired: pair and trust it with bluetoothctl first"
 
 # rfcomm bind makes /dev/rfcomm0 at once; the Bluetooth link itself opens only when a
