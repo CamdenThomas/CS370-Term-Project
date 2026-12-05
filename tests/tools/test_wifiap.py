@@ -5,7 +5,7 @@ nmcli, ip, systemctl, dpkg, sudo, uname and id are fakes on PATH. The fake nmcli
 exit 10) unless FAKE_AP_EXISTS is set. The fake sudo records its command line and runs
 nothing, so nothing on this machine changes.
 """
-# cspell:words nmcli wifiap
+# cspell:words nmcli wifiap wlan dpkg
 import os
 import stat
 import subprocess

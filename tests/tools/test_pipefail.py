@@ -8,7 +8,7 @@ reported "no heartbeat within 60 s" after a long journal, and `rofs.sh on` would
 the overlayroot hook as missing from initramfs's long file list. `grep PATTERN >/dev/null`
 reads to the end, so its writer is never cut off.
 """
-# cspell:words pipefail initramfs overlayroot
+# cspell:words pipefail initramfs overlayroot SIGPIPE
 import os
 import re
 import subprocess
