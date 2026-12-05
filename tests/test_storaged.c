@@ -138,6 +138,8 @@ static void test_batch_options(ring_t *obd, const char *dir)
                                           NULL)) == 1, "--batch-samples 513 is refused");
     CHECK(exit_status(start_storaged_with(dir, out, "--commit-ms", "5x", NULL, NULL)) == 1,
           "a number with junk is refused");
+    CHECK(exit_status(start_storaged_with(dir, out, "--commit-ms", "+50", NULL, NULL)) == 1,
+          "a sign is refused: digits only");
 
     pid_t pid = start_storaged_with(dir, out, "--commit-ms", "50", "--batch-samples", "1");
     CHECK(pid > 0, "start storaged per record");
@@ -237,6 +239,8 @@ int main(int argc, char **argv)
         if (n_ev != 1) fprintf(stderr, "  multi_ecu events in log: %u, sent: 1\n", n_ev);
         CHECK(n_ev == 1, "the event sent while storaged was down is in the log once");
         CHECK(all_synth, "the event keeps its sender's label");
+        CHECK(count_events(buf, len, EV_STORE_STATS, &all_synth) >= 1,
+              "the clean stop's store_stats is in the log, not only in the journal");
         free(buf);
     }
 

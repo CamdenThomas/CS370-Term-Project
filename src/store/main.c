@@ -11,7 +11,7 @@
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
  *            [--commit-ms 1..60000] [--batch-samples 1..512]
  *
- * At every heartbeat and at a clean stop it logs a store_stats line: commits, bytes
+ * Every five minutes and at a clean stop it logs a store_stats line: commits, bytes
  * written, and the fsync time and the capture-to-durable lag of every sample since the
  * last such line, as p50, p99 and max (EVALUATION 2 and 6.3).
  *
@@ -36,16 +36,20 @@
 #include <time.h>
 
 #define HEARTBEAT_NS (3600ull * 1000000000ull)   /* hourly (handout §3.4) */
+/* store_stats more often than the heartbeat: every key-off is a power cut, so a line
+ * waiting for the hour or a clean stop would be lost with most drives. */
+#define STATS_NS     (300ull * 1000000000ull)
 #define IDLE_NS      20000000L                   /* poll the ring every 20 ms when idle */
-/* Events per batch. Room for these beside 64 samples is in WAL_BUF_BYTES' slack of 32
+/* Events per batch. Room for these beside a full batch is in WAL_BUF_BYTES' slack of 32
  * records, so events can never crowd samples out of a batch. A few arrive per drive. */
 #define EVENTS_PER_BATCH 16u
 
 static volatile sig_atomic_t g_stop;
 
-/* N in [lo, hi] from a whole decimal string, or -1. */
+/* N in [lo, hi] from a string of decimal digits only, or -1. */
 static long parse_range(const char *s, long lo, long hi)
 {
+    if (*s < '0' || *s > '9') return -1;   /* strtol would take " 50" and "+50" */
     char *end = NULL;
     errno = 0;
     long v = strtol(s, &end, 10);
@@ -56,14 +60,25 @@ static long parse_range(const char *s, long lo, long hi)
 /* One line of what the commits since the last one cost, then a fresh count. */
 static void log_store_stats(wal_t *w)
 {
+    /* To the journal and, as an event, into the log itself: the journal may lose its
+     * last minutes at a key-off, and a record in the log is as durable as the samples. */
     const wal_stats_t *st = &w->stats;
-    LOG_I("store_stats commits=%u bytes=%" PRIu64 " samples=%u fsync_us_p50=%" PRIu64
-          " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64 " lag_ms_p50=%" PRIu64
-          " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64 " commit_ms=%" PRIu64
-          " batch_samples=%u", st->commits, st->bytes, st->lag_us.n,
-          hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99), st->fsync_us.max_us,
-          hist_pct(&st->lag_us, 50) / 1000u, hist_pct(&st->lag_us, 99) / 1000u,
-          st->lag_us.max_us / 1000u, w->batch_ns / 1000000u, w->batch_cap);
+    rec_event_t e;
+    memset(&e, 0, sizeof e);
+    e.code = EV_STORE_STATS;
+    int n = snprintf(e.text, sizeof e.text, "commits=%u bytes=%" PRIu64 " samples=%u "
+                     "fsync_us_p50=%" PRIu64 " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64
+                     " lag_ms_p50=%" PRIu64 " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64
+                     " commit_ms=%" PRIu64 " batch_samples=%u", st->commits, st->bytes,
+                     st->lag_us.n, hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99),
+                     st->fsync_us.max_us, hist_pct(&st->lag_us, 50) / 1000u,
+                     hist_pct(&st->lag_us, 99) / 1000u, st->lag_us.max_us / 1000u,
+                     w->batch_ns / 1000000u, w->batch_cap);
+    if (n < 0) n = 0;
+    e.len = (uint16_t)((size_t)n < sizeof e.text ? (size_t)n : sizeof e.text - 1u);
+    LOG_I("store_stats %.*s", (int)e.len, e.text);
+    if (wal_add(w, REC_EVENT, w->src, mono_ns(), wall_ns(), &e, (uint16_t)(4u + e.len)) != 0)
+        LOG_W("store_stats_not_logged: the journal line above is the only copy");
     wal_stats_reset(w);
 }
 
@@ -242,7 +257,7 @@ int main(int argc, char **argv)
 
     uint64_t samples = 0, events = 0;
     uint32_t ev_in_batch = 0;
-    uint64_t next_beat = mono_ns();
+    uint64_t next_beat = mono_ns(), next_stats = next_beat + STATS_NS;
     while (!g_stop) {
         uint64_t added = drain(w, &obd);
         uint32_t ev_added = take_events(w, &rx, &ev_in_batch);
@@ -272,8 +287,11 @@ int main(int argc, char **argv)
         uint64_t now = mono_ns();
         if (now >= next_beat) {
             log_heartbeat(samples, ring_overruns(obd.ring));
-            log_store_stats(w);
             next_beat = now + HEARTBEAT_NS;
+        }
+        if (now >= next_stats) {
+            log_store_stats(w);
+            next_stats = now + STATS_NS;
         }
         if (added == 0 && ev_added == 0) {
             struct timespec idle = { 0, IDLE_NS };
@@ -288,8 +306,8 @@ int main(int argc, char **argv)
         LOG_E("ring_seq_note_failed ring=%s", obd.name);
     if (wal_commit(w) == 0 && obd.taken > 0)
         (void)ring_release(obd.ring, obd.taken);
+    log_store_stats(w);   /* before the close, whose commit makes it durable */
     rc = wal_close(w, REC_SHUT_SIGNAL) == 0 ? 0 : 1;
-    log_store_stats(w);
     LOG_I("stop samples=%" PRIu64 " events=%" PRIu64 " events_refused=%" PRIu64 " clean=%d",
           samples, events, rx.refused, rc == 0);
 
