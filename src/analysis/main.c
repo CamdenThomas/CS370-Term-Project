@@ -128,8 +128,7 @@ static void on_record(void *ctx, const rec_hdr_t *h, const uint8_t *body)
     if (h->kind == REC_SAMPLE) {
         rec_sample_t s;
         memcpy(&s, body, sizeof s);
-        if (s.mode == 0x01)
-        {
+        if (s.mode == 0x01) {
             ana_sample(&a->ana, h->boot_id, h->mono_ns, h->wall_ns, s.pid, s.value);
             if (h->flags & REC_FLAG_WALL_UNTRUSTED) ana_wall_untrusted(&a->ana);
         }
