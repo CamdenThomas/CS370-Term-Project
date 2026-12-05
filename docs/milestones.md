@@ -255,8 +255,8 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #145 -->
 - [x] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
       #146 -->
-- [x] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream `wifiap` <!-- #147
-      -->
+- [ ] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream (merged in #274;
+      ticked when the phone loads the page over it on the Pi) `wifiap` <!-- #147 -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
 - [x] M3 process: trimmed Pi image and boot-time measurement (cut 2026-12-04, Camden: no
@@ -273,8 +273,9 @@ by 8 pm 2026-12-07 to end before submission.
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
 - [x] M3 store: drop the probe ring and the second log namespace now that there is no
       sensor of our own `probering` <!-- #189 -->
-- [x] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
-      it; only the log partition is written `rofs` <!-- #190 -->
+- [ ] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
+      it; only the log partition is written (merged in #275; ticked when `rofs.sh status`
+      passes on the Pi) `rofs` <!-- #190 -->
 - [x] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       (cut 2026-12-04, Camden: stale, M3 is past) `m3venue` <!-- #178 -->
 - [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
