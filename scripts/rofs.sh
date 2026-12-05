@@ -6,12 +6,17 @@
 #   scripts/rofs.sh on                 # the root becomes a RAM overlay from the next boot
 #   scripts/rofs.sh off                # back to a writable root from the next boot
 #   scripts/rofs.sh status             # what this boot has; fails if the log is not on disk
+#   scripts/rofs.sh journal            # keep the journal on the log disk (logdisk does it too)
 #
 # logdisk formats the stick ext4 (after you type ERASE), copies /var/lib/carwatch onto it,
 # and mounts it there by UUID at every boot, with the systemd journal kept on it too
 # (/var/lib/carwatch/journal bound on /var/log/journal), so neither is lost with the RAM
 # overlay. carwatch.service then requires the mount: without the stick it does not start,
-# rather than write a log to RAM.
+# rather than write a log to RAM. Raspberry Pi OS keeps the journal in RAM whatever is
+# mounted there (Storage=volatile, /usr/lib/systemd/journald.conf.d/
+# 40-rpi-volatile-storage.conf, to spare the SD card), so logdisk and journal add a
+# journald drop-in that sorts after it, Storage=persistent: measured on the Pi 2026-12-04,
+# where the bind mount alone left "no persistent journal was found".
 #
 # on installs overlayroot and puts overlayroot=tmpfs:recurse=0 on the kernel command
 # line. recurse=0 matters: overlayroot's default, recurse=1, also makes every other fstab
@@ -25,6 +30,7 @@ LOGDISK=/var/lib/carwatch
 LABEL=carwatch-log
 PARAM="overlayroot=tmpfs:recurse=0"
 DROPIN=/etc/systemd/system/carwatch.service.d/logdisk.conf
+JOURNALD=/etc/systemd/journald.conf.d/90-carwatch.conf
 USER_NAME=$(id -un)
 
 die() { echo "rofs: $*" >&2; exit 1; }
@@ -73,10 +79,15 @@ status() {
             echo "  FAIL: cannot write the log directory"; bad=1
         fi
     fi
-    if [ "$(findmnt -n -o SOURCE /var/log/journal 2>/dev/null || true)" != "" ]; then
-        echo "journal:  on the log disk"
+    local mid
+    mid=$(cat /etc/machine-id 2>/dev/null || true)
+    if [ -z "$(findmnt -n -o SOURCE /var/log/journal 2>/dev/null || true)" ]; then
+        echo "journal:  not on the log disk (lost at key-off)"
+    elif [ -n "$mid" ] && [ -f "/var/log/journal/$mid/system.journal" ]; then
+        echo "journal:  on the log disk, kept across boots"
     else
-        echo "journal:  not on the log disk (lost at key-off while the overlay is on)"
+        echo "journal:  the log disk is mounted for it, but journald keeps it in RAM (lost at"
+        echo "          key-off): scripts/rofs.sh journal"
     fi
     [ "$bad" -eq 0 ]
 }
@@ -139,13 +150,24 @@ logdisk() {
     sudo systemctl daemon-reload
     sudo mount "$LOGDISK"
     sudo mount /var/log/journal
-    sudo systemctl restart systemd-journald
-    sudo journalctl --flush
+    journal
     sudo systemctl start carwatch.service
     echo
     status || die "the log disk is not right: see above"
     echo
     echo "The log disk is ready. Reboot once and run scripts/rofs.sh status to see it come back."
+}
+
+journal() {
+    echo "== keep the journal on the log disk =="
+    [ -n "$(findmnt -n -o SOURCE /var/log/journal 2>/dev/null || true)" ] ||
+        die "/var/log/journal is not mounted from the log disk: scripts/rofs.sh logdisk first"
+    sudo install -d -m 0755 "$(dirname "$JOURNALD")"
+    printf '[Journal]\n# The journal is on the USB log disk (scripts/rofs.sh): keep it across key-offs.\nStorage=persistent\n' |
+        sudo tee "$JOURNALD" >/dev/null
+    sudo systemctl restart systemd-journald
+    sudo journalctl --flush
+    systemd-analyze cat-config systemd/journald.conf | grep -E '^Storage=' | tail -n 1
 }
 
 on() {
@@ -184,5 +206,6 @@ case "${1:-}" in
     on) on ;;
     off) off ;;
     status) status || exit 1 ;;
-    *) die "usage: scripts/rofs.sh logdisk /dev/sdX | on | off | status" ;;
+    journal) journal ;;
+    *) die "usage: scripts/rofs.sh logdisk /dev/sdX | on | off | status | journal" ;;
 esac
