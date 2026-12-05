@@ -18,8 +18,8 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 36/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 31/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 20/47 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 35/39 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 23/47 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/6 |
 
@@ -115,10 +115,10 @@ by 8 pm 2026-12-07 to end before submission.
       `pidforester` <!-- #133 -->
 - [x] M2 hardware: two-node bench CAN bus — prove frames move before a car is attached
       (cut) `twonode` @camden <!-- #19 -->
-- [ ] M2 decision: finalize the on-disk format, including transaction, boot and shutdown
+- [x] M2 decision: finalize the on-disk format, including transaction, boot and shutdown
       records (Camden, 2026-12-04: as built, CWR1 in `include/store/record.h`, D-034)
       `recfmt` <!-- #22 -->
-- [ ] M2 decision: fsync discipline — batch size and interval (Camden, 2026-12-04: as
+- [x] M2 decision: fsync discipline — batch size and interval (Camden, 2026-12-04: as
       built, a commit every second or 64 samples, D-035) `fsync` <!-- #23 -->
 - [x] M2 docs: architecture diagram with a rate on every arrow `archdiag` <!-- #24 -->
 - [x] M2 docs: failure-mode table `failtable` <!-- #25 -->
@@ -136,7 +136,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 hw: make hwcheck green; regenerate wiring.md and BOM.md from the schematic (cut
       2026-10-28) `hwgate` <!-- #34 -->
 - [x] M2 process: transcript copy-out `tx2` <!-- #35 -->
-- [ ] M2 hardware: measure Bluetooth and Wi-Fi sharing the Pi 4's one radio (cut
+- [x] M2 hardware: measure Bluetooth and Wi-Fi sharing the Pi 4's one radio (cut
       2026-12-04, Camden: obd_stats' reply times in the soak are the only measure) `btcoex`
       <!-- #110 -->
 - [x] M2 decision: add a sensor on the Pi itself — MPU-6050, DS18B20, both, or neither?
@@ -145,10 +145,10 @@ by 8 pm 2026-12-07 to end before submission.
       (cut 2026-10-28) `probeorder` <!-- #168 -->
 - [x] M2 hardware: DS18B20 bench bring-up on the Pi, with a `w1_slave` read pasted (cut
       2026-10-28) `probebench` <!-- #169 -->
-- [ ] M2 hardware: meter the owner's charger: dead at key-off, live in ACC, a crank dip
+- [x] M2 hardware: meter the owner's charger: dead at key-off, live in ACC, a crank dip
       that reboots the Pi, `vcgencmd get_throttled` (cut 2026-12-04, Camden: no meter
       before the deadline; the soak's key cycles are the evidence) `keyoff` <!-- #61 -->
-- [ ] M2 hardware: measure the OBD2 dongle's key-off current from pin 16 (cut 2026-12-04,
+- [x] M2 hardware: measure the OBD2 dongle's key-off current from pin 16 (cut 2026-12-04,
       Camden: no meter before the deadline) `dongledrain` <!-- #134 -->
 - [x] M2 docs: power worksheet: Pi draw by state, shutdown and crank energy, bank size
       (cut 2026-10-28) `powerspec` <!-- #135 -->
@@ -170,9 +170,9 @@ by 8 pm 2026-12-07 to end before submission.
       signed (cut 2026-10-28) `capbench` <!-- #143 -->
 - [ ] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 `archfig`
       <!-- #156 -->
-- [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
+- [x] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
       2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
-- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too? (Camden,
+- [x] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too? (Camden,
       2026-12-04: the hash only) `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works (cut
       2026-12-04, Camden: stale, nothing uses GPS) `gpstest` <!-- #159 -->
@@ -255,7 +255,7 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #145 -->
 - [x] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
       #146 -->
-- [ ] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream `wifiap` <!-- #147
+- [x] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream `wifiap` <!-- #147
       -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
@@ -273,7 +273,7 @@ by 8 pm 2026-12-07 to end before submission.
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
 - [x] M3 store: drop the probe ring and the second log namespace now that there is no
       sensor of our own `probering` <!-- #189 -->
-- [ ] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
+- [x] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
       it; only the log partition is written `rofs` <!-- #190 -->
 - [ ] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       (cut 2026-12-04, Camden: stale, M3 is past) `m3venue` <!-- #178 -->
@@ -297,7 +297,7 @@ by 8 pm 2026-12-07 to end before submission.
       (cut 2026-12-02: analyzed rebuilds from the whole log at start) `persist` <!-- #51
       -->
 - [x] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
-- [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
+- [x] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
       (2026-12-02) `trend` <!-- #53 -->
 - [x] M4 analysis: state machine with hysteresis and dwell `fsm` <!-- #54 -->
 - [x] M4 tools: training pipeline and weights format with provenance header (cut
@@ -336,7 +336,7 @@ by 8 pm 2026-12-07 to end before submission.
       `expbatch` <!-- #165 -->
 - [x] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
       false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
-- [ ] M4 soak: `scripts/soak_start.sh` checks the box and starts the soak from the laptop,
+- [x] M4 soak: `scripts/soak_start.sh` checks the box and starts the soak from the laptop,
       and `--check` reads its health during the 48 hours `starter` <!-- #267 -->
 - [ ] M4 ground truth: induce and label a vacuum leak on a testbed car `fvac` <!-- #62 -->
 - [ ] M4 ground truth: induce and label a cooling anomaly `fcool` <!-- #63 -->
@@ -355,7 +355,7 @@ by 8 pm 2026-12-07 to end before submission.
       (CONFIG_ARM64_VA_BITS=39) lies below ASan's fixed allocator address, so ASan
       evidence comes from the container and CI (found 2026-12-03) `sanitizer`
       <!-- #262 -->
-- [ ] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
+- [x] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
 - [ ] M4 hardware: wire the tri-color light to GPIO pins clear of the PiRTC and record
