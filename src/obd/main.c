@@ -88,9 +88,10 @@ typedef struct {
     uint64_t    samples, ring_full;
     bool        ring_full_said;
     /* The poll loop's requests since the last obd_stats line (EVALUATION 2). */
-    uint64_t    req, req_ok, req_nodata, req_bad, req_other;
+    uint64_t    req, req_ok, req_nodata, req_bad, req_other, req_resynced, busy_us;
     int64_t     stats_since_ms, next_stats_ms;
-    hist_t      reply_us;     /* request sent to answer read, for OK and NO DATA */
+    hist_t      reply_us;     /* request sent to answer read, for OK and NO DATA, except
+                                 after a timeout, when the adapter is resynced first */
 } obdd_t;
 
 static bool stopping(const obdd_t *o)
@@ -99,18 +100,25 @@ static bool stopping(const obdd_t *o)
 }
 
 /* One line of what the poll loop's requests did since the last one, then a fresh count:
- * how many, how each ended, the rate, and the adapter's reply time. */
+ * how many, how each ended, the rate, and the adapter's reply time. interval_s is the
+ * wall of the interval, busy_s the part spent inside requests: the interval also holds
+ * reconnects and waits on a quiet ECU, so requests / busy_s is the poll rate while
+ * polling. */
 static void log_obd_stats(obdd_t *o)
 {
     int64_t now = mono_ms();
     double secs = (double)(now - o->stats_since_ms) / 1000.0;
-    LOG_I("obd_stats requests=%" PRIu64 " ok=%" PRIu64 " nodata=%" PRIu64 " bad=%" PRIu64
-          " other=%" PRIu64 " rate_per_s=%.1f reply_ms_p50=%" PRIu64 " reply_ms_p99=%" PRIu64
-          " reply_ms_max=%" PRIu64, o->req, o->req_ok, o->req_nodata, o->req_bad,
-          o->req_other, secs > 0.0 ? (double)o->req / secs : 0.0,
-          hist_pct(&o->reply_us, 50) / 1000u, hist_pct(&o->reply_us, 99) / 1000u,
-          o->reply_us.max_us / 1000u);
+    char text[EV_TEXT_MAX];
+    snprintf(text, sizeof text, "requests=%" PRIu64 " ok=%" PRIu64 " nodata=%" PRIu64
+             " bad=%" PRIu64 " other=%" PRIu64 " resynced=%" PRIu64 " rate_per_s=%.1f"
+             " interval_s=%.0f busy_s=%.0f reply_ms_p50=%" PRIu64 " reply_ms_p99=%" PRIu64
+             " reply_ms_max=%" PRIu64, o->req, o->req_ok, o->req_nodata, o->req_bad,
+             o->req_other, o->req_resynced, secs > 0.0 ? (double)o->req / secs : 0.0, secs,
+             (double)o->busy_us / 1e6, hist_pct(&o->reply_us, 50) / 1000u,
+             hist_pct(&o->reply_us, 99) / 1000u, o->reply_us.max_us / 1000u);
+    LOG_I("obd_stats %s", text);
     o->req = o->req_ok = o->req_nodata = o->req_bad = o->req_other = 0;
+    o->req_resynced = o->busy_us = 0;
     hist_reset(&o->reply_us);
     o->stats_since_ms = now;
 }
@@ -337,11 +345,14 @@ static elm_status_t poll_loop(obdd_t *o, elm_t *e, sched_t *sched)
         if (ab.absent[pid]) ab.absent_at[pid] = ab.now;   /* its retry; the next in a minute */
 
         obd_answer_t a;
+        bool resync = e->stale;   /* the query resyncs first: its time is not a reply's */
         uint64_t sent_ns = mono_ns();
         elm_status_t st = elm_query(e, 0x01, pid, &a);
         uint64_t at_ns = mono_ns();
         o->req++;
-        if (st == ELM_OK || st == ELM_NODATA)
+        o->busy_us += (at_ns - sent_ns) / 1000u;
+        if (resync) o->req_resynced++;
+        else if (st == ELM_OK || st == ELM_NODATA)
             hist_add(&o->reply_us, (at_ns - sent_ns) / 1000u);
         if (st == ELM_OK) o->req_ok++;
         else if (st == ELM_NODATA) o->req_nodata++;
