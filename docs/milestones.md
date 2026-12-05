@@ -224,8 +224,9 @@ by 8 pm 2026-12-07 to end before submission.
       (D-042, signed by Camden 2026-11-08) `eventsock` <!-- #202 -->
 - [x] M3 ipc: `ring_depth` can report more than the capacity to an observer; `test_ring`
       failed 40 of 200 runs on arm64 Linux `ringdepth` <!-- #203 -->
-- [ ] M3 obd: drop `obdd --create-ring`, the bench stand-in, once the supervisor creates
-      the ring `benchring` <!-- #204 -->
+- [x] M3 obd: drop `obdd --create-ring`, the bench stand-in, once the supervisor creates
+      the ring (cut 2026-12-04, Camden: it stays, the experiment harnesses run obdd and
+      storaged without the supervisor) `benchring` <!-- #204 -->
 - [x] M3 tests: `test_elm.py` compares two reads of a moving simulated rpm; it failed 3 of
       200 runs under load `elmrace` <!-- #210 -->
 - [x] M3 ambient: `ambientd` reads the DS18B20 into its own ring, labeled live (D-037)
@@ -368,7 +369,9 @@ by 8 pm 2026-12-07 to end before submission.
       `keycyc` <!-- #151 -->
 - [x] M4 hardware: Pi and supercapacitor temperature in a sealed shell in a hot cabin (cut
       2026-10-28) `thermal` <!-- #152 -->
-- [ ] M4 soak: 48-hour key-cycle run #2 (the margin) `soak2` <!-- #69 -->
+- [x] M4 soak: 48-hour key-cycle run #2 (the margin) (cut 2026-12-04, Camden: soak 1
+      ends Mon 12-07 08:00, and no second 48 hours fits before the 12-09 deadline) `soak2`
+      <!-- #69 -->
 - [ ] M4 process: transcript copy-out `tx4` <!-- #71 -->
 
 ## M5 — Final submission: system, soak logs, eval report, process artifacts, transcripts
