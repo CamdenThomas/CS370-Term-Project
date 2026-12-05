@@ -91,7 +91,7 @@ class SoakStart(unittest.TestCase):
                    FAKE_CALLS=self.calls, FAKE_KEY_LOGIN=str(key_login),
                    FAKE_ASIDE=str(aside), FAKE_CLOCK=clock, FAKE_OFFSET=str(offset),
                    FAKE_HEAD=head, FAKE_STATUS=self.status, FAKE_JOURNAL=self.journal,
-                   SOAK_OUT=self.out, WAIT_S="0", SETTLE_S="0")
+                   SOAK_OUT=self.out, WAIT_S="0", SETTLE_S="0", SOAK_FREEZE=FREEZE)
         return subprocess.run(["bash", SCRIPT, *args, "camden@pi.test"], input=typed,
                               env=env, capture_output=True, text=True, timeout=30)
 
