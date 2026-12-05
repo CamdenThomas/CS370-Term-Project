@@ -17,8 +17,8 @@
  *     answering is a fault the analysis must see, not a gap to fill.
  *
  * At each connection it records what it found: session (adapter, protocol, voltage, the
- * VIN's hash), supported (the PID list), static_pids (13, 1C, 1D, 51, read once). At
- * every hourly heartbeat and at its stop it logs an obd_stats line: the poll loop's
+ * VIN's hash), supported (the PID list), static_pids (13, 1C, 1D, 51, read once). Every
+ * five minutes and at its stop it logs an obd_stats line: the poll loop's
  * requests by outcome, their rate, and the adapter's reply time as p50, p99 and max
  * (EVALUATION 2). Every
  * sample carries src=live, or synth when the adapter's banner says SIM: tools/obdsim.py
@@ -59,6 +59,9 @@
 #include <time.h>
 
 #define HEARTBEAT_MS     (3600 * 1000)   /* hourly (handout §3.4) */
+/* obd_stats more often than the heartbeat: every key-off is a power cut, so a line
+ * waiting for the hour or a clean stop would be lost with most drives. */
+#define STATS_MS         (300 * 1000)
 #define BACKOFF_MIN_MS   1000
 #define BACKOFF_MAX_MS   30000
 #define BUS_RETRY_MAX_MS 30000            /* obdlog's BUS_RETRY_MAX */
@@ -86,7 +89,7 @@ typedef struct {
     bool        ring_full_said;
     /* The poll loop's requests since the last obd_stats line (EVALUATION 2). */
     uint64_t    req, req_ok, req_nodata, req_bad, req_other;
-    int64_t     stats_since_ms;
+    int64_t     stats_since_ms, next_stats_ms;
     hist_t      reply_us;     /* request sent to answer read, for OK and NO DATA */
 } obdd_t;
 
@@ -114,9 +117,13 @@ static void log_obd_stats(obdd_t *o)
 
 static void heartbeat(obdd_t *o)
 {
-    if (mono_ms() < o->next_beat_ms) return;
+    int64_t now = mono_ms();
+    if (now >= o->next_stats_ms) {
+        log_obd_stats(o);
+        o->next_stats_ms = now + STATS_MS;
+    }
+    if (now < o->next_beat_ms) return;
     log_heartbeat(o->samples, o->ring_full);
-    log_obd_stats(o);
     o->next_beat_ms += HEARTBEAT_MS;
 }
 
@@ -597,6 +604,7 @@ int main(int argc, char **argv)
     ev_sender_init(&o.ev, events);
     o.next_beat_ms = mono_ms();
     o.stats_since_ms = o.next_beat_ms;
+    o.next_stats_ms = o.next_beat_ms + STATS_MS;
 
     int rc = 0;
     elm_t e;
