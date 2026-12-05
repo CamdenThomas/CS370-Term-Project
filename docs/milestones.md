@@ -170,8 +170,8 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #156 -->
 - [ ] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
       2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
-- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too?
-      `vinsurvey` <!-- #158 -->
+- [ ] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too? (Camden,
+      2026-12-04: the hash only) `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
       <!-- #159 -->
 - [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
