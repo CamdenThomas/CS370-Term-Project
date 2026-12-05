@@ -126,10 +126,10 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | storaged | disk full; `fsync` or write `EIO` | return values | drop the batch from the log, keep its ring slots, retry in 1 s; the ring fills, then red | `fsync_failed`, `events_lost` |
 | analyzed | killed or cut mid-learning | — | nothing to repair: it keeps no state but the log, and rebuilds from it at start | its start line |
 | `statusd` | a bad or oversized request; the CSV report cannot be built (memory) | the parser's limits; the builder's return value | 4xx, 431 or 503; capture unaffected | `request_refused`, `report_failed` |
-| supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the log partition) |
+| supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the SD card) |
 | clock | wall time untrusted at boot (no clock module, or its backup lost) | `scripts/clock_boot.sh` cannot read or trust the module | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `trusted=0` in `/run/carwatch-clock.state` |
 | power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `0100` silent with power on | crash recovery (D); a silent ECU with power on is recorded, not a fault | `recovered`, `ecu_silent` |
-| OS | power cut corrupts the root filesystem | boot fails | the root filesystem is read-only; only the log partition is written (board `rofs`) | journal, on the log partition |
+| OS | power cut corrupts the root filesystem | boot fails | accepted (`rofs` cut, Camden, 2026-12-04): one writable ext4 SD card holds the OS, the log and the journal; ext4 replays its journal at boot and D recovers the log | journal and kernel log, on the SD card |
 | radio | Bluetooth and Wi-Fi share one chip | reply p99 in the heartbeat | measure (`btcoex`) | heartbeat |
 
 ## 5. Storage and data
@@ -173,8 +173,10 @@ Nothing on the car is cut. Parts and connections: `HARDWARE.md`.
 
 Power is the charger's: live when the car runs, dead at key-off. The box therefore boots
 unattended at every start and loses power at every stop. There is no stored energy and no
-clean shutdown; mechanism D is designed for exactly that, and the root filesystem is
-mounted read-only so a cut cannot corrupt the operating system (`rofs`). A clock module on
+clean shutdown; mechanism D is designed for exactly that. The box is SD-only: the
+operating system, the log and the journal share one writable ext4 SD card, with no USB
+stick. The read-only root (`rofs`) was cut on 2026-12-04 (Camden: it did not boot), so
+ext4's own journal is what stands between a cut and the operating system. A clock module on
 I2C keeps wall time while the box is off (`rtcspec`); without one, records carry
 `WALL_UNTRUSTED`, time is monotonic within a boot and ordered across boots by `boot_id`,
 and `analyzed` keeps learning bins but holds cross-drive trends. The clock is an Adafruit
@@ -204,7 +206,7 @@ cannot measure the gaps between them.
 | --- | --- | --- |
 | Every engine sensor | the 43 Mode 01 PIDs the Forester publishes (D-022); the CR-V not yet surveyed | oil pressure absent; lists differ by car |
 | A sensor of our own beside the car's | none, since 2026-10-28 | the cold-soak cross-check uses the car's ambient sensor (46), which the car's own heat biases |
-| A clean shutdown at key-off | none: power dies with the charger | the last ≤ 1 s of every drive is lost; the OS must tolerate cuts (`rofs`); every key-off is a recovery test |
+| A clean shutdown at key-off | none: power dies with the charger | the last ≤ 1 s of every drive is lost; the OS on its writable SD card must tolerate cuts (`rofs` cut); every key-off is a recovery test |
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |

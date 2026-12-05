@@ -19,8 +19,7 @@
 #
 # pmf=1 turns protected management frames off for the access point, as nmcli's own hotspot
 # does: the Pi's brcmfmac driver is reported to fail to start an access point with them on.
-# Run this before scripts/rofs.sh on: with the read-only root, what it writes is gone at
-# the next boot. To try the access point without losing SSH, on the Pi:
+# To try the access point without losing SSH, on the Pi:
 #   sudo systemd-run --on-active=1 sh -c 'nmcli con up carwatch-ap; sleep 180; nmcli con up "<home>"'
 # then join carwatch from the phone and open the page; after 3 minutes it goes back home.
 #
