@@ -132,6 +132,9 @@ class ObddAgainstSim(unittest.TestCase):
                 code, text = r.event()
                 events.setdefault(code, []).append((r.src, text))
 
+        self.assertIn(("synth", last[0]), events.get(cwlog.EV_OBD_STATS, []),
+                      "the stop's obd_stats is in the log too, not only in the journal")
+
         rate = pushed / RUN_SECONDS
         print(f"\n  obdd pushed {pushed} samples in {RUN_SECONDS} s ({rate:.1f}/s), "
               f"log holds {len(samples)}", file=sys.stderr)

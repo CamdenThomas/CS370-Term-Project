@@ -103,7 +103,8 @@ static bool stopping(const obdd_t *o)
  * how many, how each ended, the rate, and the adapter's reply time. interval_s is the
  * wall of the interval, busy_s the part spent inside requests: the interval also holds
  * reconnects and waits on a quiet ECU, so requests / busy_s is the poll rate while
- * polling. */
+ * polling. The same text goes into the log as an event when there were requests: the
+ * journal may lose its last minutes at a key-off, the log does not. */
 static void log_obd_stats(obdd_t *o)
 {
     int64_t now = mono_ms();
@@ -117,6 +118,7 @@ static void log_obd_stats(obdd_t *o)
              (double)o->busy_us / 1e6, hist_pct(&o->reply_us, 50) / 1000u,
              hist_pct(&o->reply_us, 99) / 1000u, o->reply_us.max_us / 1000u);
     LOG_I("obd_stats %s", text);
+    if (o->req > 0) ev_send(&o->ev, EV_OBD_STATS, o->src, "%s", text);
     o->req = o->req_ok = o->req_nodata = o->req_bad = o->req_other = 0;
     o->req_resynced = o->busy_us = 0;
     hist_reset(&o->reply_us);
