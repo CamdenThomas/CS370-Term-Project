@@ -12,6 +12,7 @@
 #include "store/wal.h"
 
 #include <dirent.h>
+#include <stdbool.h>
 #include <fcntl.h>
 #include <libgen.h>
 #include <signal.h>
@@ -102,6 +103,63 @@ static void remove_dir(const char *dir)
     (void)rmdir(dir);
 }
 
+/* storaged with extra arguments (up to four), its standard output to out. */
+static pid_t start_storaged_with(const char *dir, const char *out, const char *a1,
+                                 const char *a2, const char *a3, const char *a4)
+{
+    pid_t pid = fork();
+    if (pid == 0) {
+        int fd = open(out, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (fd >= 0) { (void)dup2(fd, STDOUT_FILENO); (void)dup2(fd, STDERR_FILENO);
+                       (void)close(fd); }
+        execl(g_bin, "storaged", "--dir", dir, "--src", "synth", "--events", g_events,
+              a1, a2, a3, a4, (char *)NULL);
+        _exit(127);
+    }
+    return pid;
+}
+
+static int exit_status(pid_t pid)
+{
+    int st = 0;
+    if (waitpid(pid, &st, 0) != pid || !WIFEXITED(st)) return -1;
+    return WEXITSTATUS(st);
+}
+
+/* expbatch (#165): out-of-range batch settings are refused before anything is opened, and
+ * a per-record run says its policy in its start line. */
+static void test_batch_options(ring_t *obd, const char *dir)
+{
+    char out[512];
+    snprintf(out, sizeof out, "%s/storaged.out", dir);
+    CHECK(exit_status(start_storaged_with(dir, out, "--commit-ms", "0", NULL, NULL)) == 1,
+          "--commit-ms 0 is refused");
+    CHECK(exit_status(start_storaged_with(dir, out, "--batch-samples", "513", NULL,
+                                          NULL)) == 1, "--batch-samples 513 is refused");
+    CHECK(exit_status(start_storaged_with(dir, out, "--commit-ms", "5x", NULL, NULL)) == 1,
+          "a number with junk is refused");
+
+    pid_t pid = start_storaged_with(dir, out, "--commit-ms", "50", "--batch-samples", "1");
+    CHECK(pid > 0, "start storaged per record");
+    for (uint32_t i = 0; i < 20; i++) { push(obd, i); sleep_ms(5); }
+    CHECK(wait_drained(obd) == 0, "drained per record");
+    CHECK(kill(pid, SIGTERM) == 0, "SIGTERM");
+    CHECK(exit_status(pid) == 0, "clean stop");
+
+    FILE *f = fopen(out, "r");
+    CHECK(f != NULL, "its output");
+    if (f == NULL) return;
+    char line[1024];
+    bool start = false;
+    while (fgets(line, sizeof line, f) != NULL) {
+        if (strstr(line, "start format=CWR1") && strstr(line, "commit_ms=50 batch_samples=1"))
+            start = true;
+    }
+    (void)fclose(f);
+    CHECK(start, "the start line names the batch policy");
+    (void)unlink(out);
+}
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -175,6 +233,8 @@ int main(int argc, char **argv)
         CHECK(all_synth, "the event keeps its sender's label");
         free(buf);
     }
+
+    test_batch_options(obd, dir);
 
     ev_sender_close(&ev);
     CHECK(ring_overruns(obd) == 0 && ring_rejected(obd) == 0, "no refusals");

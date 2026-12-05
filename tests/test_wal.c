@@ -157,9 +157,57 @@ static void test_every_cut_recovers_the_committed_prefix(void)
     free(w);
 }
 
+/* expbatch (#165): the batch policy is settable, bad settings change nothing, and a
+ * 512-sample batch fits the buffer. */
+static void test_batch_policy_and_timing(void)
+{
+    char dir[256];
+    temp_dir(dir, sizeof dir);
+    wal_t *w = malloc(sizeof *w);
+    if (w == NULL) { failures++; return; }
+    rec_sample_t s;
+    memset(&s, 0, sizeof s);
+    s.mode = 0x01; s.pid = 0x0C; s.raw_len = 2;
+
+    CHECK(wal_open(w, dir, SRC_SYNTH, 0) == 0, "open");
+    CHECK(w->batch_cap == WAL_BATCH_SAMPLES && w->batch_ns == WAL_BATCH_NS,
+          "D-035's one second and 64 by default");
+    CHECK(wal_set_batch(w, 0, 10) == -1 && wal_set_batch(w, 1, 0) == -1 &&
+          wal_set_batch(w, 1, WAL_BATCH_MAX + 1) == -1, "bad settings are refused");
+    CHECK(w->batch_cap == WAL_BATCH_SAMPLES, "and change nothing");
+
+    /* Ten seconds and the largest cap: the time decides, not the count. */
+    CHECK(wal_set_batch(w, 10000000000ull, WAL_BATCH_MAX) == 0, "10 s, 512");
+    for (unsigned i = 0; i < 300; i++)
+        CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == 0, "add");
+    CHECK(!wal_due(w, w->batch_mono + 9000000000ull), "not due at 9 s");
+    CHECK(wal_due(w, w->batch_mono + 10000000000ull), "due at 10 s");
+    for (unsigned i = 300; i < WAL_BATCH_MAX; i++)
+        CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == 0,
+              "a 512-sample batch fits the buffer");
+    CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == -1,
+          "the 513th sample waits for the commit");
+    CHECK(wal_due(w, w->batch_mono), "due at the cap whatever the time");
+    CHECK(wal_commit(w) == 0, "commit 512");
+
+    /* Per record: one sample is a batch. */
+    CHECK(wal_set_batch(w, WAL_BATCH_NS, 1) == 0, "per record");
+    CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == 0, "add one");
+    CHECK(wal_due(w, w->batch_mono), "due after one sample");
+    CHECK(wal_commit(w) == 0, "commit one");
+
+    CHECK(wal_close(w, REC_SHUT_OPERATOR) == 0, "close");
+    CHECK(wal_open(w, dir, SRC_SYNTH, 0) == 0, "reopen");
+    CHECK(w->recovered.samples_committed == WAL_BATCH_MAX + 1, "all of it durable");
+    CHECK(wal_close(w, REC_SHUT_OPERATOR) == 0, "close again");
+    free(w);
+    remove_dir(dir);
+}
+
 int main(void)
 {
     log_init("test_wal", LOG_FATAL);
+    test_batch_policy_and_timing();
     test_write_reopen_clean();
     test_every_cut_recovers_the_committed_prefix();
     return failures == 0 ? 0 : 1;

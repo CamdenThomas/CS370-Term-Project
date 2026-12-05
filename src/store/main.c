@@ -1,13 +1,16 @@
 /* storaged — append-only, crash-consistent log. Mechanism D lives here.
  *
- * Drains obdd's ring (D-031) into the write-ahead log in batches: BEGIN, samples, COMMIT, one fsync, at 64 samples or one
- * second (D-025, D-035). A ring slot is released only after the batch holding it is
- * durable, so a kill -9 at any instant loses nothing (D-039).
+ * Drains obdd's ring (D-031) into the write-ahead log in batches: BEGIN, samples, COMMIT,
+ * one fsync, at 64 samples or one second (D-025, D-035) unless --batch-samples or
+ * --commit-ms say otherwise (expbatch, #165). A ring slot is released only after the batch
+ * holding it is durable, so a kill -9 at any instant loses nothing (D-039).
  *
  * Every other daemon's events arrive on one Unix socket, D-042's, and go into the same
  * batches, ordered with the samples by seq.
  *
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
+ *            [--commit-ms 1..60000] [--batch-samples 1..512]
+
  *
  * --src labels storaged's own records (boot, shutdown, events); every sample and every
  * received event keeps the label its sender gave it. Without the event socket storaged
@@ -36,6 +39,16 @@
 #define EVENTS_PER_BATCH 16u
 
 static volatile sig_atomic_t g_stop;
+
+/* N in [lo, hi] from a whole decimal string, or -1. */
+static long parse_range(const char *s, long lo, long hi)
+{
+    char *end = NULL;
+    errno = 0;
+    long v = strtol(s, &end, 10);
+    if (errno != 0 || end == s || *end != '\0' || v < lo || v > hi) return -1;
+    return v;
+}
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
 
@@ -81,7 +94,7 @@ static uint64_t drain(wal_t *w, source_t *s)
 {
     uint64_t added = 0;
     ring_slot_t slot;
-    while (w->batch_samples < WAL_BATCH_SAMPLES && ring_peek(s->ring, s->taken, &slot)) {
+    while (w->batch_samples < w->batch_cap && ring_peek(s->ring, s->taken, &slot)) {
         s->taken++;
         s->last_seq = slot.seq;
         if (s->skip && slot.seq <= s->skip_seq) continue;   /* durable before a restart */
@@ -141,6 +154,7 @@ int main(int argc, char **argv)
     const char *dir = "/var/lib/carwatch/log";
     const char *events_path = EV_SOCK_DEFAULT;
     uint8_t src = SRC_LIVE;
+    long commit_ms = (long)(WAL_BATCH_NS / 1000000u), batch_samples = WAL_BATCH_SAMPLES;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--dir") == 0 && i + 1 < argc) {
             dir = argv[++i];
@@ -149,16 +163,24 @@ int main(int argc, char **argv)
         } else if (strcmp(argv[i], "--src") == 0 && i + 1 < argc &&
                    (src = (uint8_t)log_src_parse(argv[i + 1])) != SRC_INVALID) {
             i++;
+        } else if (strcmp(argv[i], "--commit-ms") == 0 && i + 1 < argc &&
+                   (commit_ms = parse_range(argv[i + 1], 1, 60000)) > 0) {
+            i++;
+        } else if (strcmp(argv[i], "--batch-samples") == 0 && i + 1 < argc &&
+                   (batch_samples = parse_range(argv[i + 1], 1, WAL_BATCH_MAX)) > 0) {
+            i++;
         } else {
             fprintf(stderr, "usage: storaged [--dir DIR] [--src live|replay|synth] "
-                            "[--events PATH]\n");
+                            "[--events PATH] [--commit-ms 1..60000] "
+                            "[--batch-samples 1..%u]\n", WAL_BATCH_MAX);
             return 1;
         }
     }
 
     log_init("storaged", LOG_INFO);
     log_set_src((data_src_t)src);
-    LOG_I("start format=CWR1 dir=%s", dir);
+    LOG_I("start format=CWR1 dir=%s commit_ms=%ld batch_samples=%ld", dir, commit_ms,
+          batch_samples);
 
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
@@ -188,6 +210,10 @@ int main(int argc, char **argv)
         goto out;
     }
     if (wal_open(w, dir, src, 0) != 0) goto out;
+    if (wal_set_batch(w, (uint64_t)commit_ms * 1000000u, (uint32_t)batch_samples) != 0) {
+        LOG_E("bad_batch commit_ms=%ld batch_samples=%ld", commit_ms, batch_samples);
+        goto out;
+    }
 
     if (w->recovered.ring_gen == obd.ring->generation && w->recovered.has_ring_seq) {
         obd.skip = true;

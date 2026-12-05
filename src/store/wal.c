@@ -245,15 +245,24 @@ int wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
         w->batch_mono = mono_ns();
         w->batch_samples = 0;
     }
+    if (kind == REC_SAMPLE && w->batch_samples >= WAL_BATCH_MAX) return -1;
     if (append(w, kind, src, mono, wall, body, body_len) != 0) return -1;
     if (kind == REC_SAMPLE) w->batch_samples++;
     return 0;
 }
 
+int wal_set_batch(wal_t *w, uint64_t ns, uint32_t cap)
+{
+    if (ns == 0 || cap == 0 || cap > WAL_BATCH_MAX) return -1;
+    w->batch_ns = ns;
+    w->batch_cap = cap;
+    return 0;
+}
+
 bool wal_due(const wal_t *w, uint64_t now_mono_ns)
 {
-    return w->open_batch && (w->batch_samples >= WAL_BATCH_SAMPLES ||
-                             now_mono_ns - w->batch_mono >= WAL_BATCH_NS);
+    return w->open_batch && (w->batch_samples >= w->batch_cap ||
+                             now_mono_ns - w->batch_mono >= w->batch_ns);
 }
 
 static void drop_batch(wal_t *w)
@@ -289,7 +298,6 @@ int wal_commit(wal_t *w)
               strerror(errno));
         goto undo;
     }
-
     w->seg_bytes += w->len;
     w->len = 0;
     w->open_batch = false;
@@ -319,6 +327,8 @@ int wal_open(wal_t *w, const char *dir, uint8_t src, uint8_t flags)
     w->fd = -1;
     w->src = src;
     w->flags = flags;
+    w->batch_ns = WAL_BATCH_NS;
+    w->batch_cap = WAL_BATCH_SAMPLES;
     if (snprintf(w->dir, sizeof w->dir, "%s", dir) >= (int)sizeof w->dir) {
         LOG_E("wal_dir_too_long dir=%s", dir);
         return -1;
