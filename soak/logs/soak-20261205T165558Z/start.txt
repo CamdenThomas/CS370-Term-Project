@@ -1,0 +1,99 @@
+carwatch soak start record, written by scripts/soak_start.sh. Raw: do not edit.
+soak         soak-20261205T165558Z
+t0_epoch     1796489758
+t0_utc       2026-12-05T16:55:58Z
+t0_local     Sat 2026-12-05 09:55 MST
+end_local    Mon 2026-12-07 09:55 MST   (T0 + 48 h)
+main         4186c81b9a2d7308e6a46e03db65edaf97e9f601 (the merged main when the soak started)
+pi           camden@raspberrypi.local
+head         c46423b02afa73ae94d9c03f0f1072e7e5f37465
+tree         clean
+uname        Linux raspberrypi 6.18.65+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64 GNU/Linux
+odometer     140604 mi
+clock        trusted=1 source=rtc time=2026-12-05T16:28:50Z
+clock_offset 0 s (Pi minus laptop, before the start)
+errors       0 ERROR line(s) in the shakedown boot (started anyway: no)
+
+== status at the end of the shakedown, before the start ==
+proc name="supervisor" state="up" pid=680 uptime_s=1548 restarts=0 rss_kb=1804 cpu_pct=0.0 src="live"
+proc name="storaged" state="up" pid=694 uptime_s=1548 restarts=0 rss_kb=1692 cpu_pct=0.2 src="live"
+proc name="obdd" state="up" pid=695 uptime_s=1548 restarts=0 rss_kb=1484 cpu_pct=0.2 src="live"
+proc name="analyzed" state="up" pid=696 uptime_s=1548 restarts=0 rss_kb=2756 cpu_pct=0.0 src="live"
+proc name="statusd" state="up" pid=697 uptime_s=1548 restarts=0 rss_kb=1856 cpu_pct=0.0 src="live"
+ring name="obd" depth=15 capacity=4096 src="live"
+box state="running" light="green_pulse" dongle="up" time_trusted=1 src="live"
+srcmix live=37195 replay=0 synth=0 src="live"
+ok
+
+== status after the start ==
+proc name="supervisor" state="up" pid=5688 uptime_s=32 restarts=0 rss_kb=1744 cpu_pct=0.1 src="live"
+proc name="storaged" state="up" pid=5691 uptime_s=32 restarts=0 rss_kb=1608 cpu_pct=0.1 src="live"
+proc name="obdd" state="up" pid=5692 uptime_s=32 restarts=0 rss_kb=1480 cpu_pct=0.0 src="live"
+proc name="analyzed" state="up" pid=5693 uptime_s=32 restarts=0 rss_kb=1784 cpu_pct=0.0 src="live"
+proc name="statusd" state="up" pid=5694 uptime_s=32 restarts=0 rss_kb=1776 cpu_pct=0.0 src="live"
+ring name="obd" depth=25 capacity=4096 src="live"
+box state="running" light="green_pulse" dongle="up" time_trusted=1 src="live"
+srcmix live=142 replay=0 synth=0 src="live"
+ok
+
+== journal of the shakedown boot, last 60 lines ==
+2026-12-05T16:28:52.486Z INFO  supervisor src=live   pid=680 event code=0x0102 src=live name=statusd pid=697 start=1
+2026-12-05T16:28:52.546Z INFO  storaged   src=live   pid=694 start format=CWR1 dir=/var/lib/carwatch/log commit_ms=1000 batch_samples=64
+2026-12-05T16:28:52.546Z INFO  storaged   src=live   pid=694 clock trusted=1 state=/run/carwatch-clock.state (trusted=1 source=rtc time=2026-12-05T16:28:50Z)
+2026-12-05T16:28:52.546Z INFO  storaged   src=live   pid=694 event_socket_listening path=/run/carwatch/events.sock
+2026-12-05T16:28:52.549Z INFO  analyzed   src=live   pid=696 start dir=/var/lib/carwatch/log src=live once=0
+2026-12-05T16:28:52.549Z INFO  analyzed   src=live   pid=696 heartbeat rss_kib=1852 events=0 drops=0
+2026-12-05T16:28:52.551Z INFO  obdd       src=live   pid=695 start port=/dev/obd events=/run/carwatch/events.sock
+2026-12-05T16:28:52.551Z WARN  obdd       src=live   pid=695 tty_open_failed path=/dev/obd errno=113 (No route to host)
+2026-12-05T16:28:52.551Z WARN  obdd       src=live   pid=695 connect_failed attempt=1 status=link_lost retry_ms=1000
+2026-12-05T16:28:52.557Z INFO  statusd    src=synth  pid=697 listening on 192.168.4.1:8080
+2026-12-05T16:28:52.557Z INFO  statusd    src=synth  pid=697 heartbeat rss_kib=1924 events=0 drops=0
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 event_socket_up path=/run/carwatch/events.sock queued=5
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 heartbeat rss_kib=1860 events=0 drops=0
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 event code=0x0105 src=live name=supervisor pid=680 utime_ms=10 stime_ms=0 rss_kib=1804
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 child name=storaged state=running pid=694 starts=1
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 event code=0x0105 src=live name=storaged pid=694 utime_ms=0 stime_ms=0 rss_kib=1668
+2026-12-05T16:28:52.586Z INFO  supervisor src=live   pid=680 child name=obdd state=running pid=695 starts=1
+2026-12-05T16:28:52.587Z INFO  supervisor src=live   pid=680 event code=0x0105 src=live name=obdd pid=695 utime_ms=0 stime_ms=0 rss_kib=1484
+2026-12-05T16:28:52.587Z INFO  supervisor src=live   pid=680 child name=analyzed state=running pid=696 starts=1
+2026-12-05T16:28:52.587Z INFO  supervisor src=live   pid=680 event code=0x0105 src=live name=analyzed pid=696 utime_ms=0 stime_ms=0 rss_kib=1732
+2026-12-05T16:28:52.587Z INFO  supervisor src=live   pid=680 child name=statusd state=running pid=697 starts=1
+2026-12-05T16:28:52.587Z INFO  supervisor src=live   pid=680 event code=0x0105 src=live name=statusd pid=697 utime_ms=0 stime_ms=0 rss_kib=1856
+2026-12-05T16:28:52.602Z INFO  obdd       src=live   pid=695 heartbeat rss_kib=1736 events=0 drops=0
+2026-12-05T16:28:53.290Z INFO  analyzed   src=live   pid=696 verdict kind=features from=supported cool=05,0F,46,04,0D airfuel=06,07,0B,10,0C,15,24
+2026-12-05T16:28:53.292Z INFO  analyzed   src=live   pid=696 verdict kind=bin_ready bin=r0/l1/c2 ready=1
+2026-12-05T16:28:53.366Z INFO  analyzed   src=live   pid=696 verdict kind=alert area=cooling pid=- score=125.8 bin=r0/l1/c2 secs=15.0 why=residual boot=12 wall_s=1796444701
+2026-12-05T16:28:53.377Z INFO  storaged   src=live   pid=694 recovered path=/var/lib/carwatch/log/log-0000000000000000.cwr bytes=2949529 kept=2949529 truncated=0 samples_lost=0 clean=0
+2026-12-05T16:28:53.379Z INFO  analyzed   src=live   pid=696 verdict kind=trend area=cooling slope_per_day=14.8771 mean=16.773 drives=3 boot=12 wall_s=1796444479
+2026-12-05T16:28:53.379Z INFO  analyzed   src=live   pid=696 verdict kind=trend area=airfuel slope_per_day=1.0728 mean=1.918 drives=3 boot=12 wall_s=1796444479
+2026-12-05T16:28:53.379Z INFO  analyzed   src=live   pid=696 verdict kind=trend area=unknown slope_per_day=9.7520 mean=11.267 drives=3 boot=12 wall_s=1796444479
+2026-12-05T16:28:53.381Z INFO  analyzed   src=live   pid=696 caught_up records=48411 batches=1884 ignored_other_src=0 snapshots=723 skipped=0 scored=319 learned=271 bins_ready=1 alerts=1 clears=0 state=alert
+2026-12-05T16:28:53.473Z INFO  storaged   src=live   pid=694 wal_open dir=/var/lib/carwatch/log boot_id=21 prev_end=1 next_seq=52182
+2026-12-05T16:28:53.530Z INFO  storaged   src=live   pid=694 draining prev_end=1 skip_obd=0/0
+2026-12-05T16:28:53.531Z INFO  storaged   src=live   pid=694 event_client_connected slot=0
+2026-12-05T16:28:53.531Z INFO  storaged   src=live   pid=694 heartbeat rss_kib=1760 events=0 drops=0
+2026-12-05T16:29:00.441Z INFO  obdd       src=live   pid=695 event code=0x0201 src=live adapter="ELM327 v1.4b" protocol="AUTO, ISO 15765-4 (CAN 11/500)" voltage=14.4V vin_hash=16d15766b381
+2026-12-05T16:29:00.441Z INFO  obdd       src=live   pid=695 event code=0x020e src=live n=43 pids=01,03,04,05,06,07,0B,0C,0D,0E,0F,10,11,13,15,1C,1F,21,24,2C,2D,2E,2F,30,31,32,33,34,3C,41,42,43,44,45,46,47,49,4A,4C,4D,4E,51,5A
+2026-12-05T16:29:00.441Z INFO  storaged   src=live   pid=694 event_client_connected slot=1
+2026-12-05T16:29:00.554Z INFO  obdd       src=live   pid=695 event code=0x0202 src=live 13=03 1C=03 51=01
+2026-12-05T16:29:00.554Z INFO  obdd       src=live   pid=695 polling pids=40 fast=2 src=live
+2026-12-05T16:29:00.602Z INFO  supervisor src=live   pid=680 event code=0x0106 src=live from=booting to=running
+2026-12-05T16:29:01.887Z INFO  analyzed   src=live   pid=696 event code=0x0406 src=live area=cooling slope_per_day=11.3951 mean=9.733 drives=4 boot=13 wall_s=1796445623
+2026-12-05T16:29:01.887Z INFO  analyzed   src=live   pid=696 event code=0x0406 src=live area=airfuel slope_per_day=-0.1421 mean=0.351 drives=4 boot=13 wall_s=1796445623
+2026-12-05T16:29:01.887Z INFO  analyzed   src=live   pid=696 event code=0x0406 src=live area=unknown slope_per_day=4.7684 mean=5.815 drives=4 boot=13 wall_s=1796445623
+2026-12-05T16:29:01.891Z INFO  storaged   src=live   pid=694 event_client_connected slot=2
+2026-12-05T16:33:52.559Z INFO  obdd       src=live   pid=695 obd_stats requests=7905 ok=7905 nodata=0 bad=0 other=0 resynced=0 rate_per_s=26.3 interval_s=300 busy_s=292 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=58
+2026-12-05T16:33:52.559Z INFO  obdd       src=live   pid=695 event code=0x020f src=live requests=7905 ok=7905 nodata=0 bad=0 other=0 resynced=0 rate_per_s=26.3 interval_s=300 busy_s=292 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=58
+2026-12-05T16:33:53.549Z INFO  storaged   src=live   pid=694 store_stats commits=275 bytes=492430 samples=7912 fsync_us_p50=12287 fsync_us_p99=3145727 fsync_us_max=4179641 lag_ms_p50=655 lag_ms_p99=5195 lag_ms_max=5195 commit_ms=1000 batch_samples=64
+2026-12-05T16:38:52.589Z INFO  obdd       src=live   pid=695 obd_stats requests=7103 ok=7103 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.7 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=111
+2026-12-05T16:38:52.589Z INFO  obdd       src=live   pid=695 event code=0x020f src=live requests=7103 ok=7103 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.7 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=111
+2026-12-05T16:38:53.564Z INFO  storaged   src=live   pid=694 store_stats commits=285 bytes=447268 samples=7099 fsync_us_p50=8191 fsync_us_p99=786431 fsync_us_max=812410 lag_ms_p50=655 lag_ms_p99=1572 lag_ms_max=2654 commit_ms=1000 batch_samples=64
+2026-12-05T16:43:52.598Z INFO  obdd       src=live   pid=695 obd_stats requests=6981 ok=6981 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.3 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=170
+2026-12-05T16:43:52.598Z INFO  obdd       src=live   pid=695 event code=0x020f src=live requests=6981 ok=6981 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.3 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=170
+2026-12-05T16:43:53.974Z INFO  storaged   src=live   pid=694 store_stats commits=288 bytes=441120 samples=6980 fsync_us_p50=10239 fsync_us_p99=40959 fsync_us_max=1261231 lag_ms_p50=655 lag_ms_p99=1048 lag_ms_max=2275 commit_ms=1000 batch_samples=64
+2026-12-05T16:48:52.621Z INFO  obdd       src=live   pid=695 obd_stats requests=7091 ok=7091 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.6 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=72
+2026-12-05T16:48:52.621Z INFO  obdd       src=live   pid=695 event code=0x020f src=live requests=7091 ok=7091 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.6 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=72
+2026-12-05T16:48:53.979Z INFO  storaged   src=live   pid=694 store_stats commits=288 bytes=448848 samples=7118 fsync_us_p50=8191 fsync_us_p99=40959 fsync_us_max=249719 lag_ms_p50=655 lag_ms_p99=1048 lag_ms_max=2278 commit_ms=1000 batch_samples=64
+2026-12-05T16:53:52.633Z INFO  obdd       src=live   pid=695 obd_stats requests=7008 ok=7008 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.4 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=69
+2026-12-05T16:53:52.633Z INFO  obdd       src=live   pid=695 event code=0x020f src=live requests=7008 ok=7008 nodata=0 bad=0 other=0 resynced=0 rate_per_s=23.4 interval_s=300 busy_s=300 reply_ms_p50=49 reply_ms_p99=57 reply_ms_max=69
+2026-12-05T16:53:54.033Z INFO  storaged   src=live   pid=694 store_stats commits=286 bytes=440996 samples=6984 fsync_us_p50=8191 fsync_us_p99=262143 fsync_us_max=1154564 lag_ms_p50=655 lag_ms_p99=1310 lag_ms_max=2176 commit_ms=1000 batch_samples=64
