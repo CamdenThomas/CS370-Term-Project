@@ -220,6 +220,13 @@ echo "kernel: $UNAME"
 echo "service: $ACTIVE"
 [ "$ACTIVE" = active ] ||
     die "carwatch.service is '$ACTIVE', not active. On the Pi: journalctl -u carwatch -b"
+LOGFS=$(pi "findmnt -n -o FSTYPE -T $LOG" || true)
+echo "log filesystem: ${LOGFS:-unknown}"
+case "$LOGFS" in
+    ""|overlay|tmpfs)
+        die "the log directory $LOG is on '${LOGFS:-nothing}': in RAM it would not survive" \
+            "a key-off. On the Pi: scripts/rofs.sh status" ;;
+esac
 case "$HEAD" in
     "$FREEZE"*) echo "this is the freeze commit $FREEZE" ;;
     *)
