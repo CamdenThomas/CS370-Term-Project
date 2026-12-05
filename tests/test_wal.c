@@ -157,8 +157,8 @@ static void test_every_cut_recovers_the_committed_prefix(void)
     free(w);
 }
 
-/* expbatch (#165): the batch policy is settable, bad settings change nothing, and a
- * 512-sample batch fits the buffer. */
+/* expbatch (#165): the batch policy is settable, bad settings change nothing, a 512-sample
+ * batch fits the buffer, and every commit and every durable sample is timed. */
 static void test_batch_policy_and_timing(void)
 {
     char dir[256];
@@ -178,6 +178,7 @@ static void test_batch_policy_and_timing(void)
 
     /* Ten seconds and the largest cap: the time decides, not the count. */
     CHECK(wal_set_batch(w, 10000000000ull, WAL_BATCH_MAX) == 0, "10 s, 512");
+    wal_stats_reset(w);
     for (unsigned i = 0; i < 300; i++)
         CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == 0, "add");
     CHECK(!wal_due(w, w->batch_mono + 9000000000ull), "not due at 9 s");
@@ -189,12 +190,18 @@ static void test_batch_policy_and_timing(void)
           "the 513th sample waits for the commit");
     CHECK(wal_due(w, w->batch_mono), "due at the cap whatever the time");
     CHECK(wal_commit(w) == 0, "commit 512");
+    CHECK(w->stats.commits == 1 && w->stats.fsync_us.n == 1, "one fsync timed");
+    CHECK(w->stats.lag_us.n == WAL_BATCH_MAX, "every durable sample's lag recorded");
+    CHECK(w->stats.bytes > (uint64_t)WAL_BATCH_MAX * 56u, "bytes written counted");
 
     /* Per record: one sample is a batch. */
     CHECK(wal_set_batch(w, WAL_BATCH_NS, 1) == 0, "per record");
     CHECK(wal_add(w, REC_SAMPLE, SRC_SYNTH, mono_ns(), 0, &s, sizeof s) == 0, "add one");
     CHECK(wal_due(w, w->batch_mono), "due after one sample");
     CHECK(wal_commit(w) == 0, "commit one");
+    CHECK(w->stats.commits == 2 && w->stats.lag_us.n == WAL_BATCH_MAX + 1, "timed too");
+    wal_stats_reset(w);
+    CHECK(w->stats.commits == 0 && w->stats.lag_us.n == 0, "reset clears the stats");
 
     CHECK(wal_close(w, REC_SHUT_OPERATOR) == 0, "close");
     CHECK(wal_open(w, dir, SRC_SYNTH, 0) == 0, "reopen");

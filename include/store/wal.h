@@ -10,6 +10,7 @@
 #define CARWATCH_WAL_H
 
 #include "common/events.h"
+#include "common/hist.h"
 #include "store/record.h"
 
 #include <stdbool.h>
@@ -40,6 +41,15 @@ typedef struct {
     uint64_t ring_seq;            /* last committed WAL_EV_RING_SEQ */
 } wal_scan_t;
 
+/* What the commits since the last wal_stats_reset cost: each fsync's time, and for each
+ * sample the time from its capture (its mono_ns) to its batch's fsync returning. */
+typedef struct {
+    uint32_t commits;
+    uint64_t bytes;               /* written to the log */
+    hist_t   fsync_us;
+    hist_t   lag_us;              /* sample capture to durable */
+} wal_stats_t;
+
 typedef struct {
     char       dir[200];
     int        fd;
@@ -57,6 +67,8 @@ typedef struct {
     uint32_t   batch_samples;
     uint64_t   batch_ns;          /* commit a batch this old (default WAL_BATCH_NS) */
     uint32_t   batch_cap;         /* or holding this many samples (default 64) */
+    uint64_t   sample_mono[WAL_BATCH_MAX];   /* the open batch's samples' capture times */
+    wal_stats_t stats;
     size_t     len;
     uint8_t    buf[WAL_BUF_BYTES];
 } wal_t;
@@ -77,6 +89,8 @@ int  wal_add(wal_t *w, uint16_t kind, uint8_t src, uint64_t mono, uint64_t wall,
  * D-035's 64 and one second. Returns 0, or -1 (changing nothing) unless 1 <= cap <=
  * WAL_BATCH_MAX and ns > 0. */
 int  wal_set_batch(wal_t *w, uint64_t ns, uint32_t cap);
+
+void wal_stats_reset(wal_t *w);
 
 /* True when the open batch holds batch_cap samples or is batch_ns old (D-035). */
 bool wal_due(const wal_t *w, uint64_t now_mono_ns);

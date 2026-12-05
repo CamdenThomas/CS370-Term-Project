@@ -10,7 +10,10 @@
  *
  *   storaged [--dir DIR] [--src live|replay|synth] [--events PATH]
  *            [--commit-ms 1..60000] [--batch-samples 1..512]
-
+ *
+ * At every heartbeat and at a clean stop it logs a store_stats line: commits, bytes
+ * written, and the fsync time and the capture-to-durable lag of every sample since the
+ * last such line, as p50, p99 and max (EVALUATION 2 and 6.3).
  *
  * --src labels storaged's own records (boot, shutdown, events); every sample and every
  * received event keeps the label its sender gave it. Without the event socket storaged
@@ -48,6 +51,20 @@ static long parse_range(const char *s, long lo, long hi)
     long v = strtol(s, &end, 10);
     if (errno != 0 || end == s || *end != '\0' || v < lo || v > hi) return -1;
     return v;
+}
+
+/* One line of what the commits since the last one cost, then a fresh count. */
+static void log_store_stats(wal_t *w)
+{
+    const wal_stats_t *st = &w->stats;
+    LOG_I("store_stats commits=%u bytes=%" PRIu64 " samples=%u fsync_us_p50=%" PRIu64
+          " fsync_us_p99=%" PRIu64 " fsync_us_max=%" PRIu64 " lag_ms_p50=%" PRIu64
+          " lag_ms_p99=%" PRIu64 " lag_ms_max=%" PRIu64 " commit_ms=%" PRIu64
+          " batch_samples=%u", st->commits, st->bytes, st->lag_us.n,
+          hist_pct(&st->fsync_us, 50), hist_pct(&st->fsync_us, 99), st->fsync_us.max_us,
+          hist_pct(&st->lag_us, 50) / 1000u, hist_pct(&st->lag_us, 99) / 1000u,
+          st->lag_us.max_us / 1000u, w->batch_ns / 1000000u, w->batch_cap);
+    wal_stats_reset(w);
 }
 
 static void on_signal(int sig) { (void)sig; g_stop = 1; }
@@ -255,6 +272,7 @@ int main(int argc, char **argv)
         uint64_t now = mono_ns();
         if (now >= next_beat) {
             log_heartbeat(samples, ring_overruns(obd.ring));
+            log_store_stats(w);
             next_beat = now + HEARTBEAT_NS;
         }
         if (added == 0 && ev_added == 0) {
@@ -271,6 +289,7 @@ int main(int argc, char **argv)
     if (wal_commit(w) == 0 && obd.taken > 0)
         (void)ring_release(obd.ring, obd.taken);
     rc = wal_close(w, REC_SHUT_SIGNAL) == 0 ? 0 : 1;
+    log_store_stats(w);
     LOG_I("stop samples=%" PRIu64 " events=%" PRIu64 " events_refused=%" PRIu64 " clean=%d",
           samples, events, rx.refused, rc == 0);
 

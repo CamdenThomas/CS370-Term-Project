@@ -127,7 +127,7 @@ static int exit_status(pid_t pid)
 }
 
 /* expbatch (#165): out-of-range batch settings are refused before anything is opened, and
- * a per-record run says its policy in its start line. */
+ * a per-record run logs a store_stats line at its clean stop that says so. */
 static void test_batch_options(ring_t *obd, const char *dir)
 {
     char out[512];
@@ -150,13 +150,19 @@ static void test_batch_options(ring_t *obd, const char *dir)
     CHECK(f != NULL, "its output");
     if (f == NULL) return;
     char line[1024];
-    bool start = false;
+    bool start = false, stats = false;
     while (fgets(line, sizeof line, f) != NULL) {
         if (strstr(line, "start format=CWR1") && strstr(line, "commit_ms=50 batch_samples=1"))
             start = true;
+        const char *p = strstr(line, "store_stats commits=");
+        unsigned commits = 0;
+        if (p != NULL && sscanf(p, "store_stats commits=%u", &commits) == 1 &&
+            commits >= 20 && strstr(line, "batch_samples=1") && strstr(line, "lag_ms_p99="))
+            stats = true;
     }
     (void)fclose(f);
     CHECK(start, "the start line names the batch policy");
+    CHECK(stats, "the stop's store_stats line counts a commit per sample");
     (void)unlink(out);
 }
 
