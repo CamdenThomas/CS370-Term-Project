@@ -178,9 +178,10 @@ int main(void)
     CHECK(find(&got, tmark, ANA_EV_TREND) != NULL &&
           find(&got, tmark, ANA_EV_TREND)->boot_id == g_boot - 1u,
           "the open drive closed at the boot change");
-    int after = got.n;
-    ana_end_drive(&g_a);   /* the untrusted drive, now emptied, again: nothing */
-    CHECK(got.n == after && g_a.trend[ANA_G_COOL].n == 7, "an untrusted drive is held out");
+    bool untrusted_trend = false;
+    for (int i = tmark; i < got.n; i++)
+        untrusted_trend |= got.ev[i].kind == ANA_EV_TREND && got.ev[i].boot_id == g_boot;
+    CHECK(!untrusted_trend && g_a.trend[ANA_G_COOL].n == 7, "an untrusted drive is held out");
 
     CHECK(got.n < 64, "no event was lost to this test's buffer");
     CHECK(strcmp(ana_area_name(AREA_AIRFUEL), "airfuel") == 0 &&
