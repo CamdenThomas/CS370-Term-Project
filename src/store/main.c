@@ -40,7 +40,7 @@
  * waiting for the hour or a clean stop would be lost with most drives. */
 #define STATS_NS     (300ull * 1000000000ull)
 #define IDLE_NS      20000000L                   /* poll the ring every 20 ms when idle */
-/* Events per batch. Room for these beside 64 samples is in WAL_BUF_BYTES' slack of 32
+/* Events per batch. Room for these beside a full batch is in WAL_BUF_BYTES' slack of 32
  * records, so events can never crowd samples out of a batch. A few arrive per drive. */
 #define EVENTS_PER_BATCH 16u
 
