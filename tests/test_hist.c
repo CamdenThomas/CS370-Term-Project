@@ -71,6 +71,12 @@ static void test_huge_values_are_bounded_by_the_max(void)
     hist_add(&h, 4000000000000ull);   /* 46 days: past the last bucket */
     CHECK(hist_pct(&h, 100) == 4000000000000ull, "the last bucket answers the true max");
     CHECK(hist_pct(&h, 50) >= 10 && hist_pct(&h, 50) <= 12, "and the rest are untouched");
+
+    /* Past about 235 s the last bucket answers the max, however far above it is. */
+    hist_reset(&h);
+    for (int i = 0; i < 99; i++) hist_add(&h, 250000000u);   /* 250 s */
+    hist_add(&h, 900000000u);                                /* 900 s */
+    CHECK(hist_pct(&h, 50) == 900000000u, "the documented overstatement, and only there");
 }
 
 int main(void)

@@ -5,8 +5,8 @@
  * Four buckets per power of two, so a bucket is at most a quarter of its lower edge wide;
  * values 0 to 7 are exact. A percentile answers the upper edge of the bucket that holds
  * it, capped by the true max, so it is never below the true value and at most a quarter
- * above it. Values past the last bucket (about 4.5 minutes) share it, still capped by the
- * max.
+ * above it, for values under about 235 s. Values from there on share the last bucket,
+ * whose percentile is the true max.
  */
 #ifndef CARWATCH_HIST_H
 #define CARWATCH_HIST_H
@@ -18,7 +18,6 @@
 typedef struct {
     uint32_t n;
     uint64_t max_us;
-    uint64_t sum_us;
     uint32_t b[HIST_BUCKETS];
 } hist_t;
 

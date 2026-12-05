@@ -31,7 +31,6 @@ void hist_add(hist_t *h, uint64_t us)
 {
     h->b[bucket_of(us)]++;
     h->n++;
-    h->sum_us += us;
     if (us > h->max_us) h->max_us = us;
 }
 
