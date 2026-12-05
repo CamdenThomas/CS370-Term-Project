@@ -174,11 +174,11 @@ by 8 pm 2026-12-07 to end before submission.
       2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
 - [x] M2 question: PID_SURVEY.md records the VIN hash only, or the raw VIN too? (Camden,
       2026-12-04: the hash only) `vinsurvey` <!-- #158 -->
-- [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works (cut
+- [x] M2 hardware: try obdlog --gps on the Mac once; record whether it works (cut
       2026-12-04, Camden: stale, nothing uses GPS) `gpstest` <!-- #159 -->
 - [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
       transcripts, the capture video `m2format` <!-- #161 -->
-- [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
+- [x] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
       (Camden, 2026-12-04: as built, events over D-042's socket into storaged's batches)
       `verdictpath` <!-- #162 -->
 - [x] M2 docs: name obdctl's five verbs and the supervisor socket protocol `ipcspec` <!--
@@ -275,7 +275,7 @@ by 8 pm 2026-12-07 to end before submission.
       sensor of our own `probering` <!-- #189 -->
 - [x] M3 process: mount the Pi's root filesystem read-only, so a key-off cannot corrupt
       it; only the log partition is written `rofs` <!-- #190 -->
-- [ ] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
+- [x] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       (cut 2026-12-04, Camden: stale, M3 is past) `m3venue` <!-- #178 -->
 - [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
 
