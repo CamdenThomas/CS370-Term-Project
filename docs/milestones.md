@@ -16,12 +16,12 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M | Deliverable | Week | Due | Team hrs | Progress |
 | --- | --- | --- | --- | --- | --- |
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
-| M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | 🟡 20/23 |
-| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 31/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 21/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 16/46 |
+| M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
+| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 36/53 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 31/39 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 20/46 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 2/6 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/6 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -60,13 +60,13 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] **Risk named plainly** <!-- #119 -->
 - [x] **Both partners' transcripts copied to `partners/<name>/transcripts/`** `tx1` <!--
       #17 -->
-- [ ] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
+- [x] **Hardware ordered (`docs/HARDWARE.md`): the dongle is bought; a USB-C cable and
       meter, two microSD cards** `order` <!-- #4 -->
 - [x] M1 hardware: supported-PID survey on the Outback (cut) `pidsub` @camden <!-- #11 -->
-- [ ] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
+- [x] M1 hardware: supported-PID survey on the Honda `pidhonda` <!-- #12 -->
 - [x] M1 decision: is analog oil pressure available? If not, what replaces diagnostic #1?
       (cut, D-021) `oilq` <!-- #13 -->
-- [ ] M1 review: Lance reviews docs/PROBLEM.md against the phone-app test `memorev` <!--
+- [x] M1 review: Lance reviews docs/PROBLEM.md against the phone-app test `memorev` <!--
       #16 -->
 - [x] M1 docs: factor the plug-in product design through the repo `productform` @camden
       <!-- #86 -->
@@ -99,18 +99,18 @@ by 8 pm 2026-12-07 to end before submission.
 
 ## M2 — Design document; both sensors electrically alive; **baseline collection starts**
 
-- [ ] **`docs/DESIGN.md` complete: every handout §8 section, five pages or fewer**
+- [x] **`docs/DESIGN.md` complete: every handout §8 section, five pages or fewer**
       `designdoc` <!-- #28 -->
 - [x] **Both sensors alive: real Mode 01 replies from a real car, captured and committed
       (`captures/forester/20261028T220659.957/`)** `firstcap` <!-- #20 -->
 - [ ] **Baseline data collection started on a real car; the model learns normal from it**
       `baseline` <!-- #21 -->
-- [ ] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
-- [ ] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
+- [x] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
+- [x] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
       `profmail` <!-- #131 -->
 - [x] M2 docs: record the box redesign as D-022 to D-031 and bring every doc in line
       `boxdocs` <!-- #132 -->
-- [ ] M2 hardware: Bluetooth OBD2 adapter bring-up on the Pi, no car `bench` <!-- #18 -->
+- [x] M2 hardware: Bluetooth OBD2 adapter bring-up on the Pi, no car `bench` <!-- #18 -->
 - [x] M2 hardware: supported-PID survey on the 2008 Forester, with protocol and VIN
       `pidforester` <!-- #133 -->
 - [x] M2 hardware: two-node bench CAN bus — prove frames move before a car is attached
@@ -172,7 +172,7 @@ by 8 pm 2026-12-07 to end before submission.
       `vinsurvey` <!-- #158 -->
 - [ ] M2 hardware: try obdlog --gps on the Mac once; record whether it works `gpstest`
       <!-- #159 -->
-- [ ] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
+- [x] M2 submit: upload the zip to Canvas by 8 pm 2026-10-28: DESIGN.md as PDF, the
       transcripts, the capture video `m2format` <!-- #161 -->
 - [ ] M2 decision: how verdicts and supervisor events reach storage (D-031's open item)
       `verdictpath` <!-- #162 -->
@@ -200,7 +200,7 @@ by 8 pm 2026-12-07 to end before submission.
 
 - [ ] **`obdd` → ring → `storaged` → disk, end to end, on a real car** `m3demo` <!-- #47
       -->
-- [ ] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
+- [x] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [ ] **Overnight soak-style runs already happening at small scale** `nightly` <!-- #46
       -->
 - [x] **Replay harness runs a recorded capture through the real pipeline** `replay` <!--
@@ -234,10 +234,11 @@ by 8 pm 2026-12-07 to end before submission.
       `storerecover` <!-- #40 -->
 - [x] M3 supervisor: fork/exec, waitpid, fd hygiene across restart `supfork` <!-- #41 -->
 - [x] M3 supervisor: backoff and restart-storm guard `supbackoff` <!-- #42 -->
-- [ ] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
+- [x] M3 supervisor: drive the tri-color light from child health and verdicts `led` <!--
       #89 -->
-- [ ] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
-- [ ] M3 interface: obdctl UDS transport + status verb `obdstatus` <!-- #44 -->
+- [x] M3 common: wire hourly heartbeats through every daemon `heartbeat` <!-- #43 -->
+- [x] M3 interface: obdctl UDS transport + status verb (cut 2026-12-02: obdctl removed;
+      the supervisor answers `status` on ctl.sock, `ctlstatus`) `obdstatus` <!-- #44 -->
 - [x] M3 tools: fake OBD2 port — an ELM327 emulator on a pty, labeled synth `obdsim` <!--
       #90 -->
 - [x] M3 obd: `obdd --replay` reads obdlog JSONL captures into the ring at their recorded
@@ -247,20 +248,21 @@ by 8 pm 2026-12-07 to end before submission.
       `pilogger` <!-- #164 -->
 - [x] M3 supervisor: power-event handling and clean shutdown (cut 2026-10-28) `pwrmon`
       <!-- #145 -->
-- [ ] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
+- [x] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
       #146 -->
 - [ ] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream `wifiap` <!-- #147
       -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
 - [ ] M3 process: trimmed Pi image and boot-time measurement `bootimg` <!-- #149 -->
-- [ ] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
+- [x] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
       `provision` <!-- #176 -->
-- [ ] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
+- [x] M3 interface: `statusd` runs as a supervised child and is built by the Makefile
       (D-043) `statusd` <!-- #177 -->
-- [ ] M3 interface: `statusd` serves the real source, a client of the control socket, so
-      the page shows the car and not synth `realsource` <!-- #187 -->
-- [ ] M3 interface: `statusd` and its tests pass on macOS too; accept4, SOCK_NONBLOCK,
+- [x] M3 interface: `statusd` serves the real source, a client of the control socket, so
+      the page shows the car and not synth (cut 2026-12-02: statusd follows the log
+      instead, `realsrc`) `realsource` <!-- #187 -->
+- [x] M3 interface: `statusd` and its tests pass on macOS too; accept4, SOCK_NONBLOCK,
       /proc/self and SO_SNDBUF are Linux-only, so `make test` is red on a Mac (cut
       2026-11-08: C builds on the Pi and Linux CI only) `macbuild` <!-- #188 -->
 - [x] M3 store: drop the probe ring and the second log namespace now that there is no
@@ -269,11 +271,11 @@ by 8 pm 2026-12-07 to end before submission.
       it; only the log partition is written `rofs` <!-- #190 -->
 - [ ] M3 question: where the checkpoint demo runs with a live car, agreed with the TA
       `m3venue` <!-- #178 -->
-- [ ] M3 process: transcript copy-out `tx3` <!-- #48 -->
+- [x] M3 process: transcript copy-out `tx3` <!-- #48 -->
 
 ## M4 — Feature freeze; 48-hour soak begins
 
-- [ ] **Feature freeze: no new features after this line; bugs only** `freeze` <!-- #67 -->
+- [x] **Feature freeze: no new features after this line; bugs only** `freeze` <!-- #67 -->
 - [ ] **Mechanisms D and E implemented and measured** <!-- #122 -->
 - [ ] **Induced-fault captures recorded and labeled for each fault area (D-021)** <!--
       #123 -->
@@ -285,8 +287,9 @@ by 8 pm 2026-12-07 to end before submission.
       `soak1` <!-- #68 -->
 - [x] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
 - [x] M4 analysis: per-bin running mean and variance (Welford) `welford` <!-- #50 -->
-- [ ] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
-      `persist` <!-- #51 -->
+- [x] M4 analysis: A/B baseline checkpoints, and redo from the log after a power cut
+      (cut 2026-12-02: analyzed rebuilds from the whole log at start) `persist` <!-- #51
+      -->
 - [x] M4 analysis: multivariate residual (Mahalanobis distance) `mahal` <!-- #52 -->
 - [ ] M4 analysis: robust trend estimation (Theil-Sen), shown on the page, not claimed
       (2026-12-02) `trend` <!-- #53 -->
@@ -295,7 +298,8 @@ by 8 pm 2026-12-07 to end before submission.
       2026-10-28: no trained model) `train` <!-- #55 -->
 - [x] M4 analysis: C inference over our own weights (cut 2026-10-28: no trained model)
       `infer` <!-- #56 -->
-- [ ] M4 interface: remaining four obdctl verbs `obdrest` <!-- #57 -->
+- [x] M4 interface: remaining four obdctl verbs (cut 2026-12-02: obdctl removed)
+      `obdrest` <!-- #57 -->
 - [ ] M4 interface: read-only phone status page, with trends, over the box's own Wi-Fi
       `phoneview` <!-- #91 -->
 - [x] M4 question: Lance signs docs/API.md's reply records, changes from the synthetic
@@ -314,8 +318,8 @@ by 8 pm 2026-12-07 to end before submission.
       page statusd serves, or a server of its own `webplan` <!-- #232 -->
 - [ ] M4 question: Lance confirms the supervisor's handover to Camden (DESIGN.md §9)
       `suphandover` <!-- #233 -->
-- [ ] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
-      `expirq` <!-- #58 -->
+- [x] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
+      (cut 2026-10-28: mechanism B declined, no sensor of our own) `expirq` <!-- #58 -->
 - [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
       <!-- #59 -->
 - [ ] M4 experiment: supervision — kill -9 each child, time detection and recovery
@@ -384,7 +388,7 @@ one PROMPTLOG judgment call, one question from across the ownership boundary), a
 modification** (each partner alone at the keyboard makes one small unseen change to their
 own subsystem).
 
-- [ ] M6 demo: a running car with live sensors at the demo, since the box is off at rest
+- [x] M6 demo: a running car with live sensors at the demo, since the box is off at rest
       (cut 2026-12-02: the demo is the bench rig in CSB120) `democar` <!-- #153 -->
 - [x] M6 demo: sign up for a slot in CSB120 before signup closes on 2026-12-06 (booked:
       Monday 2026-12-14 at noon) `demoslot` <!-- #219 -->
