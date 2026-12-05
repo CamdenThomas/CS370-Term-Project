@@ -139,6 +139,8 @@ PIDS = {
     0x49: ("Accelerator pedal position D", "%", 1, lambda d: d[0] * 100 / 255),
     0x4A: ("Accelerator pedal position E", "%", 1, lambda d: d[0] * 100 / 255),
     0x4C: ("Commanded throttle actuator", "%", 1, lambda d: d[0] * 100 / 255),
+    0x4D: ("Time run with MIL on", "min", 2, _u16),
+    0x4E: ("Time since trouble codes cleared", "min", 2, _u16),
     0x5C: ("Engine oil temperature", "degC", 1, lambda d: d[0] - 40),
     0x5E: ("Engine fuel rate", "L/h", 2, lambda d: _u16(d) / 20),
 }

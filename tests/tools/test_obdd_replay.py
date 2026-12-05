@@ -1,6 +1,6 @@
 """obdd --replay through storaged (scripts/replay.sh, make replay): a capture's samples
-reach the log once each, with the label the rule gives them, the value obdlog decoded,
-and the capture's timing divided by the speed (Camden, 2026-11-08: the replay is C).
+reach the log once each, with the label the rule gives them, the value of each reply's
+raw bytes, and the capture's timing divided by the speed (Camden, 2026-11-08: the replay is C).
 
 Runs where make has built the daemons; skips elsewhere. Uses the real ring name, so it
 must not run on a box whose obdd is live.
@@ -16,6 +16,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cwlog  # noqa: E402
+import obdlib  # noqa: E402
 from test_obdd_e2e import BIN, RING, ROOT, read_log  # noqa: E402
 
 SYNTH = os.path.join(ROOT, "fixtures", "synth", "drive-cycle-synth.jsonl")
@@ -64,14 +65,20 @@ class Replay(unittest.TestCase):
         self.assertEqual(len(samples), len(want), "every sample of the capture, once")
         self.assertTrue(all(r.src == label for r in samples), "the label the rule gives")
 
-        # In order, with obdlog's value for every PID it decoded (NaN where it wrote null).
+        # In order, with the value of every reply: obdlog's where it decoded one, and where
+        # it wrote null, today's shared table's (tools/obdlib.py, the same formulas as
+        # src/obd/pid.c), which decodes PIDs added since the capture; NaN if neither has a
+        # formula.
         for rec, row in zip(samples, want):
             _mode, pid, value = rec.sample()
             self.assertEqual(pid, int(row["pid"], 16))
-            if row["val"] is None:
+            expect = row["val"]
+            if expect is None:
+                expect = obdlib.decode(pid, bytes.fromhex(row["raw"]))[0]
+            if expect is None:
                 self.assertNotEqual(value, value, f"PID {row['pid']} has no formula: NaN")
             else:
-                self.assertEqual(value, f32(row["val"]), f"PID {row['pid']} {row['raw']}")
+                self.assertEqual(value, f32(expect), f"PID {row['pid']} {row['raw']}")
 
         codes = [r.event()[0] for r in recs if r.kind == cwlog.EVENT]
         self.assertIn(EV_REPLAY, codes, "the replay says what it replayed")

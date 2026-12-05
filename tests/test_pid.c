@@ -96,6 +96,13 @@ static void test_decode(void)
     CHECK(decodes(0x04, full, 1, 100.0), "load scales 255 to 100 percent");
     static const uint8_t maf[] = { 0x01, 0x90 };
     CHECK(decodes(0x10, maf, 2, 4.0), "maf");
+    /* pid4e (#216): the car's own minute counters, the soak's run-time witness. */
+    static const uint8_t mins[] = { 0x01, 0x2C };
+    CHECK(decodes(0x4D, mins, 2, 300.0) && strcmp(obd_pid_unit(0x4D), "min") == 0 &&
+          strcmp(obd_pid_name(0x4D), "Time run with MIL on") == 0, "minutes with the MIL on");
+    CHECK(decodes(0x4E, mins, 2, 300.0) && strcmp(obd_pid_unit(0x4E), "min") == 0 &&
+          strcmp(obd_pid_name(0x4E), "Time since trouble codes cleared") == 0,
+          "minutes since codes were cleared");
     static const uint8_t o2[] = { 0x5A, 0xFF };
     CHECK(decodes(0x14, o2, 2, 0.45) && strcmp(obd_pid_unit(0x14), "V") == 0,
           "narrow-band O2 reports the voltage");

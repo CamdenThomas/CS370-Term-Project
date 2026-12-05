@@ -84,6 +84,12 @@ class Decode(unittest.TestCase):
     def test_maf(self):
         self.assertAlmostEqual(obdlib.decode(0x10, bytes([0x01, 0x90]))[0], 4.0)
 
+    def test_minute_counters(self):
+        # pid4e (#216): the car's own minute counters, the same as pid.c.
+        self.assertEqual(obdlib.decode(0x4D, bytes([0x01, 0x2C])), (300, "min"))
+        self.assertEqual(obdlib.decode(0x4E, bytes([0x01, 0x2C])), (300, "min"))
+        self.assertEqual(obdlib.pid_name(0x4E), "Time since trouble codes cleared")
+
     def test_narrowband_o2_reports_the_voltage(self):
         val, unit = obdlib.decode(0x14, bytes([0x5A, 0xFF]))
         self.assertAlmostEqual(val, 0.45)
