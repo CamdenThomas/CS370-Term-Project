@@ -255,6 +255,8 @@ static const pid_def_t k_pids[] = {
     { 0x49, 1, "Accelerator pedal position D", "%", f_pct },
     { 0x4A, 1, "Accelerator pedal position E", "%", f_pct },
     { 0x4C, 1, "Commanded throttle actuator", "%", f_pct },
+    { 0x4D, 2, "Time run with MIL on", "min", u16 },
+    { 0x4E, 2, "Time since trouble codes cleared", "min", u16 },
     { 0x5C, 1, "Engine oil temperature", "degC", f_temp },
     { 0x5E, 2, "Engine fuel rate", "L/h", f_fuel_rate },
 };
