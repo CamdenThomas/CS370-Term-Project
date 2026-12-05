@@ -17,11 +17,18 @@
 #   - installs carwatch-wifi.service (scripts/wifi_fallback.sh), which starts the access
 #     point when home Wi-Fi is not connected 60 s after boot or 30 s after it drops.
 #
+# pmf=1 turns protected management frames off for the access point, as nmcli's own hotspot
+# does: the Pi's brcmfmac driver is reported to fail to start an access point with them on.
+# Run this before scripts/rofs.sh on: with the read-only root, what it writes is gone at
+# the next boot. To try the access point without losing SSH, on the Pi:
+#   sudo systemd-run --on-active=1 sh -c 'nmcli con up carwatch-ap; sleep 180; nmcli con up "<home>"'
+# then join carwatch from the phone and open the page; after 3 minutes it goes back home.
+#
 # Running it again replaces the access point's password and changes nothing else twice.
 # Nothing takes effect on the network until the next boot, so an SSH session over home
 # Wi-Fi survives it. On home Wi-Fi the page is reached through SSH:
 #   ssh -L 8080:192.168.4.1:8080 camden@raspberrypi.local   # then http://localhost:8080
-# cspell:words nmcli dnsmasq nmconnection nonlocal ccmp keyfile
+# cspell:words nmcli dnsmasq nmconnection nonlocal ccmp keyfile brcmfmac eero
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,11 +48,15 @@ command -v nmcli >/dev/null || die "no nmcli: this Pi does not run NetworkManage
 systemctl is-active --quiet NetworkManager || die "NetworkManager is not running"
 nmcli -t -g GENERAL.DEVICE device show "$DEV" >/dev/null 2>&1 || die "no Wi-Fi device $DEV"
 
-HOME_CON=$(nmcli -t -f NAME,TYPE,DEVICE connection show --active |
-           awk -F: -v d="$DEV" '$2 == "802-11-wireless" && $3 == d { print $1; exit }')
+HOME_CON=$(nmcli -g GENERAL.CONNECTION device show "$DEV" 2>/dev/null || true)
 [ -n "$HOME_CON" ] && [ "$HOME_CON" != "$AP" ] ||
     die "$DEV is not on home Wi-Fi now: connect it first (the home network is kept as is)"
 echo "home Wi-Fi: $HOME_CON"
+# The box keeps 192.168.4.1 on home Wi-Fi too: a home network in 192.168.4.0/24 (eero's
+# default, for one) would have two hosts claim it.
+if ip -4 -o addr show dev "$DEV" | grep -v "inet ${ADDR%/*}/" | grep -q " inet 192\.168\.4\."; then
+    die "home Wi-Fi is 192.168.4.0/24, the box's own network: they would collide; nothing was changed"
+fi
 
 echo "The box's own network is '$SSID'. Its password: 8 to 63 letters, digits or . _ - + = @ #"
 read -r -s -p "Password: " P1 && echo
@@ -55,11 +66,11 @@ read -r -s -p "Again:    " P2 && echo
     die "the password must be 8 to 63 of: letters, digits, . _ - + = @ #; nothing was changed"
 
 echo "== DHCP for the phone (dnsmasq) =="
-command -v dnsmasq >/dev/null || sudo apt-get install -y dnsmasq-base
+dpkg -s dnsmasq-base >/dev/null 2>&1 || sudo apt-get install -y dnsmasq-base
 
 echo "== the access point connection, $AP =="
-UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null ||
-       cat /proc/sys/kernel/random/uuid)
+UUID=$(nmcli -t -g connection.uuid connection show "$AP" 2>/dev/null | head -n 1)
+[ -n "$UUID" ] || UUID=$(cat /proc/sys/kernel/random/uuid)
 sudo sh -c "umask 077 && cat > '$NM_DIR/$AP.nmconnection'" <<KEYFILE
 [connection]
 id=$AP
@@ -79,6 +90,7 @@ key-mgmt=wpa-psk
 proto=rsn
 pairwise=ccmp
 group=ccmp
+pmf=1
 psk=$P1
 
 [ipv4]
