@@ -256,8 +256,9 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #145 -->
 - [x] M3 supervisor: set the clock from the RTC at boot; flag invalid time `rtcboot` <!--
       #146 -->
-- [ ] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream (merged in #274;
-      ticked when the phone loads the page over it on the Pi) `wifiap` <!-- #147 -->
+- [x] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream (merged in #274;
+      Camden, 2026-12-04: the phone loaded the page from 192.168.4.1:8080 over it) `wifiap`
+      <!-- #147 -->
 - [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
       #148 -->
 - [x] M3 process: trimmed Pi image and boot-time measurement (cut 2026-12-04, Camden: no
