@@ -363,6 +363,9 @@ by 8 pm 2026-12-07 to end before submission.
       evidence comes from the container and CI (found 2026-12-03; Camden, 2026-12-07:
       EVALUATION §1 names the container as the sanitizer host) `sanitizer`
       <!-- #262 -->
+- [ ] M4 tests: `test_server`'s accept-pause case fails under valgrind only, so `make
+      memcheck` is red with 0 errors and 0 leaks in all 27 C test binaries (found
+      2026-12-07) `pause`
 - [x] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
