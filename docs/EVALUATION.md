@@ -22,6 +22,7 @@ how many trials. Enough for a TA to re-measure.
 | OS and kernel | `Linux raspberrypi 6.18.65+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64` |
 | Commit | `c46423b`, clean tree, building the same as the merged main `4186c81` |
 | Build | `make`: `-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wvla -O2 -g` |
+| Sanitizers | not on the Pi: its kernel's 39-bit address space is below ASan's fixed allocator address (board `sanitizer`). In the arm64 Linux container (Debian 12, gcc 12.2.0, valgrind 3.19.0) on `9c672a1`, 2026-12-07: `make asan` passes; valgrind on all 27 C test binaries: 0 errors, 0 leaks. `make memcheck` still fails: one assertion in `test_server`'s accept-pause case, which lowers the descriptor limit that valgrind emulates, fails under valgrind only (board `pause`) |
 | Car | 2008 Subaru Forester 2.5X, 140604 mi at the start |
 | Adapter | OBDLink LX (`ELM327 v1.4b`) over RFCOMM (`/dev/obd`, D-019), ISO 15765-4 CAN 11/500, 43 PIDs |
 | Data source per section | live, every section: the soak's log holds 436022 records, all `live` |

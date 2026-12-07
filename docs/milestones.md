@@ -358,9 +358,10 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #260 -->
 - [x] M4 docs: the PiRTC's backup cell is a CR1220 sold separately, not built in; and
       HARDWARE.md records the paired dongle `backup` <!-- #261 -->
-- [ ] M4 build: `make asan` cannot run on the Pi: its kernel's 39-bit address space
+- [x] M4 build: `make asan` cannot run on the Pi: its kernel's 39-bit address space
       (CONFIG_ARM64_VA_BITS=39) lies below ASan's fixed allocator address, so ASan
-      evidence comes from the container and CI (found 2026-12-03) `sanitizer`
+      evidence comes from the container and CI (found 2026-12-03; Camden, 2026-12-07:
+      EVALUATION §1 names the container as the sanitizer host) `sanitizer`
       <!-- #262 -->
 - [x] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
