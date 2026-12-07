@@ -1,0 +1,16 @@
+fault score: src=live, grace 5 min after each fault's end
+
+area      caught  named right  latency s (median)  target >= 80%
+sensor       1/4          1/4                  21  MISSED
+airfuel      0/4          0/4                   -  MISSED
+cool           -            -                   -  none induced
+
+confusion (rows: induced, columns: named by the first alert)
+            airfuel     cool   sensor     none
+sensor            0        0        1        3
+airfuel           0        0        0        4
+cool              0        0        0        0
+
+false alarms: 1 in 5.41 running hours = 1.85 per 10 h, target <= 1: MISSED
+  2026-12-05T17:38:55Z alert area=cooling
+box faults (EVALUATION 5, not scored here): 1

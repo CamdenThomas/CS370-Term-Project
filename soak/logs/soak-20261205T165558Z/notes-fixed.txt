@@ -1,0 +1,51 @@
+# notes-fixed.txt: notes.txt with only the changes tools/faultlog.py needs, made by
+# Claude on 2026-12-07 from Camden's decisions; notes.txt stays the raw record.
+#   - oil-cap lines: "HH:MM, vac, oil cap off" becomes "HH:MM vac on" (the leak starts
+#     when the cap comes off) and "oil cap on" becomes "vac off"; the note tags each as
+#     the small-leak group (Camden, 2026-12-06: decision b)
+#   - "dongle in" and "maf in" become "back", the end word faultlog knows
+#   - the two kill -9 lines become comments: a box fault the log's own events prove
+#     (EVALUATION 5), not a fault faultlog scores
+#   - "13:00 vac hose off" becomes a comment: the breather run is an attempt only, not
+#     scored (Camden, 2026-12-07)
+Sat 12-05
+# SOAK START, Sat 12-05 09:55 , ODO 123456
+Sun 12-06
+# refill gas
+# 10:55, warm, idle baseline 5 minutes
+# 10:55 —check all pass
+11:00 vac on  oil cap off; small-leak group (b)
+11:12 vac off  oil cap on
+11:22 vac on  oil cap off; small-leak group (b)
+11:32 vac off  oil cap on
+11:42 vac on  oil cap off; small-leak group (b)
+11:52 vac off  oil cap on
+12:02 vac on  oil cap off, oil cap blows air OUT at idle, not in; small-leak group (b)
+12:12 vac off  oil cap on
+# 12:22 key off, restart at home for Wi-Fi
+12:25 dongle out
+12:35 dongle back
+# 12:37 —check all pass
+# 12:45 kill obd
+# 12:45 kill obdd: restarted but failed, ring deleted at ssh logout (RemoveIPC); capture stopped
+# 12:51 FIX: loginctl enable-linger camden (Pi config, no code change)
+# 12:52 key cycle, obdd recovered, ring recreated
+# 12:54 —check all pass
+# 12:56 kill obdd, #2 (after linger fix)
+# 12:56 —check all pass
+# 13:00 vac hose off
+# 13:00 breather hose (top box, by the throttle) opened ~3 min: weak, trims +1.5, stopped
+# 13:15 vacuum test ended: no manifold hose safely accessible
+13:20 maf out
+# 13:20 idle normal check engine on
+13:30 maf back
+# 13:30 plug in killed engine instantly, started, idle normal engine light still on
+13:40 maf out
+# 13:55 key off to plug maf in to prevent stall, then uplug and restart
+13:55 maf back
+# 13:55 idle normal
+14:05 maf out
+14:15 maf back
+14:25 maf out
+14:35 maf back
+# 14:40 fault injection done, MAF back, hood closed, normal driving from here

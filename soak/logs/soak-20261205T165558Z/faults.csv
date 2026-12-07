@@ -1,0 +1,10 @@
+fault,area,start_utc,end_utc,start_wall_s,end_wall_s,minutes,note,src
+vacuum,airfuel,2026-12-06T18:00:00Z,2026-12-06T18:12:00Z,1796580000,1796580720,12.0,oil cap off; small-leak group (b); oil cap on,live
+vacuum,airfuel,2026-12-06T18:22:00Z,2026-12-06T18:32:00Z,1796581320,1796581920,10.0,oil cap off; small-leak group (b); oil cap on,live
+vacuum,airfuel,2026-12-06T18:42:00Z,2026-12-06T18:52:00Z,1796582520,1796583120,10.0,oil cap off; small-leak group (b); oil cap on,live
+vacuum,airfuel,2026-12-06T19:02:00Z,2026-12-06T19:12:00Z,1796583720,1796584320,10.0,"oil cap off, oil cap blows air OUT at idle, not in; small-leak group (b); oil cap on",live
+dongle,box,2026-12-06T19:25:00Z,2026-12-06T19:35:00Z,1796585100,1796585700,10.0,,live
+sensor,sensor,2026-12-06T20:20:00Z,2026-12-06T20:30:00Z,1796588400,1796589000,10.0,,live
+sensor,sensor,2026-12-06T20:40:00Z,2026-12-06T20:55:00Z,1796589600,1796590500,15.0,,live
+sensor,sensor,2026-12-06T21:05:00Z,2026-12-06T21:15:00Z,1796591100,1796591700,10.0,,live
+sensor,sensor,2026-12-06T21:25:00Z,2026-12-06T21:35:00Z,1796592300,1796592900,10.0,,live
