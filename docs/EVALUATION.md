@@ -2,7 +2,8 @@
 
 <!-- cspell:words soakreport faultscore raspberrypi -->
 
-> **STATUS: M5 SKELETON, tables ready for the soak's numbers.** 3–4 pages. "Adjectives
+> **STATUS: M5 DRAFT, the soak's numbers in (2026-12-07), for both partners' review.**
+> 3–4 pages. "Adjectives
 > are not measurements."
 > Claude can generate plausible code; it cannot fake your understanding of your own
 > measurements — which is why the defense draws so heavily on this document. Every
