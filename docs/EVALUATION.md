@@ -342,8 +342,8 @@ load.
 shared memory when that user's last session ends. carwatch runs as that user, so an SSH
 logout deleted the ring, and obdd could not restart after kill 1 (§6.2). It was fixed
 by hand on the Pi on Sunday at 12:51 (`loginctl enable-linger camden`), during the soak
-and before kill 2. `scripts/install.sh` does not do it yet (board `linger`), so a fresh
-install has the bug.
+and before kill 2. Since then `scripts/install.sh` enables linger itself (board
+`linger`, #291), so a fresh install does not have the bug; the soak ran without that fix.
 
 **No light.** The tri-color light was never fitted. "Light" in §5 is the state the
 supervisor reported, which would have driven it.
