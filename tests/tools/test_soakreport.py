@@ -28,6 +28,19 @@ def stats(name, pid, cpu_ms, rss):
     return ev(0x0105, f"name={name} pid={pid} utime_ms={cpu_ms} stime_ms=0 rss_kib={rss}")
 
 
+def store_stats(samples, p50, p99, mx):
+    return ev(0x0503, f"commits=9 bytes=900 samples={samples} fsync_us_p50=1 "
+                      f"fsync_us_p99=2 fsync_us_max=3 lag_ms_p50={p50} lag_ms_p99={p99} "
+                      f"lag_ms_max={mx} commits_per_s=0.0")
+
+
+def obd_stats(requests, interval_s, reply_p99):
+    return ev(0x020f, f"requests={requests} ok={requests} nodata=0 bad=0 other=0 "
+                      f"resynced=0 rate_per_s={requests / interval_s:.1f} "
+                      f"interval_s={interval_s} busy_s={interval_s} reply_ms_p50=40 "
+                      f"reply_ms_p99={reply_p99} reply_ms_max={reply_p99 + 5}")
+
+
 class Synthetic(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -50,12 +63,17 @@ class Synthetic(unittest.TestCase):
                     ev(0x0102, "name=obdd pid=12 start=2")])
         at(1, 3, [ev(0x0401, "area=airfuel pid=07 score=31.2 bin=r1l2c2 secs=0.0 why=x "
                               "boot=1 wall_s=0")])
+        # storaged's and obdd's 5-minute stats: one late interval, one with nothing in it.
+        at(1, 1, [store_stats(100, 600, 1000, 1500), obd_stats(7000, 300, 40)])
+        at(1, 2, [store_stats(100, 800, 3000, 4000), obd_stats(3300, 300, 81)])
+        at(1, 2.5, [store_stats(0, 0, 0, 0), obd_stats(0, 300, 0)])
         # Key off for a night; the next session's clock starts over at zero.
         at(2, 0, [(cwlog.BOOT, struct.pack("<B3sII", 1, b"", 64, 2)),
                   ev(0x0106, "from=booting to=waiting")])
         for h in range(3):
             at(2, h, [stats("obdd", 20, 36_000 * h, 2180 + 60 * h),
                       stats("storaged", 21, 18_000 * h, 1500)])
+        at(2, 1, [obd_stats(1500, 300, 50)])
         at(2, 2, [sample(0x0C, 1.0)], src="synth")   # a stray label: never mixed in
 
     def run_report(self, *extra):
@@ -102,6 +120,22 @@ class Synthetic(unittest.TestCase):
         with open(os.path.join(out, "stats.csv")) as f:
             rows = f.read().splitlines()
         self.assertEqual(len(rows), 1 + 12)
+        self.assertTrue(all(r.endswith(",live") for r in rows[1:]), "every row labeled")
+
+    def test_lag_and_request_rate_against_the_targets(self):
+        out, text = self.run_report("--src", "live")
+        # Two lag intervals (the empty one is skipped): p50s 600 and 800, p99s 1000 and 3000.
+        self.assertIn("lag        2 intervals  p50 median 700 ms met  p99 median 2000 ms, "
+                      "worst 3000 ms, 1 over 2500 ms MISSED  max 4000 ms", text)
+        # Per drive: boot 1 is 10300 requests in 600 s, boot 2 is 1500 in 300 s.
+        self.assertIn("requests   2 drives  rate min 5.0/s median 11.1/s MISSED  "
+                      "reply p99 worst 81 ms", text)
+        with open(os.path.join(out, "timing.csv")) as f:
+            rows = f.read().splitlines()
+        self.assertEqual(rows[0], "wall_utc,boot,kind,n,p50_ms,p99_ms,max_ms,rate_per_s,"
+                                  "interval_s,src")
+        self.assertEqual([r.split(",")[2] for r in rows[1:]],
+                         ["lag", "requests", "lag", "requests", "requests"])
         self.assertTrue(all(r.endswith(",live") for r in rows[1:]), "every row labeled")
 
     def test_the_figure_is_drawn_when_matplotlib_is_here(self):
