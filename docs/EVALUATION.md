@@ -221,8 +221,15 @@ one is a power cut): recovery outcome each time, bytes lost per trial.
 
 | Trials | Kind | Recovered | Records lost (max / total) | Bytes truncated (max) | Source |
 | --- | --- | --- | --- | --- | --- |
-| | cable pulled, engine running | | | | `expcrash` (#60) |
-| | soak key-offs | | | | `sessions.csv`, `keycyc` (#151) |
+| not run (§7) | cable pulled, engine running | | | | `expcrash` (#60) |
+| 20 | soak key-offs, src `live` | 20 of 20 | 0 / 0 | 0 | `report/sessions.csv`, `keycyc` (#151) |
+
+Each key-off cut the Pi's power with storaged running, at whatever point its 1-second
+batch had reached. Every following boot found the previous session's last batch
+committed and nothing to truncate. That is 20 cuts, not the 50 the plan asked for, and
+none was timed to land mid-`fsync`, so it shows recovery working, not its limits.
+`report.txt`: `how each session's predecessor ended: first=1, recovered=20`, `lost at
+recovery: 0 records, 0 bytes`.
 
 ### 6.2 Supervision (mechanism E)
 
@@ -231,10 +238,16 @@ meantime, and proof that no file descriptor leaked across the restart.
 
 | Child | Trials | Detect p50 / max (ms) | Back up p50 / max (ms) | Box during | fd leak | Source |
 | --- | --- | --- | --- | --- | --- | --- |
-| storaged | | | | | | `expkill` (#92) |
-| obdd | | | | | | |
-| analyzed | | | | | | |
-| statusd | | | | | | |
+| storaged | not run (§7) | | | | | `expkill` (#92) |
+| obdd | 2, in the soak | not measured: the kill's instant was not logged | restarted 1 s (kill 2) and 2 s (kill 1) after the exit; kill 2's adapter session 6 s after its restart | `degraded`, then `running` | not checked | the soak's log, §5 |
+| analyzed | not run (§7) | | | | | |
+| statusd | not run (§7) | | | | | |
+
+The soak's two kills show the supervisor's path working once each way. Kill 2 recovered
+on its own. In kill 1 the restart itself worked, but the restarted obdd found no ring
+and exited, and the restart-storm guard held it at a 5-minute retry (`child_failed`).
+The ring was gone because an SSH logout had deleted it (§7). That is a deployment fault
+the supervisor reported but could not repair.
 
 ### 6.3 Write batching and `fsync` discipline (mechanism D, `expbatch`)
 
@@ -245,9 +258,11 @@ D-035's one second was the right choice.
 
 | Batch | `fsync` p50 / p99 (ms) | Bytes written per hour | Records lost per cut | Source |
 | --- | --- | --- | --- | --- |
-| per record | | | | `expbatch` (#165) |
-| 1 s (D-035) | | | | |
-| 10 s | | | | |
+| per record | not run (§7) | | | `expbatch` (#165) |
+| 1 s (D-035) | not run as an experiment; the soak ran this setting (§2, §6.1) | | 0 in 20 key-offs | |
+| 10 s | not run (§7) | | | |
+
+Without the comparison there is no conclusion on whether one second was the right choice.
 
 Mechanisms B and F were declined (no sensor of our own), so they have no comparison here.
 
