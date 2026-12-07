@@ -163,13 +163,14 @@ by 8 pm 2026-12-07 to end before submission.
       #139 -->
 - [ ] M2 docs: boot-time budget and what the first minute of a drive loses `bootbudget`
       <!-- #140 -->
-- [ ] M2 docs: box mechanical spec: size, vents, heat-rated plastic, antenna clearance
-      `enclspec` <!-- #141 -->
+- [x] M2 docs: box mechanical spec: size, vents, heat-rated plastic, antenna clearance
+      (cut 2026-12-07, Camden: no time before the deadline) `enclspec` <!-- #141 -->
 - [x] M2 hardware: record the supply dip at crank with a meter (cut 2026-10-28) `cranklog`
       <!-- #142 -->
 - [x] M2 hardware: supercapacitor bench test into a dummy load, no Pi, after the design is
       signed (cut 2026-10-28) `capbench` <!-- #143 -->
-- [ ] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 `archfig`
+- [x] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 (cut
+      2026-12-07, Camden: §1's text diagram, a rate on every arrow, stands) `archfig`
       <!-- #156 -->
 - [x] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
       2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
