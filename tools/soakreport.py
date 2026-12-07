@@ -5,11 +5,13 @@
 
 It reads storaged's committed records (tools/cwlog.py) and writes to the output directory:
 
-    report.txt     sessions, labels, supervisor and obdd events, per-process CPU and RSS
-                   against DESIGN 8's targets, and analyzed's verdicts (also printed)
+    report.txt     sessions, labels, supervisor and obdd events, per-process CPU and RSS,
+                   capture-to-durable lag and request rate against DESIGN 8's targets,
+                   and analyzed's verdicts (also printed)
     sessions.csv   one row per boot: how the last one ended, span, samples, losses
     stats.csv      one row per CPU and RSS reading the supervisor logged (EV_SUP_STATS)
     verdicts.csv   one row per alert and clear analyzed logged
+    timing.csv     one row per 5-minute stats interval of storaged (lag) and obdd (requests)
     rss.png        RSS against running hours, one panel per process (EVALUATION 3)
 
 Running hours join the sessions end to end: the box is off between key cycles, and a
@@ -21,6 +23,7 @@ import argparse
 import csv
 import datetime as dt
 import os
+import statistics
 import sys
 from collections import Counter, defaultdict
 
@@ -28,7 +31,8 @@ import cwlog
 from cwlog import (EV_ANA_ALERT as EV_ALERT, EV_ANA_CLEAR as EV_CLEAR,
                    EV_SUP_BOX_STATE as EV_BOX, EV_SUP_CHILD_EXIT as EV_CHILD_EXIT,
                    EV_SUP_CHILD_FAILED as EV_CHILD_FAILED,
-                   EV_SUP_CHILD_START as EV_CHILD_START, EV_SUP_STATS as EV_STATS)
+                   EV_SUP_CHILD_START as EV_CHILD_START, EV_SUP_STATS as EV_STATS,
+                   EV_STORE_STATS as EV_STORE, EV_OBD_STATS)
 
 # obdd's link and sensor events, counted by name.
 OBD_EVENTS = {cwlog.EV[n]: cwlog.event_name(cwlog.EV[n]) for n in (
@@ -41,6 +45,9 @@ PROCESSES = ("supervisor", "storaged", "obdd", "analyzed", "statusd")
 RSS_SLOPE_MAX_KB_H = 100.0
 CPU_EACH_MAX_PCT = 10.0
 CPU_ALL_MAX_PCT = 25.0
+LAG_P50_MAX_MS = 1200
+LAG_P99_MAX_MS = 2500
+RATE_MIN_PER_S = 15.0
 
 
 def utc(wall_ns):
@@ -92,7 +99,7 @@ def analyze(records, src=None):
     def running_h(r):
         return (run0[r.boot] + (r.mono_ns - sessions[r.boot]["first_mono"]) / 1e9) / 3600
 
-    stats, verdicts, box = [], [], []
+    stats, verdicts, box, timing = [], [], [], []
     exits, starts, storms, obd = Counter(), Counter(), Counter(), Counter()
     exit_how = defaultdict(Counter)
     for r in kept:
@@ -119,6 +126,17 @@ def analyze(records, src=None):
             box.append((r.boot, r.mono_ns, f.get("to")))
         elif code in OBD_EVENTS:
             obd[OBD_EVENTS[code]] += 1
+        elif code == EV_STORE and int(f.get("samples", 0)) > 0:
+            timing.append({"wall_utc": utc(r.wall_ns), "boot": r.boot, "kind": "lag",
+                           "n": int(f["samples"]), "p50_ms": int(f["lag_ms_p50"]),
+                           "p99_ms": int(f["lag_ms_p99"]), "max_ms": int(f["lag_ms_max"]),
+                           "rate_per_s": "", "interval_s": "", "src": r.src})
+        elif code == EV_OBD_STATS and int(f.get("requests", 0)) > 0:
+            timing.append({"wall_utc": utc(r.wall_ns), "boot": r.boot, "kind": "requests",
+                           "n": int(f["requests"]), "p50_ms": int(f["reply_ms_p50"]),
+                           "p99_ms": int(f["reply_ms_p99"]), "max_ms": int(f["reply_ms_max"]),
+                           "rate_per_s": float(f["rate_per_s"]),
+                           "interval_s": float(f["interval_s"]), "src": r.src})
         elif code in (EV_ALERT, EV_CLEAR):
             verdicts.append({"wall_utc": utc(r.wall_ns), "wall_s": r.wall_ns // 10**9,
                              "kind": "alert" if code == EV_ALERT else "clear",
@@ -151,7 +169,7 @@ def analyze(records, src=None):
             "sessions": list(sessions.values()), "running_h": offset / 3600,
             "stats": stats, "processes": processes, "verdicts": verdicts, "starts": starts,
             "exits": exits, "exit_how": exit_how, "storms": storms, "obd": obd,
-            "box_h": box_h}
+            "box_h": box_h, "timing": timing}
 
 
 def _met(ok):
@@ -211,6 +229,8 @@ def render(a, aside):
     if a["processes"]:
         out.append(f"  all        cpu mean {total:.2f} % {_met(total <= CPU_ALL_MAX_PCT)}")
 
+    out.extend(render_timing(a["timing"]))
+
     out.append("")
     alerts = [v for v in a["verdicts"] if v["kind"] == "alert"]
     out.append(f"verdicts: {len(alerts)} alerts, {len(a['verdicts']) - len(alerts)} clears")
@@ -218,6 +238,39 @@ def render(a, aside):
         out.append(f"  {v['wall_utc']} {v['kind']:5} area={v['area']} pid={v['pid']} "
                    f"score={v['score']} src={v['src']}")
     return "\n".join(out) + "\n"
+
+
+def render_timing(timing):
+    """DESIGN 8's lag and rate lines. storaged and obdd log percentiles per 5-minute
+    interval, and a whole-soak percentile cannot be rebuilt from them, so the lag is
+    judged on every interval's p99; the rate, as DESIGN 8 states it, per drive."""
+    out = ["", f"timing (DESIGN 8: capture to durable p50 <= {LAG_P50_MAX_MS} ms, p99 <= "
+               f"{LAG_P99_MAX_MS} ms; >= {RATE_MIN_PER_S:.0f} requests/s per drive), "
+               "from the 5-minute stats:"]
+    lag = [t for t in timing if t["kind"] == "lag"]
+    if lag:
+        p50 = statistics.median(t["p50_ms"] for t in lag)
+        p99 = [t["p99_ms"] for t in lag]
+        over = sum(x > LAG_P99_MAX_MS for x in p99)
+        out.append(f"  lag        {len(lag)} intervals  p50 median {p50:.0f} ms "
+                   f"{_met(p50 <= LAG_P50_MAX_MS)}  p99 median {statistics.median(p99):.0f} "
+                   f"ms, worst {max(p99)} ms, {over} over {LAG_P99_MAX_MS} ms "
+                   f"{_met(over == 0)}  max {max(t['max_ms'] for t in lag)} ms")
+    else:
+        out.append("  lag        no storaged stats logged")
+    req = [t for t in timing if t["kind"] == "requests"]
+    drives = defaultdict(lambda: [0, 0.0])          # boot -> [requests, seconds]
+    for t in req:
+        drives[t["boot"]][0] += t["n"]
+        drives[t["boot"]][1] += t["interval_s"]
+    rates = [n / s for n, s in drives.values() if s > 0]
+    if rates:
+        out.append(f"  requests   {len(rates)} drives  rate min {min(rates):.1f}/s median "
+                   f"{statistics.median(rates):.1f}/s {_met(min(rates) >= RATE_MIN_PER_S)}  "
+                   f"reply p99 worst {max(t['p99_ms'] for t in req)} ms")
+    else:
+        out.append("  requests   no obdd stats logged")
+    return out
 
 
 def write_csvs(a, outdir):
@@ -239,6 +292,8 @@ def write_csvs(a, outdir):
                         "src"), stats)
     write("verdicts.csv", ("wall_utc", "wall_s", "kind", "area", "pid", "score", "secs",
                            "src"), a["verdicts"])
+    write("timing.csv", ("wall_utc", "boot", "kind", "n", "p50_ms", "p99_ms", "max_ms",
+                         "rate_per_s", "interval_s", "src"), a["timing"])
 
 
 def plot_rss(a, path):
