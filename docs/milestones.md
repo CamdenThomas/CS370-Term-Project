@@ -17,8 +17,8 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | --- | --- | --- | --- | --- | --- |
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
-| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 45/53 |
-| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 37/39 |
+| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 50/53 |
+| M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | ✅ 39/39 |
 | M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 5/13 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
@@ -103,7 +103,8 @@ by 8 pm 2026-12-07 to end before submission.
       `designdoc` <!-- #28 -->
 - [x] **Both sensors alive: real Mode 01 replies from a real car, captured and committed
       (`captures/forester/20261028T220659.957/`)** `firstcap` <!-- #20 -->
-- [ ] **Baseline data collection started on a real car; the model learns normal from it**
+- [x] **Baseline data collection started on a real car; the model learns normal from it**
+      (Camden, 2026-12-07: the soak's log, bin r0/l1/c2 ready at 2026-12-05T17:23:46Z)
       `baseline` <!-- #21 -->
 - [x] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
 - [x] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
@@ -156,19 +157,20 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #136 -->
 - [ ] M2 docs: tri-color light patterns, priority, the boot state and the LED part
       `ledspec` <!-- #137 -->
-- [ ] M2 docs: report contents and format, box fault versus car fault `reportspec` <!--
-      #138 -->
+- [x] M2 docs: report contents and format, box fault versus car fault (cut 2026-12-07,
+      Camden: the report generator is cut) `reportspec` <!-- #138 -->
 - [ ] M2 docs: real-time clock: part, backup cell, cabin temperature rating `rtcspec` <!--
       #139 -->
 - [ ] M2 docs: boot-time budget and what the first minute of a drive loses `bootbudget`
       <!-- #140 -->
-- [ ] M2 docs: box mechanical spec: size, vents, heat-rated plastic, antenna clearance
-      `enclspec` <!-- #141 -->
+- [x] M2 docs: box mechanical spec: size, vents, heat-rated plastic, antenna clearance
+      (cut 2026-12-07, Camden: no time before the deadline) `enclspec` <!-- #141 -->
 - [x] M2 hardware: record the supply dip at crank with a meter (cut 2026-10-28) `cranklog`
       <!-- #142 -->
 - [x] M2 hardware: supercapacitor bench test into a dummy load, no Pi, after the design is
       signed (cut 2026-10-28) `capbench` <!-- #143 -->
-- [ ] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 `archfig`
+- [x] M2 docs: drawn architecture figure in docs/figures/, from DESIGN.md §1 (cut
+      2026-12-07, Camden: §1's text diagram, a rate on every arrow, stands) `archfig`
       <!-- #156 -->
 - [x] M2 decision: raw-log retention and rollup, by whole segments (D-034) (Camden,
       2026-12-04: keep every segment; nothing deletes or rolls up) `retention` <!-- #157 -->
@@ -191,7 +193,8 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #172 -->
 - [x] M2 tools: fix the board_sync, adapter and logger bugs the 2026-10-26 audit found
       `toolfix` <!-- #173 -->
-- [ ] M2 process: confirm Lance's identity in `.mailmap` `mailmap` <!-- #174 -->
+- [x] M2 process: confirm Lance's identity in `.mailmap` (Camden, 2026-12-07: his 18
+      commits show as one identity in `git shortlog`) `mailmap` <!-- #174 -->
 - [x] M2 process: retire the decision log; choices live in CLAUDE.md, DESIGN.md and the
       commit that made them `dropdecisions` <!-- #186 -->
 - [x] M2 docs: bring every document, the board and the tree in line with the 2026-10-28
@@ -203,8 +206,8 @@ by 8 pm 2026-12-07 to end before submission.
 
 ## M3 — Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working
 
-- [ ] **`obdd` → ring → `storaged` → disk, end to end, on a real car** `m3demo` <!-- #47
-      -->
+- [x] **`obdd` → ring → `storaged` → disk, end to end, on a real car** (Camden,
+      2026-12-07: the soak's log, 436022 records, all `live`) `m3demo` <!-- #47 -->
 - [x] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [x] **Overnight soak-style runs already happening at small scale** (cut 2026-12-04,
       Camden: stale, the 48-hour soak replaces it) `nightly` <!-- #46 -->
@@ -259,8 +262,9 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream (merged in #274;
       Camden, 2026-12-04: the phone loaded the page from 192.168.4.1:8080 over it) `wifiap`
       <!-- #147 -->
-- [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
-      #148 -->
+- [x] M3 interface: report generator (HTML and CSV), labeled by data source (cut
+      2026-12-07, Camden: never built, and the freeze forbids it now) `report` <!-- #148
+      -->
 - [x] M3 process: trimmed Pi image and boot-time measurement (cut 2026-12-04, Camden: no
       time before the deadline) `bootimg` <!-- #149 -->
 - [x] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box

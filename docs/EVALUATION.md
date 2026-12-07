@@ -198,7 +198,6 @@ why, here.
 | Disk full; `fsync` error | log directory on a small loop-mounted filesystem, filled | `fsync_failed`; `events_lost` if a batch held events | not run (§7) | | |
 | `analyzed` killed mid-learning | `kill -9` `analyzed` during a drive | at restart, the same verdicts as `analyzed --once` over the same log | not run; analyzed was cut by every key-off and rebuilt at the next boot, but its verdicts were not compared with `--once` (§7) | | |
 | A bad or oversized request to `statusd` | a 5 KB header, a `..` path, a POST | 431, 400, 405; `request_refused` | not run (§7) | | |
-| Report fails | request the CSV with `statusd` under a tight `ulimit -v` | `report_failed` | not run (§7) | | |
 | Supervisor dies | `kill -9` the supervisor | systemd restart, in the journal | not run (§7) | | |
 | Clock invalid | boot without the clock module | `trusted=0 reason=no_rtc` in `/run/carwatch-clock.state` | not injected; every one of the 21 boots was trusted (0 records with an untrusted clock) | | `report.txt`: `records with an untrusted clock: 0` |
 | Key-off and cable pulled | every key cycle of the soak; pull the USB-C | `recovered` at the next boot | 20 of 20 key-offs recovered, 0 records and 0 bytes lost (§6.1) | `booting` at each start | `sessions.csv`: `prev_end` `recovered` for boots 2–21 |
