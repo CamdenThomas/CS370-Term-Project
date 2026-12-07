@@ -19,7 +19,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 50/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | ✅ 39/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 28/48 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 5/13 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
 
@@ -362,10 +362,14 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #260 -->
 - [x] M4 docs: the PiRTC's backup cell is a CR1220 sold separately, not built in; and
       HARDWARE.md records the paired dongle `backup` <!-- #261 -->
-- [ ] M4 build: `make asan` cannot run on the Pi: its kernel's 39-bit address space
+- [x] M4 build: `make asan` cannot run on the Pi: its kernel's 39-bit address space
       (CONFIG_ARM64_VA_BITS=39) lies below ASan's fixed allocator address, so ASan
-      evidence comes from the container and CI (found 2026-12-03) `sanitizer`
+      evidence comes from the container and CI (found 2026-12-03; Camden, 2026-12-07:
+      EVALUATION §1 names the container as the sanitizer host) `sanitizer`
       <!-- #262 -->
+- [ ] M4 tests: `test_server`'s accept-pause case fails under valgrind only, so `make
+      memcheck` is red with 0 errors and 0 leaks in all 27 C test binaries (found
+      2026-12-07) `pause` <!-- #302 -->
 - [x] M4 obd: decode PIDs 4D and 4E (minutes with the MIL on, minutes since codes
       cleared), the car's own run-time witness for the soak's timeline `pid4e`
       <!-- #216 -->
