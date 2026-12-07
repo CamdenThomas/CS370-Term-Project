@@ -157,8 +157,8 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #136 -->
 - [ ] M2 docs: tri-color light patterns, priority, the boot state and the LED part
       `ledspec` <!-- #137 -->
-- [ ] M2 docs: report contents and format, box fault versus car fault `reportspec` <!--
-      #138 -->
+- [x] M2 docs: report contents and format, box fault versus car fault (cut 2026-12-07,
+      Camden: the report generator is cut) `reportspec` <!-- #138 -->
 - [ ] M2 docs: real-time clock: part, backup cell, cabin temperature rating `rtcspec` <!--
       #139 -->
 - [ ] M2 docs: boot-time budget and what the first minute of a drive loses `bootbudget`
@@ -262,8 +262,9 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M3 interface: the box's own Wi-Fi access point, WPA2, no upstream (merged in #274;
       Camden, 2026-12-04: the phone loaded the page from 192.168.4.1:8080 over it) `wifiap`
       <!-- #147 -->
-- [ ] M3 interface: report generator (HTML and CSV), labeled by data source `report` <!--
-      #148 -->
+- [x] M3 interface: report generator (HTML and CSV), labeled by data source (cut
+      2026-12-07, Camden: never built, and the freeze forbids it now) `report` <!-- #148
+      -->
 - [x] M3 process: trimmed Pi image and boot-time measurement (cut 2026-12-04, Camden: no
       time before the deadline) `bootimg` <!-- #149 -->
 - [x] M3 process: `provision_pi.sh` and `install.sh` take a clean Pi to a running box
