@@ -7,17 +7,19 @@
 #
 #   scripts/demo_bench.sh [CAPTURE]
 #   LED_PINS=17,27,22 LED_ACTIVE_LOW=1 HTTP_BIND=192.168.4.1 SPEED=1 scripts/demo_bench.sh
+#   BENCH_DIR=/var/lib/carwatch/exp/kill HEARTBEAT_S=60 scripts/demo_bench.sh
 #
 # Run it on the Pi, as the box's user, from the repository root, after make. It stops
 # carwatch.service if that is running (both would drive the light), and the supervisor
 # runs in the foreground: Ctrl-C stops it, and obdsim with it. The faults to inject are
-# printed at start; docs/DEMO.md is the runbook.
+# printed at start; docs/DEMO.md is the runbook. BENCH_DIR moves the bench's directory and
+# HEARTBEAT_S the supervisor's CPU and RSS reading from hourly, for scripts/exp_*.sh.
 # cspell:words sendall
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 CAP=${1:-$REPO/captures/forester/20261028T220659.957/drive.jsonl}
-DIR=/var/lib/carwatch/demo
+DIR=${BENCH_DIR:-/var/lib/carwatch/demo}
 LINK=$DIR/obd
 
 die() { echo "demo_bench: $*" >&2; exit 1; }
@@ -45,6 +47,7 @@ done
 
 ARGS=(--port "$LINK" --src replay --log-dir "$DIR/log" --events "$DIR/events.sock"
       --ctl "$DIR/ctl.sock" --http-bind "${HTTP_BIND:-127.0.0.1}")
+[ -z "${HEARTBEAT_S:-}" ] || ARGS+=(--heartbeat-s "$HEARTBEAT_S")
 if [ -n "${LED_PINS:-}" ]; then
     ARGS+=(--led-pins "$LED_PINS")
     [ -z "${LED_ACTIVE_LOW:-}" ] || ARGS+=(--led-active-low)
