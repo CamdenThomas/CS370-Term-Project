@@ -274,6 +274,75 @@ Mechanisms B and F were declined (no sensor of our own), so they have no compari
 "An honest limitations section is worth more at the defense than a suspiciously perfect
 results section, and we notice which one we are reading."
 
-Name at minimum: the fault areas we could not induce, what results on one testbed car say
-(and do not say) about the other (D-022), how many weeks of normal the baseline actually
-covers, and every place a number came from replay rather than live driving.
+**The adapter went deaf, and the box did not say so.** The last sample is Sunday 14:48:02
+MST, the key-off after the last MAF run, when the adapter was answering every request
+(8155 of 8155 in its last full 5-minute interval). At each of the next 8 key-ons (Sunday
+15:01 through 20:24, Monday 11:25), the Bluetooth link to the OBDLink LX opened but the
+adapter answered no `ATZ`. obdd retried every 30 s for as long as the car was on. Nothing
+was touched between 14:48 and 15:01 (Camden). On Monday, after the 48 hours, Camden
+unplugged the adapter and plugged it back in, and obdd connected on its next retry, at
+11:30:10. The adapter is powered from the OBD port's always-on pin, so a key cycle never
+resets it. The cause is not established: no photo of its lights and no raw replies were
+taken. So:
+
+- the soak's sensor data ends at 14:48 on Sunday, 19 h before its end, and the
+  post-fault drives, when the check-engine light went out, are missing;
+- at every one of those 8 key-ons the box stayed `booting` (steady yellow), a state
+  that means "starting up", not "the adapter is not answering";
+- the log has no record of it at all: obdd's `connect_failed` goes to the journal only,
+  so the gap shows only as sessions with 0 samples (`sessions.csv`, boots 14–21).
+
+A dongle that goes silent *while running* is reported (§5: `link_lost
+reason=adapter_deaf`). One that is silent *from the start* is not. The demo runs the
+soak's build, so this stays as measured. Camden decided on 2026-12-07 to document it with
+no code change before the demo. Reporting it is board `silence`, after the demo.
+
+**Five hours of normal, one car.** The baseline learned from 5.41 running hours, about 1
+of them Saturday's driving and 1.45 before the first fault. That is not the day of normal
+driving the plan asked for, and nowhere near the weeks the trends would need (DESIGN §3
+already keeps trends out of the claim). Every number is from the Forester. The CR-V is
+not surveyed, and nothing here says how the rule or its thresholds would do on it
+(D-022). No number in this report came from replay or synth: every record is `live`.
+
+**The faults were few, small and parked.**
+
+- Cooling was not induced.
+- Air/fuel was induced only as a small oil-cap leak (+1.5 to +4.7 trim points), not a
+  vacuum line.
+- Each area had 4 runs, not 5, all at idle with the car parked.
+- So 0/4 on air/fuel says the rule missed a small leak at idle, not that it misses
+  vacuum leaks.
+- 1/4 on sensor is mostly a question nobody has answered yet: run 1's alert never
+  cleared, and runs 2–4 raised none (board `quiet`).
+
+**What was not run.**
+
+| Item | Where | Board |
+| --- | --- | --- |
+| CPU-hog runs | §2 and §3 | |
+| `kill -9` 20 times per child | §6.2 | `expkill` #92 |
+| 50 cable pulls | §6.1 | `expcrash` #60 |
+| Batch-size comparison | §6.3 | `expbatch` #165 |
+| The failure rows marked "not run" | §5 | |
+
+`docs/PROCESS.md` counts `expcrash` and `expkill` as never-cut, and both stay open on the
+board. The soak's 20 key-offs and 2 kills are partial evidence for D and E, not those
+experiments.
+
+**Thin footprint evidence.** CPU is one hour of idling, and the RSS slope mostly compares
+fresh starts (§3). analyzed grew 1 MB in that hour, and no run was long enough to show
+whether it levels off.
+
+**Slow first minutes.** The capture-to-durable p99 missed 2.5 s only in the first 5
+minutes after each boot (§2). The cause is unmeasured, and nothing was measured under
+load.
+
+**A deployment bug the soak found.** The login manager's `RemoveIPC` deletes a user's
+shared memory when that user's last session ends. carwatch runs as that user, so an SSH
+logout deleted the ring, and obdd could not restart after kill 1 (§6.2). It was fixed
+by hand on the Pi on Sunday at 12:51 (`loginctl enable-linger camden`), during the soak
+and before kill 2. `scripts/install.sh` does not do it yet (board `linger`), so a fresh
+install has the bug.
+
+**No light.** The tri-color light was never fitted. "Light" in §5 is the state the
+supervisor reported, which would have driven it.
