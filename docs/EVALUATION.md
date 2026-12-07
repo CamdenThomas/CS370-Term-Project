@@ -1,6 +1,6 @@
 # Evaluation report — carwatch
 
-<!-- cspell:words soakreport faultscore -->
+<!-- cspell:words soakreport faultscore raspberrypi -->
 
 > **STATUS: M5 SKELETON, tables ready for the soak's numbers.** 3–4 pages. "Adjectives
 > are not measurements."
@@ -17,15 +17,28 @@ how many trials. Enough for a TA to re-measure.
 
 | Item | Value |
 | --- | --- |
-| Box | Raspberry Pi 4, RAM, SD card, PiRTC |
-| OS and kernel | `uname -a` at the soak's start |
-| Commit | `git rev-parse HEAD` the soak ran |
-| Build | `make` flags (`-O2 -g`, C17, `-Wall -Wextra -Werror`) |
-| Car | 2008 Subaru Forester, odometer at start |
-| Adapter | OBDLink LX over RFCOMM (`/dev/obd`, D-019) |
-| Data source per section | live, replay or synth |
-| Load generator | the CPU hog used for "loaded" runs, and its command |
-| Soak window | first and last record, sessions, running hours (`tools/soakreport.py`) |
+| Box | Raspberry Pi 4 (RAM not recorded at the start), one writable ext4 SD card for the OS, the log and the journal (`rofs` cut), PiRTC (DS3231) with a CR1220 cell |
+| OS and kernel | `Linux raspberrypi 6.18.65+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64` |
+| Commit | `c46423b`, clean tree, building the same as the merged main `4186c81` |
+| Build | `make`: `-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wvla -O2 -g` |
+| Car | 2008 Subaru Forester 2.5X, 140604 mi at the start |
+| Adapter | OBDLink LX (`ELM327 v1.4b`) over RFCOMM (`/dev/obd`, D-019), ISO 15765-4 CAN 11/500, 43 PIDs |
+| Data source per section | live, every section: the soak's log holds 436022 records, all `live` |
+| Load generator | none: the CPU-hog runs were not run (§7) |
+| Soak window | T0 Sat 2026-12-05 09:55 MST to Mon 12-07 09:55 MST; records 16:55:52Z on 12-05 to 18:25:15Z on 12-07; 21 sessions, 5.41 running hours |
+
+Every soak number below comes from `soak/logs/soak-20261205T165558Z/`: the start record
+(`start.txt`), the raw log (`log/`) and phone notes (`notes.txt`), and what the tools
+derive from them (`report/` by `tools/soakreport.py`, `score/` by `tools/faultscore.py`
+over `faults.csv` from `tools/faultlog.py`). The commands that rebuild them are in
+`soak/README.md`, "Monday morning".
+
+**What the 48 hours were.** The box was powered only while the key was on, so the 48 hours
+hold 5.41 running hours (`sessions.csv`). Saturday 12-05 gave 1.07 h, mostly driving.
+Sunday 12-06 gave 4.09 h with data, mostly idling, parked, around the induced faults.
+Seven later key-ons on Sunday afternoon and evening add 0.25 h with no samples, because
+the adapter had stopped answering (§7). The light (D-027) was never fitted, so "light"
+below is the state the status socket reported.
 
 ## 2. Latency / timing
 >
