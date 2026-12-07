@@ -35,6 +35,7 @@ Replaying a capture through the real pipeline is C, not a tool: `make replay FIX
 | `faultlog.py` | The soak's phone notes (`14:02 vac on`) to the ground-truth CSV of induced faults; refuses any line it cannot read for certain. |
 | `soakreport.py` | From storaged's log: sessions and recovery losses, events, per-process CPU and RSS against DESIGN §8, verdicts; `report.txt`, CSVs, `rss.png`. |
 | `faultscore.py` | analyzed's alerts against the ground truth: caught, named right, latency, confusion matrix, false alarms per 10 running hours. |
+| `expkill.py` | One run of `scripts/exp_kill.sh`: per child, time from `kill -9` to the supervisor's exit and restart events, obdd's time to read again, the box's states, descriptor growth (EVALUATION §6.2). The other bench experiments are `scripts/exp_hog.sh`, `exp_batch.sh` and `exp_pull.sh`. |
 
 ## Run the project
 
