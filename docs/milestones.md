@@ -20,7 +20,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 45/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 37/39 |
 | M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/13 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 5/13 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
@@ -383,18 +383,18 @@ by 8 pm 2026-12-07 to end before submission.
 
 - [ ] **`docs/EVALUATION.md` written, with an honest limitations section** `evalreport`
       <!-- #73 -->
-- [ ] **Raw unedited soak logs committed** <!-- #124 -->
+- [x] **Raw unedited soak logs committed** <!-- #124 -->
 - [ ] **`docs/DESIGN.md` as-built, with a changelog of what M2 got wrong** `designfinal`
       <!-- #74 -->
 - [ ] **≥ 40 meaningful commits, both partners represented** `commitaudit` <!-- #78 -->
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
       <!-- #75 -->
-- [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
-- [ ] M5 docs: EVALUATION records the soak's deaf adapter: no samples from Sun 2026-12-06
+- [x] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
+- [x] M5 docs: EVALUATION records the soak's deaf adapter: no samples from Sun 2026-12-06
       14:48 to the reconnect at Mon 11:30, the 8 boots between recovered with nothing to
       record, cause unproven (Camden, 2026-12-07: document it, no code before the demo)
       `deaf` <!-- #289 -->
-- [ ] M5 docs: EVALUATION and DESIGN record the fault day's choices: cooling not induced,
+- [x] M5 docs: EVALUATION and DESIGN record the fault day's choices: cooling not induced,
       the oil cap a separate small-leak group, the breather run an attempt only, no
       manifold hose opened (Camden, 2026-12-06 and 2026-12-07) `choices` <!-- #290 -->
 - [ ] M5 build: `install.sh` enables linger for the service user; without it RemoveIPC
