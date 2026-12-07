@@ -21,6 +21,10 @@ per process (DESIGN 8: RSS slope < 100 KB per running hour; CPU each <= 10 %, al
   statusd      22 readings  rss 1776 -> 1856 KiB (max 1856)  slope -11.8 KB/h met  cpu mean 0.00 % max 0.00 % met
   all        cpu mean 0.46 % met
 
+timing (DESIGN 8: capture to durable p50 <= 1200 ms, p99 <= 2500 ms; >= 15 requests/s per drive), from the 5-minute stats:
+  lag        53 intervals  p50 median 655 ms met  p99 median 1048 ms, worst 8388 ms, 11 over 2500 ms MISSED  max 9702 ms
+  requests   11 drives  rate min 17.8/s median 23.3/s met  reply p99 worst 81 ms
+
 verdicts: 2 alerts, 1 clears
   2026-12-05T17:38:55Z alert area=cooling pid=- score=106.9 src=live
   2026-12-06T18:00:11Z clear area=cooling pid=- score=119.3 src=live
