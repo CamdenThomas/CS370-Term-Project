@@ -104,6 +104,29 @@ exactly as it was, and check by eye before driving. A check-engine light from th
 unplug should go out by itself after a few normal drives. Do not clear codes for the
 soak's sake.
 
+### What ran on Sunday 2026-12-06
+
+Camden decided each change on the day; `notes.txt` is the record as typed, and
+`notes-fixed.txt` is what `faultlog` read.
+
+- **No light.** The L-59EGW had not arrived.
+- **Vacuum.** No manifold hose was safely reachable. The oil filler cap was taken off at
+  idle four times, 11:00 to 12:12, 10 to 12 minutes each; air blew out of the filler,
+  not in. The short- plus long-term fuel trim moved +4.7, +2.3, +1.5 and +2.1 points
+  against the 10 minutes before. So the four runs are scored as their own small-leak
+  group, apart from a full vacuum leak, which was never induced (Camden, 2026-12-06). A
+  breather hose on the intake box, opened at 13:00 for about 3 minutes, moved the trim
+  +1.5: an attempt, not scored (Camden, 2026-12-07).
+- **Cooling.** Not induced (Camden, 2026-12-06: in December cold it would likely go
+  unseen).
+- **MAF.** Four unplugs, 13:20 to 14:35, 10 to 15 minutes each: four, to match the vacuum
+  runs. The first re-plug stalled the engine, so the other three went back in with the
+  key off.
+- **Box faults.** One dongle pull, 12:25 to 12:35. Two `kill -9` of `obdd`, 12:45 and
+  12:56: the first left `obdd` unable to restart, because the login manager's
+  `RemoveIPC` deleted the ring when the SSH session closed. The fix on the Pi at 12:51,
+  `loginctl enable-linger camden`, came before the second (board `linger`).
+
 ### The notes: one line as each fault starts, one as it ends
 
 In the phone's notes, in local time, as it happens:

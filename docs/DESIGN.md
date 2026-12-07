@@ -96,8 +96,8 @@ surveyed.
 
 | Fault area (D-021) | Cooperating sensors (PIDs) | Signature | Induced by |
 | --- | --- | --- | --- |
-| Cooling | coolant 05, intake air 0F, ambient 46, load 04, speed 0D | warm-up slope or settled temperature off its bin's normal for the same ambient and load | cardboard over the radiator |
-| Air/fuel | fuel trims 06 and 07, MAP 0B, MAF 10, rpm 0C, O2 15 and lambda 24 | long-term trim rising at idle with idle MAP, shrinking with load | a small vacuum line opened |
+| Cooling | coolant 05, intake air 0F, ambient 46, load 04, speed 0D | warm-up slope or settled temperature off its bin's normal for the same ambient and load | cardboard over the radiator; not induced in the soak (Camden, 2026-12-06: in December cold it would likely go unseen) |
+| Air/fuel | fuel trims 06 and 07, MAP 0B, MAF 10, rpm 0C, O2 15 and lambda 24 | long-term trim rising at idle with idle MAP, shrinking with load | a small vacuum line opened; in the soak, with no manifold hose safely reachable, the oil filler cap taken off at idle, scored as its own small-leak group (Camden, 2026-12-06) |
 | Sensor/electrical | the failed PID and its usual partners; module voltage 42; at a cold start, coolant, intake air and ambient | one PID absent or flat while its partners move; after a long soak, one temperature off the other two | a sensor unplugged |
 | Unknown | all | residual high, no area matches | — |
 
