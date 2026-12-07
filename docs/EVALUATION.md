@@ -121,6 +121,18 @@ flagged, how fast, and was the fault area named right, as a confusion matrix ove
 areas, with the false-positive rate called out
 separately because a monitor that cries wolf twice gets unplugged.
 
+**What was induced** (Sunday 2026-12-06, parked at idle; `soak/README.md`, "What ran on
+Sunday 2026-12-06"):
+
+- **sensor:** 4 MAF-connector unplugs.
+- **airfuel:** 4 runs with the oil filler cap off, scored as a small-leak group. With no
+  manifold hose safely reachable, no full vacuum leak was induced. The cap moved the fuel
+  trims only +1.5 to +4.7 points (Camden, 2026-12-06). A 3-minute breather-hose attempt
+  is not scored (Camden, 2026-12-07).
+- **cool:** none (Camden, 2026-12-06).
+
+Five per area was the target (DESIGN 8). Four is what was run.
+
 | Area | Induced | Caught | Named right | Median latency (s) | Target ≥ 4 of 5 |
 | --- | --- | --- | --- | --- | --- |
 | sensor (MAF connector) | | | | | |
