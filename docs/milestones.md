@@ -391,7 +391,7 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #75 -->
 - [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
 - [ ] M5 docs: EVALUATION records the soak's deaf adapter: no samples from Sun 2026-12-06
-      14:48 to the replug at Mon 11:30, the 8 boots between recovered with nothing to
+      14:48 to the reconnect at Mon 11:30, the 8 boots between recovered with nothing to
       record, cause unproven (Camden, 2026-12-07: document it, no code before the demo)
       `deaf` <!-- #289 -->
 - [ ] M5 docs: EVALUATION and DESIGN record the fault day's choices: cooling not induced,
