@@ -1,0 +1,10 @@
+fault,expected,start_wall_s,end_wall_s,caught,named,right,latency_s,src
+vacuum,airfuel,1796580000,1796580720,0,none,0,,live
+vacuum,airfuel,1796581320,1796581920,0,none,0,,live
+vacuum,airfuel,1796582520,1796583120,0,none,0,,live
+vacuum,airfuel,1796583720,1796584320,0,none,0,,live
+dongle,box,1796585100,1796585700,,,,,live
+sensor,sensor,1796588400,1796589000,1,sensor,1,21,live
+sensor,sensor,1796589600,1796590500,0,none,0,,live
+sensor,sensor,1796591100,1796591700,0,none,0,,live
+sensor,sensor,1796592300,1796592900,0,none,0,,live
