@@ -19,9 +19,9 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 45/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 37/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 26/47 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/6 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/13 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -293,7 +293,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **`make asan` and `make memcheck` clean everywhere** `sanitize` <!-- #70 -->
 - [x] M4 tests: GitHub's build is green: the supervisor e2e leak check under a piped
       stdin, and test_elm's late reply on resync's deadline `flaky` <!-- #256 -->
-- [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
+- [x] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
       scripted: the Forester, from the morning of 2026-12-04, every daemon running**
       `soak1` <!-- #68 -->
 - [x] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
@@ -390,6 +390,16 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
       <!-- #75 -->
 - [ ] M5 tools: soak figures — RSS, CPU, event counts over 48h `plots` <!-- #72 -->
+- [ ] M5 docs: EVALUATION records the soak's deaf adapter: no samples from Sun 2026-12-06
+      14:48 to the reconnect at Mon 11:30, the 8 boots between recovered with nothing to
+      record, cause unproven (Camden, 2026-12-07: document it, no code before the demo)
+      `deaf` <!-- #289 -->
+- [ ] M5 docs: EVALUATION and DESIGN record the fault day's choices: cooling not induced,
+      the oil cap a separate small-leak group, the breather run an attempt only, no
+      manifold hose opened (Camden, 2026-12-06 and 2026-12-07) `choices` <!-- #290 -->
+- [ ] M5 build: `install.sh` enables linger for the service user; without it RemoveIPC
+      deletes the ring at every SSH logout (found in the soak 2026-12-06, set by hand on
+      the Pi) `linger` <!-- #291 -->
 - [x] M5 docs: PROBLEM.md as a product for any modern-car owner, with a named first user
       `memofinal` <!-- #218 -->
 - [ ] M5 process: PROMPTLOG.md complete, both partners `promptlog` <!-- #76 -->
@@ -415,3 +425,10 @@ own subsystem).
 - [ ] M6 demo: full rehearsal with surprise fault injection `demorehearse` <!-- #80 -->
 - [ ] M6 demo: live-modification practice `livemod` <!-- #81 -->
 - [ ] M6 demo: cross-boundary quiz `crossquiz` <!-- #82 -->
+- [ ] M6 obd: a deaf adapter is named, not hidden: obdd logs repeated connect timeouts as
+      an event, and the box leaves `booting` for a state the light and page show (found
+      in the soak 2026-12-07; after the demo, Camden: the demo runs the soak's build)
+      `silence` <!-- #292 -->
+- [ ] M6 analysis: why MAF runs 2–4 raised no alert and run 1's alert never cleared,
+      replaying the soak's log through `analyzed --once` (found 2026-12-07; after the
+      deadline, Camden: EVALUATION states the facts only) `quiet` <!-- #296 -->
