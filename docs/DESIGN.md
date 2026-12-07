@@ -125,7 +125,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | storaged | power cut mid-write (every key-off) | bad CRC or no `COMMIT` at boot | truncate the tail and the open batch (D-025) | `recovered` |
 | storaged | disk full; `fsync` or write `EIO` | return values | drop the batch from the log, keep its ring slots, retry in 1 s; the ring fills, then red | `fsync_failed`, `events_lost` |
 | analyzed | killed or cut mid-learning | — | nothing to repair: it keeps no state but the log, and rebuilds from it at start | its start line |
-| `statusd` | a bad or oversized request; the CSV report cannot be built (memory) | the parser's limits; the builder's return value | 4xx, 431 or 503; capture unaffected | `request_refused`, `report_failed` |
+| `statusd` | a bad or oversized request | the parser's limits | 4xx, 431 or 503; capture unaffected | `request_refused` |
 | supervisor | dies | systemd `Restart=always` | light freezes steady = "not running" | journal (persistent, on the SD card) |
 | clock | wall time untrusted at boot (no clock module, or its backup lost) | `scripts/clock_boot.sh` cannot read or trust the module | run on `mono_ns`; records carry `WALL_UNTRUSTED` | `trusted=0` in `/run/carwatch-clock.state` |
 | power | cable pulled, crank dip, or charger live at key-off | unclean end at the next boot; `0100` silent with power on | crash recovery (D); a silent ECU with power on is recorded, not a fault | `recovered`, `ecu_silent` |
