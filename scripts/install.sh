@@ -10,10 +10,10 @@
 #
 # Run it on the Pi, as the box's user, from the repository root, after
 # scripts/provision_pi.sh <MAC> has bound the dongle to /dev/obd. It builds the daemons,
-# makes the log directory, installs systemd/carwatch.service (retiring the old Python key-on
-# logger on a Pi that still runs it: both would open /dev/obd), starts it, and waits up to
-# 60 s for its first heartbeat
-# (CLAUDE.md 2.6). The daemons run from build/bin in this tree. Running it again rebuilds
+# makes the log directory, enables linger for its user (so a logout cannot delete the ring),
+# installs systemd/carwatch.service (retiring the old Python key-on logger on a Pi that
+# still runs it: both would open /dev/obd), starts it, and waits up to 60 s for its first
+# heartbeat (CLAUDE.md 2.6). The daemons run from build/bin in this tree. Running it again rebuilds
 # and restarts.
 #
 # LED_PINS are the light's red, green and blue line offsets on /dev/gpiochip0 (board
@@ -59,6 +59,12 @@ make -C "$REPO"
 
 echo "== log directory =="
 sudo install -d -m 0755 -o "$USER_NAME" -g "$USER_NAME" "$LOG"
+
+# The login manager's RemoveIPC deletes a user's shared memory when that user's last
+# session ends, and the daemons run as this user: without linger, an SSH logout deletes
+# obdd's ring (found in the soak on 2026-12-06, board linger #291).
+echo "== linger =="
+sudo loginctl enable-linger "$USER_NAME"
 
 RTC_REBOOT=""
 if [ -n "${RTC:-}" ]; then
