@@ -103,7 +103,8 @@ by 8 pm 2026-12-07 to end before submission.
       `designdoc` <!-- #28 -->
 - [x] **Both sensors alive: real Mode 01 replies from a real car, captured and committed
       (`captures/forester/20261028T220659.957/`)** `firstcap` <!-- #20 -->
-- [ ] **Baseline data collection started on a real car; the model learns normal from it**
+- [x] **Baseline data collection started on a real car; the model learns normal from it**
+      (Camden, 2026-12-07: the soak's log, bin r0/l1/c2 ready at 2026-12-05T17:23:46Z)
       `baseline` <!-- #21 -->
 - [x] M2 decision: 48-hour soak on a fake OBD2 port — ask Pallickara `soakq` <!-- #7 -->
 - [x] M2 decision: get the professor's 48-hour soak definition (D-023) in writing
@@ -191,7 +192,8 @@ by 8 pm 2026-12-07 to end before submission.
       <!-- #172 -->
 - [x] M2 tools: fix the board_sync, adapter and logger bugs the 2026-10-26 audit found
       `toolfix` <!-- #173 -->
-- [ ] M2 process: confirm Lance's identity in `.mailmap` `mailmap` <!-- #174 -->
+- [x] M2 process: confirm Lance's identity in `.mailmap` (Camden, 2026-12-07: his 18
+      commits show as one identity in `git shortlog`) `mailmap` <!-- #174 -->
 - [x] M2 process: retire the decision log; choices live in CLAUDE.md, DESIGN.md and the
       commit that made them `dropdecisions` <!-- #186 -->
 - [x] M2 docs: bring every document, the board and the tree in line with the 2026-10-28
@@ -203,8 +205,8 @@ by 8 pm 2026-12-07 to end before submission.
 
 ## M3 — Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working
 
-- [ ] **`obdd` → ring → `storaged` → disk, end to end, on a real car** `m3demo` <!-- #47
-      -->
+- [x] **`obdd` → ring → `storaged` → disk, end to end, on a real car** (Camden,
+      2026-12-07: the soak's log, 436022 records, all `live`) `m3demo` <!-- #47 -->
 - [x] **Mechanism D or E demonstrably working and instrumented** <!-- #121 -->
 - [x] **Overnight soak-style runs already happening at small scale** (cut 2026-12-04,
       Camden: stale, the 48-hour soak replaces it) `nightly` <!-- #46 -->
