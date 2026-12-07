@@ -84,15 +84,30 @@ Every heartbeat carries each process's RSS and its `utime` + `stime` from
 
 | Process | Readings | RSS first → last (KiB) | RSS slope (KB per running hour) | CPU mean / max (%) | Met? |
 | --- | --- | --- | --- | --- | --- |
-| supervisor | | | | | |
-| storaged | | | | | |
-| obdd | | | | | |
-| analyzed | | | | | |
-| statusd | | | | | |
-| all | | | | | |
+| supervisor | 22 | 1744 → 1648 (max 1808) | −8.6 | 0.04 / 0.04 | met |
+| storaged | 22 | 1608 → 1588 (max 1668) | −0.5 | 0.22 / 0.22 | met |
+| obdd | 22 | 1480 → 1548 (max 1548) | −13.5 | 0.16 / 0.16 | met |
+| analyzed | 22 | 1784 → 1796 (max 2812) | −7.4 | 0.03 / 0.03 | met |
+| statusd | 22 | 1776 → 1856 (max 1856) | −11.8 | 0.00 / 0.00 | met |
+| all | | | | 0.46 mean | met |
 
 Targets (DESIGN 8): slope < 100 KB per running hour; CPU each ≤ 10 %, all ≤ 25 %. Copied
-from `report.txt` as printed, `MISSED` included.
+from `report/report.txt` as printed, src `live`, idle (no CPU hog: §7); figure
+`report/rss.png`.
+
+**Read these as a weak pass.** The supervisor logs each process's RSS and CPU at its
+start and then hourly, and only one session ran past an hour: Sunday's 97.6-minute idle
+around the oil-cap runs (boot 7). So:
+
+- **CPU** is a difference between two readings of the same process, and the only such
+  pair is that hour. Mean and max are both that one hour of idling, not 48 hours and not
+  driving.
+- **The RSS slope** joins 21 sessions end to end. 21 of each process's 22 readings are
+  taken a second after start, so the slope mostly compares fresh starts. It cannot
+  see growth inside a long run, because every key-off resets it.
+- **That one hour shows growth in analyzed:** 1788 → 2812 KiB (+1024 KiB) from 10:44 to
+  11:44 MST on 12-06, while every other process stayed within 30 KiB. Whether analyzed
+  levels off or keeps growing over a longer drive, the soak cannot say (§7).
 
 A flat line here is the whole point. A device that leaks for 48 hours and happens not
 to die has not passed the soak; it has outrun it.
