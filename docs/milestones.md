@@ -21,7 +21,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 37/39 |
 | M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/13 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/7 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -429,3 +429,6 @@ own subsystem).
       an event, and the box leaves `booting` for a state the light and page show (found
       in the soak 2026-12-07; after the demo, Camden: the demo runs the soak's build)
       `silence` <!-- #292 -->
+- [ ] M6 analysis: why MAF runs 2–4 raised no alert and run 1's alert never cleared,
+      replaying the soak's log through `analyzed --once` (found 2026-12-07; after the
+      deadline, Camden: EVALUATION states the facts only) `quiet` <!-- #296 -->
