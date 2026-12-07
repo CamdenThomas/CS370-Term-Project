@@ -17,6 +17,7 @@
 # that replaced it, the supervisor's open descriptors before and after, and the new
 # child's open descriptors 2 s after it started. The bench's stdout goes to supervisor.out.
 # At the end tools/expkill.py prints EVALUATION 6.2's table, also saved as table.md.
+# cspell:words setsid
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)

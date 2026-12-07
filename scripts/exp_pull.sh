@@ -16,6 +16,7 @@
 # so the count survives the cut. A pull lands at a random point of storaged's 1 s batch;
 # nothing aims it at an fsync. After the Nth pull, the next run prints every session and
 # stops the bench cleanly. About 2 minutes a pull, plus the boot.
+# cspell:words setsid
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)

@@ -12,6 +12,7 @@
 # copies of `yes > /dev/null`, one per core by default, running for the whole second run.
 # storaged logs its capture-to-durable lag every 5 minutes and at its clean stop, so a
 # 15-minute run gives about 4 lag intervals. With the defaults it takes about 31 minutes.
+# cspell:words setsid
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
