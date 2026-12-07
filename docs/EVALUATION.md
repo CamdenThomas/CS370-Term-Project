@@ -186,25 +186,29 @@ why, here.
 
 | Failure (DESIGN §4) | How we inject it | Expected event | Observed | Light (D-027) | Log excerpt |
 | --- | --- | --- | --- | --- | --- |
-| Bluetooth drops | pull the dongle for 10 min, engine running | `link_lost`, `reconnected` | | | |
-| Garbage or timeouts | `obdsim` serving bad replies (`synth`) | `reply_bad`, `adapter_reset` | | | |
-| Engine off, key in ACC | key to ACC | `ecu_silent` | | | |
-| A sensor unplugged | unplug one engine sensor, engine running (lights the CEL) | `pid_absent`, `mil_on`, `pid_present`; `alert area=sensor` | | | |
-| `obdd` hangs with the link up | `SIGSTOP` `obdd` for 30 s | `box_state to=waiting`, then `to=running` once it is resumed | | | |
-| A child crashes | `kill -9` each child, 20 times | `child_exit`, `child_start` | | | |
-| Ring consumer stalls | `SIGSTOP` `storaged` for 5 min | `ring_backlog`, then `child_exit name=storaged` and `child_start` | | | |
-| Power cut mid-write | pull the USB-C cable, engine running, 50 times | `recovered` | | | |
-| Disk full; `fsync` error | log directory on a small loop-mounted filesystem, filled | `fsync_failed`; `events_lost` if a batch held events | | | |
-| `analyzed` killed mid-learning | `kill -9` `analyzed` during a drive | at restart, the same verdicts as `analyzed --once` over the same log | | | |
-| A bad or oversized request to `statusd` | a 5 KB header, a `..` path, a POST | 431, 400, 405; `request_refused` | | | |
-| Report fails | request the CSV with `statusd` under a tight `ulimit -v` | `report_failed` | | | |
-| Supervisor dies | `kill -9` the supervisor | systemd restart, in the journal | | | |
-| Clock invalid | boot without the clock module | `trusted=0 reason=no_rtc` in `/run/carwatch-clock.state` | | | |
-| Key-off and cable pulled | every key cycle of the soak; pull the USB-C | `recovered` at the next boot | | | |
-| Charger live with the engine off | leave the key in ACC | `ecu_silent`, nothing recorded | | | |
-| Undervoltage | a weak charger | no event: `vcgencmd get_throttled`, read by hand | | | |
-| Power cut corrupts the root filesystem | the 50 cable pulls above, then boot | boots; the kernel log shows any ext4 recovery (the root is writable: `rofs` cut) | | | |
-| Bluetooth and Wi-Fi share a radio | phone on the access point during a drive | reply p99 in the heartbeat | | | |
+| Bluetooth drops | pull the dongle for 10 min, engine running | `link_lost`, `reconnected` | done once, 12-06 12:25–12:35 MST: three timeouts and a failed reset, then the link declared lost 8 s after the first timeout; reconnected at 12:36:02, the dongle having gone back in during 12:35 (the notes give the minute) | `running` → `waiting` → `running` | `12:26:06 link_lost reason=adapter_deaf`, `12:36:02 reconnected attempts=20` |
+| Garbage or timeouts | `obdsim` serving bad replies (`synth`) | `reply_bad`, `adapter_reset` | not run with `obdsim`; seen live in the dongle pull above | `running` until the link was lost | `12:25:58 reply_bad pid=0C kind=timeout`, `12:26:06 adapter_reset after=3 result=timeout` |
+| Engine off, key in ACC | key to ACC | `ecu_silent` | not run (§7) | | |
+| A sensor unplugged | unplug one engine sensor, engine running (lights the CEL) | `pid_absent`, `mil_on`, `pid_present`; `alert area=sensor` | MAF connector, 4 times (§4): `mil_on` each run, an alert in run 1 only. No `pid_absent`: the ECU kept answering with a stand-in value | `running` throughout | `13:20:06 mil_on dtc_count=1`, `13:20:22 alert area=sensor pid=0F why=pinned` |
+| `obdd` hangs with the link up | `SIGSTOP` `obdd` for 30 s | `box_state to=waiting`, then `to=running` once it is resumed | not run (§7) | | |
+| A child crashes | `kill -9` each child, 20 times | `child_exit`, `child_start` | obdd only, twice. Kill 2: restarted in 1 s, reading again 7 s after the kill. Kill 1: restarted in 2 s, but the ring was gone (deleted at SSH logout, §7), so obdd exited 7 times and was held at a 5-minute retry until the 12:52 key cycle | `degraded` → `running` (kill 2); `degraded`/`waiting` for 7 min (kill 1) | `12:56:14 child_exit name=obdd signal=9`, `12:56:15 child_start name=obdd start=2`; kill 1: `12:45:35 child_failed name=obdd exits=5 window_s=60 retry_s=300` |
+| Ring consumer stalls | `SIGSTOP` `storaged` for 5 min | `ring_backlog`, then `child_exit name=storaged` and `child_start` | not run (§7) | | |
+| Power cut mid-write | pull the USB-C cable, engine running, 50 times | `recovered` | cable pulls not run (§7); every key-off below is a cut | | |
+| Disk full; `fsync` error | log directory on a small loop-mounted filesystem, filled | `fsync_failed`; `events_lost` if a batch held events | not run (§7) | | |
+| `analyzed` killed mid-learning | `kill -9` `analyzed` during a drive | at restart, the same verdicts as `analyzed --once` over the same log | not run; analyzed was cut by every key-off and rebuilt at the next boot, but its verdicts were not compared with `--once` (§7) | | |
+| A bad or oversized request to `statusd` | a 5 KB header, a `..` path, a POST | 431, 400, 405; `request_refused` | not run (§7) | | |
+| Report fails | request the CSV with `statusd` under a tight `ulimit -v` | `report_failed` | not run (§7) | | |
+| Supervisor dies | `kill -9` the supervisor | systemd restart, in the journal | not run (§7) | | |
+| Clock invalid | boot without the clock module | `trusted=0 reason=no_rtc` in `/run/carwatch-clock.state` | not injected; every one of the 21 boots was trusted (0 records with an untrusted clock) | | `report.txt`: `records with an untrusted clock: 0` |
+| Key-off and cable pulled | every key cycle of the soak; pull the USB-C | `recovered` at the next boot | 20 of 20 key-offs recovered, 0 records and 0 bytes lost (§6.1) | `booting` at each start | `sessions.csv`: `prev_end` `recovered` for boots 2–21 |
+| Charger live with the engine off | leave the key in ACC | `ecu_silent`, nothing recorded | not run (§7) | | |
+| Undervoltage | a weak charger | no event: `vcgencmd get_throttled`, read by hand | not read (§7) | | |
+| Power cut corrupts the root filesystem | the 50 cable pulls above, then boot | boots; the kernel log shows any ext4 recovery (the root is writable: `rofs` cut) | 21 boots after 20 cuts, none failed; the kernel log's ext4 lines were not collected | | |
+| Bluetooth and Wi-Fi share a radio | phone on the access point during a drive | reply p99 in the heartbeat | Wi-Fi up all soak (home network or the box's access point); reply p99 40–81 ms in every interval. A phone on the access point during a drive was not tested | | `report.txt`: `reply p99 worst 81 ms` |
+| **Not in §4: the adapter deaf from the start** | found, not injected | none planned | from Sun 15:01 to Mon 11:30 (8 boots) the RFCOMM link opened but the adapter answered no `ATZ`. Nothing reached the log: obdd's `connect_failed status=timeout` goes only to the journal. Unplugging the adapter and plugging it back in fixed it (§7) | `booting` for every one of those sessions | journal: `connect_failed attempt=12 status=timeout retry_ms=30000` |
+
+All times are MST, Sunday 2026-12-06 unless marked; excerpts are from the committed log
+(read with `tools/cwlog.py`), except the last row's, which is from the Pi's journal.
 
 ## 6. Mechanism comparisons
 >
