@@ -45,16 +45,31 @@ below is the state the status socket reported.
 > Distributions, not just means. Under both idle and loaded CPU.
 
 - OBD reply arrival (tty read) → durable in the log: p50 / p95 / p99 / max, idle and loaded
-- Histogram, not a table of means. [figure]
 
 | Path | Load | src | n | p50 | p95 | p99 | max | Target (DESIGN 8) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| reply → durable | idle | | | | | | | ≤ 1.2 s / ≤ 2.5 s (p50 / p99) |
-| reply → durable | CPU hog | | | | | | | ≤ 1.2 s / ≤ 2.5 s |
-| `kill -9` → detected | idle | | | | | | | ≤ 100 ms (`expkill`) |
+| capture → durable, every interval | soak, no hog | live | 53 intervals | 655 ms (median of intervals) | not logged | 1048 ms median, 8388 ms worst; 11 over 2.5 s | 9702 ms | ≤ 1.2 s / ≤ 2.5 s (p50 / p99): p50 met, p99 MISSED |
+| capture → durable, after a boot's first 5 min | soak, no hog | live | 42 intervals | 655 ms | not logged | 1048–2097 ms | 3613 ms | p99 met |
+| capture → durable | CPU hog | | | | | | | not run (§7) |
+| `kill -9` → detected | idle | | | | | | | not run (§7); the soak's two kills are in §6.2 |
 
-Source: `expbatch` (#165) and `expkill` (#92). Requests per second, by drive, go here too:
-target ≥ 15/s.
+| Requests | src | Drives | Rate per drive, min / median | Reply p99, worst | Target |
+| --- | --- | --- | --- | --- | --- |
+| obdd's Mode 01 requests | live | 11 | 17.8 / 23.3 per s | 81 ms | ≥ 15/s per drive: met |
+
+Source: the timing block of `report/report.txt` and `report/timing.csv`, from storaged's
+and obdd's stats events, one every 5 minutes. storaged logs each interval's lag p50, p99
+and max, not raw times, and a whole-soak percentile cannot be rebuilt from them. So the
+p99 target is judged on every interval, and p95 was not logged. The lag histogram's
+buckets are coarse: 655, 1048, 1310 and 1835 ms are bucket bounds, not exact times. A
+histogram figure would show those buckets, not the lag's shape, so there is none.
+
+**The misses are all at boot.** The 11 intervals over 2.5 s are the first 5 minutes of
+each of the 11 boots that logged stats. In steady running the p99 stayed within
+1048–2097 ms. Why the first minutes are slow is not established. The likely suspects,
+unmeasured, are boot-time I/O and analyzed rebuilding its baseline from the whole log at
+start (DESIGN §3). The soak cannot say whether the target holds under a CPU hog.
+`expbatch` (#165), which would compare batch sizes, was not run (§7).
 
 ## 3. Resource footprint
 >
