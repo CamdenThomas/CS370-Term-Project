@@ -135,19 +135,46 @@ Five per area was the target (DESIGN 8). Four is what was run.
 
 | Area | Induced | Caught | Named right | Median latency (s) | Target ≥ 4 of 5 |
 | --- | --- | --- | --- | --- | --- |
-| sensor (MAF connector) | | | | | |
-| airfuel (vacuum hose) | | | | | |
-| cool (cardboard) | | | | | |
+| sensor (MAF connector) | 4 | 1 | 1 | 21 | MISSED |
+| airfuel (oil cap, small leak) | 4 | 0 | 0 | — | MISSED |
+| cool (cardboard) | 0 | — | — | — | none induced |
 
-| Induced \ named | sensor | airfuel | cool | unknown | none |
-| --- | --- | --- | --- | --- | --- |
-| sensor | | | | | |
-| airfuel | | | | | |
-| cool | | | | | |
+| Induced \ named | sensor | airfuel | cool | none |
+| --- | --- | --- | --- | --- |
+| sensor | 1 | 0 | 0 | 3 |
+| airfuel | 0 | 0 | 0 | 4 |
+| cool | 0 | 0 | 0 | 0 |
 
-False alarms: (n) in (h) running hours = (rate) per 10 h (target ≤ 1). Source:
-`tools/faultscore.py` over `faults.csv` (`tools/faultlog.py`) and the soak's log; its
-rules are in its docstring.
+False alarms: 1 in 5.41 running hours = 1.85 per 10 h (target ≤ 1): MISSED. Source:
+`score/score.txt` and `score/faults_scored.csv`, from `tools/faultscore.py` over
+`faults.csv` (`tools/faultlog.py`) and the soak's log, src `live`. A fault counts as
+caught if an alert *begins* between its start and 5 minutes after its end. The rules were
+merged before the soak and are in the tool's docstring; none changed after the results.
+
+**What the log shows behind each number:**
+
+- **The one catch.** MAF run 1 (13:20–13:30 MST) raised `alert area=sensor pid=0F
+  why=pinned` at 13:20:22, 16 s after obdd's `mil_on dtc_count=1`. PID 0F is intake air
+  temperature, whose sensor sits in the MAF connector. With the connector out, the ECU
+  reported a fixed stand-in value: MAF 1.91 g/s, unmoving, against 2.2–2.3 g/s that
+  varied before. No `pid_absent` was logged, because the PIDs kept answering.
+- **MAF runs 2–4 raised nothing**, and the run-1 alert was never cleared: the log holds
+  no `clear area=sensor` at all. So runs 2–4 began under a standing alert, and the rule
+  counts only an alert that begins in a fault. Every run looked the same in the data:
+  frozen MAF, long-term trim to +14 to +15 %, idle up about 70 rpm. analyzed restarted at
+  each key cycle between runs and rebuilt its baselines from the whole log. **Why it
+  stayed silent is not established** (board `quiet`).
+- **The oil cap** moved the fuel trims only +1.5 to +4.7 points, a small leak by
+  design of what could be reached. No `airfuel` alert was raised.
+- **The false alarm** is `alert area=cooling` at 10:38:55 MST on Saturday 12-05, during
+  the first drive after the start, in bin `r0/l1/c2`, which had become ready 15 minutes
+  earlier. It cleared on Sunday at 11:00:11, about 1.1 running hours later.
+- **The check-engine light**, lit by MAF run 1, went out on Sunday between about 15:00
+  and 16:00 MST (Camden, seen, not logged). That was during the adapter's silence (§7),
+  so the log does not hold the `mil_on` change.
+- **Five hours is little normal.** analyzed had 5.41 running hours in all, about 1 h of
+  it Saturday's driving, and the first fault came after 1.45 of them (`stats.csv`). The
+  plan asked for a day of normal driving first (DESIGN 8).
 
 ## 5. Fault-injection results
 >
