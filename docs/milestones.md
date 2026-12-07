@@ -19,7 +19,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
 | M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 45/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | 🟡 37/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 26/47 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 27/47 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 1/10 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/6 |
 
@@ -293,7 +293,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [ ] **`make asan` and `make memcheck` clean everywhere** `sanitize` <!-- #70 -->
 - [x] M4 tests: GitHub's build is green: the supervisor e2e leak check under a piped
       stdin, and test_elm's late reply on resync's deadline `flaky` <!-- #256 -->
-- [ ] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
+- [x] **48-hour key-cycle soak begins (D-023), with the injected fault planned and
       scripted: the Forester, from the morning of 2026-12-04, every daemon running**
       `soak1` <!-- #68 -->
 - [x] M4 analysis: operating-point binning (RPM x load x coolant temp) `bin` <!-- #49 -->
