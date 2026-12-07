@@ -8,6 +8,7 @@
     ".venv/**",
     "node_modules/**",
     "partners/*/transcripts/*.jsonl",
+    "soak/logs/*/notes*.txt",
     "**/*.kicad_*",
     "**/*.svg",
     "**/*.pdf"
