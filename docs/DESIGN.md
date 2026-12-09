@@ -197,7 +197,7 @@ cannot measure the gaps between them.
 
 | State | Entered when | Supervisor does | Light (D-027) |
 | --- | --- | --- | --- |
-| `BOOTING` | power-on, until the first sample (about 30 s, `bootbudget`) | start children, await heartbeats | steady yellow |
+| `BOOTING` | power-on, until the first sample (28 s median after the kernel starts, `bootbudget`) | start children, await heartbeats | steady yellow |
 | `RUNNING` | all healthy, a sample in the last 10 s | record | a green pulse every second |
 | `WAITING` | all healthy, but no sample for 10 s: engine off, key in ACC, or the dongle gone | keep every child running; obdd retries the link | a yellow blink every 2 s |
 | `DEGRADED` | a child down or failing, or the ring backing up | record what it can; log absent against crashed | red at 4 Hz |
@@ -216,6 +216,15 @@ power-up (`HARDWARE.md`) was never built. The part never arrived, so no light wa
 for the soak or the bench; `status` then reports `light="none"`, and the supervisor's
 `box_state` events are what the light would have shown (board `ledpins`).
 
+**Boot budget, measured (`bootbudget`).** Every record carries `mono_ns`, the kernel's
+monotonic clock, which starts with the kernel. Over the 19 key-ons of the soak and after
+it whose adapter answered at once (boots 2–13 and 22–28), storaged wrote its boot record
+a median 18.5 s after the kernel started, and the first sample arrived 23.3 / 28.0 /
+46.0 s after it (min / median / max, each session's first sample record read with
+`tools/cwlog.py`). Only boot 7, at 46.0 s, is over DESIGN 8's 45 s. The firmware's time
+before the kernel is not counted, and a sample is durable up to about a second after it
+arrives. So each drive loses its first half-minute or so, which is warm-up.
+
 ## 7. Constraints and substitutions
 
 | Wanted | Using | Cost |
@@ -227,7 +236,7 @@ for the soak or the bench; `status` then reports `light="none"`, and the supervi
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
 | 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from the morning of 2026-12-04, every daemon running | sessions with gaps; the professor confirmed this reading |
-| Recording from key-on | a ~30 s Pi 4 boot (`bootbudget`) | the first half-minute of warm-up is lost |
+| Recording from key-on | a Pi 4 boot: the first sample 28 s (median) after the kernel starts (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
 ## 8. Evaluation plan
