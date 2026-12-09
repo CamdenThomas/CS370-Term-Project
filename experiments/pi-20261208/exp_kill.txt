@@ -1,0 +1,90 @@
+exp_kill: supervisor 2847, warming up 60 s; run in /var/lib/carwatch/exp/kill-20261208T204049Z
+exp_kill: obdd 1/20 killed 2849, replaced by 3008
+exp_kill: obdd 2/20 killed 3008, replaced by 3109
+exp_kill: obdd 3/20 killed 3109, replaced by 3219
+exp_kill: obdd 4/20 killed 3219, replaced by 3337
+exp_kill: obdd 5/20 killed 3337, replaced by 3446
+exp_kill: obdd 6/20 killed 3446, replaced by 3556
+exp_kill: obdd 7/20 killed 3556, replaced by 3672
+exp_kill: obdd 8/20 killed 3672, replaced by 3788
+exp_kill: obdd 9/20 killed 3788, replaced by 3904
+exp_kill: obdd 10/20 killed 3904, replaced by 4023
+exp_kill: obdd 11/20 killed 4023, replaced by 4132
+exp_kill: obdd 12/20 killed 4132, replaced by 4247
+exp_kill: obdd 13/20 killed 4247, replaced by 4349
+exp_kill: obdd 14/20 killed 4349, replaced by 4467
+exp_kill: obdd 15/20 killed 4467, replaced by 4576
+exp_kill: obdd 16/20 killed 4576, replaced by 4691
+exp_kill: obdd 17/20 killed 4691, replaced by 4807
+exp_kill: obdd 18/20 killed 4807, replaced by 4923
+exp_kill: obdd 19/20 killed 4923, replaced by 5040
+exp_kill: obdd 20/20 killed 5040, replaced by 5149
+exp_kill: storaged 1/20 killed 2848, replaced by 5265
+exp_kill: storaged 2/20 killed 5265, replaced by 5380
+exp_kill: storaged 3/20 killed 5380, replaced by 5490
+exp_kill: storaged 4/20 killed 5490, replaced by 5607
+exp_kill: storaged 5/20 killed 5607, replaced by 5723
+exp_kill: storaged 6/20 killed 5723, replaced by 5840
+exp_kill: storaged 7/20 killed 5840, replaced by 5956
+exp_kill: storaged 8/20 killed 5956, replaced by 6072
+exp_kill: storaged 9/20 killed 6072, replaced by 6181
+exp_kill: storaged 10/20 killed 6181, replaced by 6299
+exp_kill: storaged 11/20 killed 6299, replaced by 6412
+exp_kill: storaged 12/20 killed 6412, replaced by 6522
+exp_kill: storaged 13/20 killed 6522, replaced by 6624
+exp_kill: storaged 14/20 killed 6624, replaced by 6741
+exp_kill: storaged 15/20 killed 6741, replaced by 6851
+exp_kill: storaged 16/20 killed 6851, replaced by 6969
+exp_kill: storaged 17/20 killed 6969, replaced by 7078
+exp_kill: storaged 18/20 killed 7078, replaced by 7185
+exp_kill: storaged 19/20 killed 7185, replaced by 7302
+exp_kill: storaged 20/20 killed 7302, replaced by 7420
+exp_kill: analyzed 1/20 killed 2850, replaced by 7529
+exp_kill: analyzed 2/20 killed 7529, replaced by 7638
+exp_kill: analyzed 3/20 killed 7638, replaced by 7747
+exp_kill: analyzed 4/20 killed 7747, replaced by 7856
+exp_kill: analyzed 5/20 killed 7856, replaced by 7965
+exp_kill: analyzed 6/20 killed 7965, replaced by 8080
+exp_kill: analyzed 7/20 killed 8080, replaced by 8187
+exp_kill: analyzed 8/20 killed 8187, replaced by 8303
+exp_kill: analyzed 9/20 killed 8303, replaced by 8419
+exp_kill: analyzed 10/20 killed 8419, replaced by 8528
+exp_kill: analyzed 11/20 killed 8528, replaced by 8643
+exp_kill: analyzed 12/20 killed 8643, replaced by 8760
+exp_kill: analyzed 13/20 killed 8760, replaced by 8874
+exp_kill: analyzed 14/20 killed 8874, replaced by 8982
+exp_kill: analyzed 15/20 killed 8982, replaced by 9098
+exp_kill: analyzed 16/20 killed 9098, replaced by 9209
+exp_kill: analyzed 17/20 killed 9209, replaced by 9319
+exp_kill: analyzed 18/20 killed 9319, replaced by 9433
+exp_kill: analyzed 19/20 killed 9433, replaced by 9542
+exp_kill: analyzed 20/20 killed 9542, replaced by 9659
+exp_kill: statusd 1/20 killed 2851, replaced by 9781
+exp_kill: statusd 2/20 killed 9781, replaced by 9892
+exp_kill: statusd 3/20 killed 9892, replaced by 10002
+exp_kill: statusd 4/20 killed 10002, replaced by 10112
+exp_kill: statusd 5/20 killed 10112, replaced by 10214
+exp_kill: statusd 6/20 killed 10214, replaced by 10330
+exp_kill: statusd 7/20 killed 10330, replaced by 10449
+exp_kill: statusd 8/20 killed 10449, replaced by 10558
+exp_kill: statusd 9/20 killed 10558, replaced by 10675
+exp_kill: statusd 10/20 killed 10675, replaced by 10785
+exp_kill: statusd 11/20 killed 10785, replaced by 10895
+exp_kill: statusd 12/20 killed 10895, replaced by 11003
+exp_kill: statusd 13/20 killed 11003, replaced by 11118
+exp_kill: statusd 14/20 killed 11118, replaced by 11234
+exp_kill: statusd 15/20 killed 11234, replaced by 11335
+exp_kill: statusd 16/20 killed 11335, replaced by 11444
+exp_kill: statusd 17/20 killed 11444, replaced by 11558
+exp_kill: statusd 18/20 killed 11558, replaced by 11674
+exp_kill: statusd 19/20 killed 11674, replaced by 11783
+exp_kill: statusd 20/20 killed 11783, replaced by 11900
+| Child | Trials | Detect p50 / max (ms) | Back up p50 / max (ms) | Reading again p50 / max (ms) | Box during | Supervisor fds | Child fds |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| obdd | 20 | 1 / 2 | 1003 / 1004 | 1206 / 1210 | degraded → running | +0 | 5 |
+| storaged | 20 | 1 / 2 | 1004 / 1005 | — | degraded → running | +0 | 6 |
+| analyzed | 20 | 1 / 2 | 1003 / 1004 | — | degraded → running | +0 | 3 |
+| statusd | 20 | 1 / 3 | 1004 / 1005 | — | degraded → running | +0 | 4 |
+
+src: replay (the bench's obdsim); times from each sender's own journal line.
+exp_kill: done. The bench stopped carwatch.service: sudo systemctl start carwatch
