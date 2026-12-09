@@ -1,5 +1,7 @@
 # Design document — carwatch
 
+<!-- cspell:words Kingbright -->
+
 Camden Thomas and Lance Baron · CS 370, Colorado State University · M2, 2026-10-28
 
 **User and problem.** Lance drives a 2015 CR-V daily, and nothing reads his engine's
@@ -200,6 +202,19 @@ cannot measure the gaps between them.
 | `WAITING` | all healthy, but no sample for 10 s: engine off, key in ACC, or the dongle gone | keep every child running; obdd retries the link | a yellow blink every 2 s |
 | `DEGRADED` | a child down or failing, or the ring backing up | record what it can; log absent against crashed | red at 4 Hz |
 | `OFF` | power gone | nothing; the next boot recovers | dark |
+
+**The light, as built (`ledspec`).** Only the supervisor drives it (`--led-pins R,G`,
+`src/supervisor/sup.c`), one state at a time, in priority `DEGRADED` (a child down or
+failing, or the ring backing up) over `RUNNING` over `WAITING` over `BOOTING`, so a
+crash shows red even while samples flow. It shows the box's health, not verdicts: an
+alert is on the page and in the log, never on the light. The part is a Kingbright
+L-59EGW, a red and green LED with a common cathode, yellow being both lit: GPIO17 (header
+pin 11) to red and GPIO27 (pin 13) to green, each through 220 Ω, clear of the PiRTC on
+pins 1–6, set by `LED_PINS=17,27` at install (`soak/README.md`). Until the supervisor
+starts, about 15–20 s into a boot, the light is dark: the pull that would hold yellow from
+power-up (`HARDWARE.md`) was never built. The part never arrived, so no light was fitted
+for the soak or the bench; `status` then reports `light="none"`, and the supervisor's
+`box_state` events are what the light would have shown (board `ledpins`).
 
 ## 7. Constraints and substitutions
 
