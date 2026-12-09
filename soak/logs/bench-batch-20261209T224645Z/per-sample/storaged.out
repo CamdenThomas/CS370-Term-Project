@@ -1,0 +1,11 @@
+2026-12-09T22:46:47.111Z INFO  storaged   src=replay pid=7094 start format=CWR1 dir=/var/lib/carwatch/exp/batch-20261209T224645Z/per-sample/log commit_ms=1000 batch_samples=1
+2026-12-09T22:46:47.111Z INFO  storaged   src=replay pid=7094 clock trusted=0 state=/run/carwatch-clock.state (trusted=0 reason=no_rtc)
+2026-12-09T22:46:47.111Z INFO  storaged   src=replay pid=7094 event_socket_listening path=/var/lib/carwatch/exp/batch-20261209T224645Z/per-sample/events.sock
+2026-12-09T22:46:47.124Z INFO  storaged   src=replay pid=7094 wal_segment_created path=/var/lib/carwatch/exp/batch-20261209T224645Z/per-sample/log/log-0000000000000000.cwr
+2026-12-09T22:46:47.127Z INFO  storaged   src=replay pid=7094 wal_open dir=/var/lib/carwatch/exp/batch-20261209T224645Z/per-sample/log boot_id=1 prev_end=2 next_seq=3
+2026-12-09T22:46:47.131Z INFO  storaged   src=replay pid=7094 draining prev_end=2 skip_obd=0/0
+2026-12-09T22:46:47.131Z INFO  storaged   src=replay pid=7094 event_client_connected slot=0
+2026-12-09T22:46:47.134Z INFO  storaged   src=replay pid=7094 heartbeat rss_kib=1740 events=1 drops=0
+2026-12-09T22:51:47.145Z INFO  storaged   src=replay pid=7094 store_stats commits=7466 bytes=1705850 samples=7464 fsync_us_p50=10239 fsync_us_p99=14335 fsync_us_max=33760 lag_ms_p50=20 lag_ms_p99=32 lag_ms_max=662 commit_ms=1000 batch_samples=1
+2026-12-09T22:56:47.125Z INFO  storaged   src=replay pid=7094 store_stats commits=7443 bytes=1704858 samples=7443 fsync_us_p50=10239 fsync_us_p99=14335 fsync_us_max=43898 lag_ms_p50=20 lag_ms_p99=32 lag_ms_max=54 commit_ms=1000 batch_samples=1
+2026-12-09T22:56:47.141Z INFO  storaged   src=replay pid=7094 stop samples=14907 events=5 events_refused=0 clean=1
