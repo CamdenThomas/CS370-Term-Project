@@ -188,3 +188,26 @@ report, and the report says so.
       met or MISSED copied into EVALUATION §4 as they are.
 - [ ] RSS slope and CPU per process from `report.txt` and `rss.png` into EVALUATION §3.
 - [ ] The raw log and the raw notes committed before anything derived from them.
+
+## After the soak: `post-soak-20261208`
+
+The box stayed in the Forester and kept recording at every key-on until it came inside on
+2026-12-08. `logs/post-soak-20261208/log` is the Pi's log as `rsync` copied it at
+2026-12-08T20:34:44Z, byte for byte: its first segment is the soak's, and the soak's
+second segment is the first 9,623,795 bytes of this one's. The soak folder is unchanged.
+Its `report/` is `soakreport --src live` over that log, so it spans every session:
+
+| Sessions | What they are |
+| --- | --- |
+| 1–20 | the soak; its numbers are in `soak-20261205T165558Z` |
+| 21–28 | eight ordinary drives, 2026-12-07 and -08; no faults induced |
+| 29 | a key-on at 12:19 MST on 2026-12-08: obdd's connects timed out for 5 minutes, 0 samples |
+| 30 | a key-on at 12:28: timeouts until 12:31:29, then connected at 13.8 V without being unplugged, 4,738 samples |
+| 31 | the indoor boot on the desk, no adapter, 0 samples; the copy was taken during it |
+
+Sessions 21–30 add 141,679 live samples over 110 running minutes. Every key-off was
+recovered at the next boot (30 of 30 in the log, 0 records lost), and analyzed raised no
+new verdict. Whether the engine was running before 12:31 in sessions 29 and 30 was not
+recorded, so their cause is not established. Sessions 21–30 have six 5-minute intervals
+with a capture-to-durable p99 over 2.5 s, and each is its session's first, right after
+boot.
