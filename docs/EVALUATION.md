@@ -60,6 +60,11 @@ p99 and the same request rate idle and with every core busy. The post-soak minim
 10.2/s, is a window the adapter spent partly unconnected (`soak/README.md`), not a slow
 poll. Detection after a `kill -9` is in §6.2.
 
+**Boot to first sample** (live, 19 key-ons whose adapter answered at once): 23.3 / 28.0 /
+46.0 s (min / median / max) after the kernel started, from each session's first sample
+`mono_ns` (DESIGN §6). 18 of 19 are within DESIGN 8's 45 s; the firmware's time before
+the kernel is not counted.
+
 ## 3. Resource footprint
 
 ![RSS per process over the soak, src live](../soak/logs/soak-20261205T165558Z/report/rss.png)
@@ -248,7 +253,7 @@ come from `obdsim` serving a recorded drive on a desk, not the car. They measure
 processes, the ring, the SD card and the supervisor, not the adapter or the Bluetooth
 link. Each was one run of 10–15 minutes per setting.
 
-**Not measured.** Boot to first durable sample (DESIGN 8: ≤ 45 s); samples lost per cut;
+**Not measured.** The firmware's part of boot time; samples lost per cut;
 the §5 rows listed as not run; analyzed's RSS over a drive longer than an hour; the Pi's
 RAM size. The bench's `supervisor.out` files are not committed (`experiments/README.md`),
 so §6.2's table is rebuilt from the Pi's copy, not the repository.
