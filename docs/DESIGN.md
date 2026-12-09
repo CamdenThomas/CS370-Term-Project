@@ -2,7 +2,8 @@
 
 <!-- cspell:words Kingbright -->
 
-Camden Thomas and Lance Baron · CS 370, Colorado State University · M2, 2026-10-28
+Camden Thomas and Lance Baron · CS 370, Colorado State University · M2, 2026-10-28; as
+built at M5, 2026-12-08 (§11 lists what changed)
 
 **User and problem.** Lance drives a 2015 CR-V daily, and nothing reads his engine's
 sensors except a check-engine light that speaks only once something has failed. carwatch
@@ -49,9 +50,11 @@ power: the owner's USB-C charger -> Pi 4. It dies at key-off, so every key-off i
 Every rate above is from the first Forester capture (54 s, 1113 samples, one ECU
 answering, no `NO DATA`, no errors), made by the Python logger (D-033) **on a Mac**, whose
 Bluetooth stack is not the Pi's: on the Pi, BlueZ shares one radio with the Wi-Fi access
-point (`btcoex`), so 20.7 replies/s is the target `obdd` must reach there, not yet a Pi
-measurement. Every daemon is single-threaded; each logs a heartbeat at start, hourly and
-at every state change. One reply is one sample, one record and one analysis step. Queries
+point (`btcoex`), so 20.7 replies/s was the target `obdd` had to reach there. On the Pi,
+in the soak, it sustained a median 23.3 replies/s per drive (17.8 in the slowest drive)
+with a reply p99 of at most 81 ms (EVALUATION §2). Every daemon is single-threaded;
+each logs a heartbeat at start, hourly and at every state change. One reply is one
+sample, one record and one analysis step. Queries
 go to the supervisor, which asks the process holding the answer (D-043); `analyzed` never
 reads a ring (D-031). `statusd` reads a *source* behind one function; today that source
 is synthetic and every row it serves says `src=synth` (D-045), and the real one is a
@@ -236,7 +239,7 @@ arrives. So each drive loses its first half-minute or so, which is warm-up.
 | Failing engines | induced, reversible faults on two healthy cars (D-021) | a few fault areas; no real wear-out |
 | A trained fault classifier | a rule over the residual's sensor groups, and the trends the page shows | no learned weighting; a fault that fits no group is "unknown" |
 | Raw CAN at ECU rate | Bluetooth Mode 01 request/response (D-019): 20.7 replies/s, each slow PID every 2.6 s | no bus timing; a link that drops; most of the mechanism menu leaves the data path (D-017) |
-| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from the morning of 2026-12-04, every daemon running | sessions with gaps; the professor confirmed this reading |
+| 48 continuous hours | 48 h of normal use across key cycles (D-023), in the Forester from Saturday 2026-12-05 09:55 MST, every daemon running | sessions with gaps; the professor confirmed this reading |
 | Recording from key-on | a Pi 4 boot: the first sample 28 s (median) after the kernel starts (`bootbudget`) | the first half-minute of warm-up is lost |
 | The product on the first drives | a Python logger, labeled `live` (D-033, D-046) | proves nothing about `obdd`; enters the product only as `replay` |
 
@@ -288,9 +291,47 @@ otherwise.
 
 ## 11. Changelog (M5)
 
-What this M2 version got wrong, written at M5. Already known on 2026-10-28: the design of
-2026-10-21 had a DS18B20 cabin probe with its own daemon, a supercapacitor power block,
-a clean shutdown at key-off and a trained fault classifier; all four were cut before any
-was built, the classifier on 2026-10-28 in favor of a fault-area rule and the page's
-trends. The second ring namespace reserved for the probe stayed in storaged until
-2026-12-02 (board `probering`).
+What the M2 version of 2026-10-28 got wrong, found by building and measuring it. The
+sections above now say what was built; `EVALUATION.md` has the numbers.
+
+Already known on 2026-10-28: the design of 2026-10-21 had a DS18B20 cabin probe with its
+own daemon, a supercapacitor power block, a clean shutdown at key-off and a trained fault
+classifier. All four were cut before any was built, the classifier on 2026-10-28 in favor
+of a fault-area rule and the page's trends. The second ring namespace reserved for the
+probe stayed in storaged until 2026-12-02 (board `probering`). Found after M2:
+
+- **Request rate.** M2 took 20.7 replies/s from a Mac as the Pi's target. On the Pi obdd
+  sustained a median 23.3 per drive in the soak (§1).
+- **The read-only root and the USB log disk.** Both cut on 2026-12-04 (Camden): the
+  read-only root did not boot, and a USB disk knocked loose in the car stops the
+  recording. One writable ext4 SD card holds the OS, the log and the journal (§4–§6).
+- **Retention and checkpoints.** D-041's oldest-first deletion was never built: nothing is
+  deleted (§5). D-025's A/B checkpoints became a rebuild of analyzed's baselines from the
+  whole log at every start (Camden, 2026-12-02, §5).
+- **Trends.** Built and logged, not on the page, and out of the claim: a week of drives is
+  not weeks of normal (Camden, 2026-12-02, §3).
+- **The clock.** The PiRTC's CR1220 cell is sold separately; without it every key-off lost
+  the time (measured 2026-12-03, §6).
+- **The light.** Designed at M2 and coded (board `led`), but the part never arrived, so
+  neither the soak nor the bench had one (§6).
+- **Boot.** "About 30 s" was a guess; the soak measured the first sample 28 s (median)
+  after the kernel starts (§6).
+- **A silent adapter.** M2's table covered a link that drops while running, not one that
+  never answers. The soak found one, and as built it shows only in the journal (§4, board
+  `silence`).
+- **Shared memory at logout.** The login manager's `RemoveIPC` deleted obdd's ring when an
+  SSH session closed, so obdd could not restart after a `kill -9` in the soak;
+  `scripts/install.sh` now enables linger (board `linger`).
+- **Capture to durable.** The p99 target holds in steady running and is missed in the
+  first 5 minutes after each boot, which M2 did not foresee (EVALUATION §2).
+- **The soak.** Planned to start on 2026-12-04; T0 was Saturday 2026-12-05 09:55 MST
+  (§7).
+- **The faults.** Five per area in three areas was the plan. Four per area were run, no
+  cooling fault, and air/fuel became an oil-cap small leak, since no vacuum hose was
+  safely reachable (Camden, 2026-12-06, §3).
+- **Cable pulls.** 50 in the car were planned; 20 were run on the bench, replay (Camden,
+  2026-12-07, §8).
+- **Where C builds.** On the Pi and in a Linux container, not on a Mac (2026-11-08). ASan
+  cannot run on the Pi's 39-bit address space, so sanitizer evidence is the container's.
+- **The supervisor's owner.** Lance at M2; Camden from 2026-12-02, so the soak could run
+  with every daemon (§9).
