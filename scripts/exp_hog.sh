@@ -40,7 +40,12 @@ cleanup() {
     SUP=""
     HOG_PIDS=()
 }
-trap cleanup EXIT
+# sudo forgets the password 15 minutes after its last use, and the hog run's sudo comes
+# MIN minutes after the idle run's: renew it meanwhile, without asking (found on the Pi,
+# 2026-12-08, when the hog run stopped at a password prompt after a 15-minute idle run).
+( while sleep 240; do sudo -n -v || exit 0; done ) &
+KEEP=$!
+trap 'cleanup; kill "$KEEP" 2>/dev/null || true' EXIT
 
 run() {
     local mode=$1 dir=$BASE/$1
