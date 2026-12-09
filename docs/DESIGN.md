@@ -86,8 +86,9 @@ scores the Mahalanobis distance from the bin's baseline, which fires when a *par
 breaks; (4) fits Theil–Sen slopes of each area's residual across drives (one point per
 drive: its mean d²/k over a minute or more of scored snapshots, against its wall time),
 logged as a trend event and meant for the page but not part of the claim, since one week
-of drives is not weeks of normal (Camden, 2026-12-02); (5) names the area by a rule we write: the sensor group in the table below
-that carries most of the residual, with no trained model (decided 2026-10-28); (6)
+of drives is not weeks of normal (Camden, 2026-12-02); (5) names the area by a rule we
+write: the sensor group in the table below that carries most of the residual, with no
+trained model (decided 2026-10-28); (6)
 surfaces verdicts through a hysteresis-and-dwell state machine, and the phone page shows
 the trends and statistics behind each one.
 
