@@ -71,7 +71,7 @@ each of the 11 boots that logged stats. In steady running the p99 stayed within
 1048–2097 ms. Why the first minutes are slow is not established. The likely suspects,
 unmeasured, are boot-time I/O and analyzed rebuilding its baseline from the whole log at
 start (DESIGN §3). The soak cannot say whether the target holds under a CPU hog.
-`expbatch` (#165), which would compare batch sizes, was not run (§7).
+`expbatch` (#165), which compares batch sizes on a replayed drive, is in §6.3.
 
 ## 3. Resource footprint
 >
@@ -252,18 +252,37 @@ the supervisor reported but could not repair.
 
 ### 6.3 Write batching and `fsync` discipline (mechanism D, `expbatch`)
 
-The same `synth` stream through `storaged` on the Pi's SD card with one `fsync` per record,
-per second (D-035) and per ten seconds: `fsync` latency p50 / p99, bytes written (from
-`/sys/block/mmcblk0/stat`), and records lost per power cut. The conclusion says whether
-D-035's one second was the right choice.
+The same replayed Forester drive (`replay`, not `synth`) through `obdd` and `storaged` on
+a Pi 4's SD card, 10 minutes per setting, one after another: one `fsync` per sample, per
+second (D-035) and per ten seconds. Lance's Pi (`carwatch`), 2026-12-09, from
+`scripts/exp_batch.sh`; data in `soak/logs/bench-batch-20261209T224645Z/`. All three
+saw 14907 to 14921 samples.
 
-| Batch | `fsync` p50 / p99 (ms) | Bytes written per hour | Records lost per cut | Source |
-| --- | --- | --- | --- | --- |
-| per record | not run (§7) | | | `expbatch` (#165) |
-| 1 s (D-035) | not run as an experiment; the soak ran this setting (§2, §6.1) | | 0 in 20 key-offs | |
-| 10 s | not run (§7) | | | |
+| Batch | Commits per 5 min | `fsync` p50 / p99 (ms), two 5-min intervals | Card writes in 10 min (per hour) | Written per byte stored | Lag p99 (ms) | Source |
+| --- | --- | --- | --- | --- | --- | --- |
+| per sample | ~7450 | 10.2 / 14.3 and 10.2 / 14.3 | 258.5 MB (1551 MB) | 75.8× | 32 | `per-sample/` |
+| 1 s (D-035) | ~288 | 10.2 / 14.3 and 10.2 / 16.4 | 13.7 MB (82 MB) | 14.6× | 1048 | `1s/` |
+| 10 s | 31 | 12.3 / 12.9 and 12.3 / 15.0 | 3.1 MB (19 MB) | 3.7× | 10485 and 10057 | `10s/` |
 
-Without the comparison there is no conclusion on whether one second was the right choice.
+Card writes are the sectors `/sys/block/mmcblk0/stat` counted, so they include anything
+else the Pi wrote; "per byte stored" divides them by storaged's own `bytes` over the same
+two intervals, so it is an upper bound on write amplification.
+
+**Conclusion: one second was a defensible choice, not a proven optimum.** DESIGN §8 asks
+of it at most one second lost and at most a fifth of per-sample's bytes. It wrote 5.3 %
+of them (19× fewer, 26× fewer `fsync`s) and its lag p99 was 1048 ms, so a cut loses about
+a second of samples at p99. One interval's worst lag was 1678 ms, so "≤ 1 s" holds at
+p99, not at the maximum. The 10 s setting wrote another 4.4× less, for 10 times the
+exposure (lag p99 about 10 s), so a cut loses up to about ten seconds, and DESIGN §5
+already says longer batches lose warm-up at each cold-start reset. DESIGN §5 expected
+per-record `fsync` to cost about 20× the `fsync` count; the measured ratio is 26×.
+
+**What this does not show.** The `fsync` p50s do not separate the settings: the
+histogram's buckets are coarse (10239 and 12287 µs are bucket bounds), so per-call cost
+looks the same for 1 and for 64 or 512 samples. Records lost per power cut were **not
+measured**: the "exposure" above is the lag, a bound inferred from it, not a counted loss;
+the 20 key-offs in §6.1 ran at 1 s only. There is one trial per setting and two intervals
+each, and no wear figure: bytes per hour is not a card lifetime.
 
 Mechanisms B and F were declined (no sensor of our own), so they have no comparison here.
 
@@ -323,7 +342,6 @@ not surveyed, and nothing here says how the rule or its thresholds would do on i
 | CPU-hog runs | §2 and §3 | |
 | `kill -9` 20 times per child | §6.2 | `expkill` #92 |
 | 50 cable pulls | §6.1 | `expcrash` #60 |
-| Batch-size comparison | §6.3 | `expbatch` #165 |
 | The failure rows marked "not run" | §5 | |
 
 `docs/PROCESS.md` counts `expcrash` and `expkill` as never-cut, and both stay open on the
