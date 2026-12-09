@@ -121,6 +121,7 @@ Log lines are `<process> <level> <event> key=value` with `src`; the table names 
 | adapter | Bluetooth drops | `read` 0/`EIO`, `POLLHUP` | reopen `/dev/obd` with backoff | `link_lost`, `reconnected` |
 | adapter | garbage or timeouts | parse failure; timeout | 3 in a row: `ATZ`, then reopen | `reply_bad`, `adapter_reset` |
 | adapter | engine off, key in ACC | `0100` gets `NO DATA` | poll `0100` every few s, record nothing | `ecu_silent` |
+| adapter | silent from the start: the link opens but nothing answers `ATZ` (found in the soak, 2026-12-06) | each connect attempt times out | as built, obdd retries every 30 s while power lasts and the box stays `BOOTING`, a state that does not name it (board `silence`) | `connect_failed status=timeout`, in the journal only, not the log |
 | ECU | a sensor unplugged or failed | 5 `NO DATA` in a row; or pinned or flat while its partners move; MIL on (PID 01) | mark absent or suspect, retry each minute. ECUs often substitute a value and light the CEL: not caught before the light | `pid_absent`, `pid_present`, `mil_on`; analyzed's `alert area=sensor` |
 | `obdd` | hangs with the link up, or the car goes quiet | no new sample in 10 s (`SUP_QUIET_MS`) | the box leaves RUNNING and the light blinks yellow; obdd's own link handling retries | `box_state to=waiting` |
 | any child | crash, `kill -9` | `waitpid` | restart with backoff; others run on; past 5 exits in 60 s, retry every 5 min | `child_exit`, `child_start`, `child_failed` |
