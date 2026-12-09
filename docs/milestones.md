@@ -444,3 +444,8 @@ own subsystem).
 - [ ] M6 analysis: why MAF runs 2–4 raised no alert and run 1's alert never cleared,
       replaying the soak's log through `analyzed --once` (found 2026-12-07; after the
       deadline, Camden: EVALUATION states the facts only) `quiet` <!-- #296 -->
+- [ ] M6 obd: obdd's lines before the adapter's banner (`start`, `tty_open_failed`,
+      `bench_ring_created`) say `src=live` on the replay bench, since the label comes
+      from the banner; no record carries it. A fix needs a human's choice: take the
+      supervisor's `--src`, or a label for not yet known (found in the bench experiments
+      2026-12-08) `banner` <!-- #307 -->
