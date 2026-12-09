@@ -1,0 +1,20 @@
+exp_batch: per-sample (--batch-samples 1), 10 min; in /var/lib/carwatch/exp/batch-20261208T225442Z/per-sample
+exp_batch: 1s (the defaults), 10 min; in /var/lib/carwatch/exp/batch-20261208T225442Z/1s
+exp_batch: 10s (--commit-ms 10000 --batch-samples 512), 10 min; in /var/lib/carwatch/exp/batch-20261208T225442Z/10s
+
+===== per-sample
+per-sample sectors_written=508336 bytes=260268032 minutes=10
+store_stats commits=7469 bytes=1706537 samples=7467 fsync_us_p50=7167 fsync_us_p99=40959 fsync_us_max=1205074 lag_ms_p50=20 lag_ms_p99=655 lag_ms_max=1896 commit_ms=1000 batch_samples=1
+store_stats commits=7444 bytes=1705090 samples=7444 fsync_us_p50=7167 fsync_us_p99=32767 fsync_us_max=430885 lag_ms_p50=20 lag_ms_p99=114 lag_ms_max=760 commit_ms=1000 batch_samples=1
+
+===== 1s
+1s sectors_written=26840 bytes=13742080 minutes=10
+store_stats commits=283 bytes=466502 samples=7448 fsync_us_p50=12287 fsync_us_p99=786431 fsync_us_max=1955754 lag_ms_p50=655 lag_ms_p99=2097 lag_ms_max=3283 commit_ms=1000 batch_samples=64
+store_stats commits=289 bytes=468790 samples=7471 fsync_us_p50=8191 fsync_us_p99=40959 fsync_us_max=47351 lag_ms_p50=655 lag_ms_p99=1048 lag_ms_max=1065 commit_ms=1000 batch_samples=64
+
+===== 10s
+10s sectors_written=6768 bytes=3465216 minutes=10
+store_stats commits=31 bytes=418659 samples=7373 fsync_us_p50=16383 fsync_us_p99=2386911 fsync_us_max=2386911 lag_ms_p50=6291 lag_ms_p99=12582 lag_ms_max=13806 commit_ms=10000 batch_samples=512
+store_stats commits=31 bytes=428386 samples=7543 fsync_us_p50=14335 fsync_us_p99=758451 fsync_us_max=758451 lag_ms_p50=5242 lag_ms_p99=10485 lag_ms_max=10793 commit_ms=10000 batch_samples=512
+
+exp_batch: done. carwatch.service was stopped: sudo systemctl start carwatch

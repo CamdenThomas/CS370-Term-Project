@@ -1,0 +1,19 @@
+2026-12-08T23:04:44.068Z INFO  obdd       src=live   pid=21732 start port=/var/lib/carwatch/exp/batch-20261208T225442Z/1s/obd events=/var/lib/carwatch/exp/batch-20261208T225442Z/1s/events.sock
+2026-12-08T23:04:44.069Z INFO  obdd       src=live   pid=21732 ring_created name=/carwatch-obd bytes=164096 capacity=4096 generation=18bb8dc800a5071f
+2026-12-08T23:04:44.069Z WARN  obdd       src=live   pid=21732 bench_ring_created name=/carwatch-obd: until the supervisor makes it (benchring)
+2026-12-08T23:04:44.270Z INFO  obdd       src=replay pid=21732 event code=0x0201 src=replay adapter="ELM327 v1.5 (carwatch REPLAY)" protocol="AUTO, ISO 15765-4 (CAN 11/500)" voltage=13.7V vin_hash=08e6e5107638
+2026-12-08T23:04:44.271Z WARN  obdd       src=replay pid=21732 event_socket_down path=/var/lib/carwatch/exp/batch-20261208T225442Z/1s/events.sock errno=2 (No such file or directory) queued=1
+2026-12-08T23:04:44.271Z INFO  obdd       src=replay pid=21732 event code=0x020e src=replay n=43 pids=01,03,04,05,06,07,0B,0C,0D,0E,0F,10,11,13,15,1C,1F,21,24,2C,2D,2E,2F,30,31,32,33,34,3C,41,42,43,44,45,46,47,49,4A,4C,4D,4E,51,5A
+2026-12-08T23:04:44.391Z INFO  obdd       src=replay pid=21732 event code=0x0202 src=replay 13=03 1C=03 51=01
+2026-12-08T23:04:44.391Z INFO  obdd       src=replay pid=21732 polling pids=40 fast=2 src=replay
+2026-12-08T23:04:44.391Z INFO  obdd       src=replay pid=21732 heartbeat rss_kib=1844 events=0 drops=0
+2026-12-08T23:04:45.074Z INFO  obdd       src=replay pid=21732 event_socket_up path=/var/lib/carwatch/exp/batch-20261208T225442Z/1s/events.sock queued=3
+2026-12-08T23:09:44.078Z INFO  obdd       src=replay pid=21732 obd_stats requests=7444 ok=7444 nodata=0 bad=0 other=0 resynced=0 rate_per_s=24.8 interval_s=300 busy_s=300 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=41
+2026-12-08T23:09:44.078Z INFO  obdd       src=replay pid=21732 event code=0x020f src=replay requests=7444 ok=7444 nodata=0 bad=0 other=0 resynced=0 rate_per_s=24.8 interval_s=300 busy_s=300 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=41
+2026-12-08T23:14:44.091Z INFO  obdd       src=replay pid=21732 obd_stats requests=7451 ok=7451 nodata=0 bad=0 other=0 resynced=0 rate_per_s=24.8 interval_s=300 busy_s=300 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=43
+2026-12-08T23:14:44.091Z INFO  obdd       src=replay pid=21732 event code=0x020f src=replay requests=7451 ok=7451 nodata=0 bad=0 other=0 resynced=0 rate_per_s=24.8 interval_s=300 busy_s=300 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=43
+2026-12-08T23:14:45.076Z WARN  obdd       src=replay pid=21732 tty_read_eof
+2026-12-08T23:14:45.076Z INFO  obdd       src=replay pid=21732 event code=0x0203 src=replay pid=04
+2026-12-08T23:14:45.076Z INFO  obdd       src=replay pid=21732 obd_stats requests=25 ok=24 nodata=0 bad=0 other=1 resynced=0 rate_per_s=25.4 interval_s=1 busy_s=1 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=40
+2026-12-08T23:14:45.076Z INFO  obdd       src=replay pid=21732 event code=0x020f src=replay requests=25 ok=24 nodata=0 bad=0 other=1 resynced=0 rate_per_s=25.4 interval_s=1 busy_s=1 reply_ms_p50=40 reply_ms_p99=40 reply_ms_max=40
+2026-12-08T23:14:45.076Z INFO  obdd       src=replay pid=21732 stop samples=14919 ring_full=0 events_sent=7 events_dropped=0
