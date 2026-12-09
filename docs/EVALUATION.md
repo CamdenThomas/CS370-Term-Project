@@ -28,8 +28,9 @@ The soak's reports are `report/` (`tools/soakreport.py`) and `score/`
 **What the 48 hours were.** The box is powered only while the key is on, so the 48 hours
 hold 5.41 running hours: 1.07 h on Saturday, mostly driving; 4.09 h on Sunday, mostly
 idling, parked, around the induced faults; and 0.25 h of Sunday-evening key-ons with no
-samples, because the adapter had stopped answering (§7). The light (D-027) was never
-fitted, so "light" below is the state the supervisor reported.
+samples, because the adapter had stopped answering (§7). The light (D-027) was fitted
+only on 2026-12-09, after every run here, so "light" below is the state the supervisor
+reported.
 
 ## 2. Latency / timing
 
@@ -264,5 +265,6 @@ logout deleted the ring, and obdd could not restart after the soak's kill 1. It 
 by hand on Sunday at 12:51 (`loginctl enable-linger camden`); since #298
 `scripts/install.sh` enables linger itself (board `linger`).
 
-**No light.** The tri-color light never arrived and was never fitted. "Light" above is the
-state the supervisor reported, which would have driven it.
+**No light during the measurements.** The tri-color light arrived after the soak and the
+bench experiments and was fitted on 2026-12-09 (DESIGN §6). "Light" above is the state the
+supervisor reported, which would have driven it.

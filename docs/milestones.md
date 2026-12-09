@@ -156,7 +156,7 @@ by 8 pm 2026-12-07 to end before submission.
 - [x] M2 docs: power-event state machine and the grace period (cut 2026-10-28) `shutfsm`
       <!-- #136 -->
 - [x] M2 docs: tri-color light patterns, priority, the boot state and the LED part
-      (DESIGN §6, "The light, as built"; the part never arrived) `ledspec` <!-- #137 -->
+      (DESIGN §6, "The light, as built"; fitted 2026-12-09) `ledspec` <!-- #137 -->
 - [x] M2 docs: report contents and format, box fault versus car fault (cut 2026-12-07,
       Camden: the report generator is cut) `reportspec` <!-- #138 -->
 - [ ] M2 docs: real-time clock: part, backup cell, cabin temperature rating `rtcspec` <!--

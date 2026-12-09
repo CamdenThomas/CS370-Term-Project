@@ -216,9 +216,15 @@ L-59EGW, a red and green LED with a common cathode, yellow being both lit: GPIO1
 pin 11) to red and GPIO27 (pin 13) to green, each through 220 Ω, clear of the PiRTC on
 pins 1–6, set by `LED_PINS=17,27` at install (`soak/README.md`). Until the supervisor
 starts, about 15–20 s into a boot, the light is dark: the pull that would hold yellow from
-power-up (`HARDWARE.md`) was never built. The part never arrived, so no light was fitted
-for the soak or the bench; `status` then reports `light="none"`, and the supervisor's
-`box_state` events are what the light would have shown (board `ledpins`).
+power-up (`HARDWARE.md`) was never built. The part arrived after the soak and the bench
+experiments, so neither had a light: there the supervisor's `box_state` events are what it
+would have shown. Camden fitted it on 2026-12-09 (board `ledpins`): the middle leg to
+ground on pin 9, a resistor twisted onto each outer leg, jumper wires to the header, no
+breadboard. Set by hand, the two pins lit red, green and both; on the demo bench
+(`experiments/pi-20261209/light-bench.txt`) Camden saw steady yellow, then the green
+pulse, the red blink at `pkill -9 -x obdd` until its restart a second later, and the
+yellow blink while obdsim was silent, each at the logged `from=… to=…` event. With no
+adapter answering, the installed box stays steady yellow (`booting`, board `silence`).
 
 **Boot budget, measured (`bootbudget`).** Every record carries `mono_ns`, the kernel's
 monotonic clock, which starts with the kernel. Over the 19 key-ons of the soak and after
@@ -312,8 +318,8 @@ probe stayed in storaged until 2026-12-02 (board `probering`). Found after M2:
   not weeks of normal (Camden, 2026-12-02, §3).
 - **The clock.** The PiRTC's CR1220 cell is sold separately; without it every key-off lost
   the time (measured 2026-12-03, §6).
-- **The light.** Designed at M2 and coded (board `led`), but the part never arrived, so
-  neither the soak nor the bench had one (§6).
+- **The light.** Designed at M2 and coded (board `led`), but the part arrived only after
+  the soak and the bench experiments, so neither had one; fitted 2026-12-09 (§6).
 - **Boot.** "About 30 s" was a guess; the soak measured the first sample 28 s (median)
   after the kernel starts (§6).
 - **A silent adapter.** M2's table covered a link that drops while running, not one that

@@ -1,0 +1,86 @@
+camden@raspberrypi:~ $ cd ~/carwatch && LED_PINS=17,27 HTTP_BIND=192.168.4.1 scripts/demo_bench.sh
+demo_bench: stopping carwatch.service for the bench
+obdsim: ELM327 on /dev/pts/2 (link /var/lib/carwatch/demo/obd), serving /home/camden/carwatch/captures/forester/20261028T220659.957/drive.jsonl, labeled replay; kill -USR1 2768 toggles silence, -USR2 drops 10. Ctrl-C to stop.
+demo_bench: 20261028T220659.957 replayed on /var/lib/carwatch/demo/obd, labeled replay; log in /var/lib/carwatch/demo/log
+  status:         python3 -c 'import socket; s = socket.socket(socket.AF_UNIX); s.connect("/var/lib/carwatch/demo/ctl.sock"); s.sendall(b"status\n"); print(s.makefile().read())'
+  dongle silent:  kill -USR1 $(cat /var/lib/carwatch/demo/obdsim.pid)     (again to bring it back)
+  a PID dropped:  kill -USR2 $(cat /var/lib/carwatch/demo/obdsim.pid)     (again to bring it back)
+  a crash:        pkill -9 -x obdd                     (or storaged, analyzed, statusd)
+  power cut:      pull the USB-C cable; after the boot, run this script again
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 ring_created name=/carwatch-obd bytes=164096 capacity=4096 generation=18e56298c60701ee
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 light_on chip=/dev/gpiochip0 lines=2 active_low=0
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 ctl_socket_listening path=/var/lib/carwatch/demo/ctl.sock
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 start bin=/home/camden/carwatch/build/bin log_dir=/var/lib/carwatch/demo/log events=/var/lib/carwatch/demo/events.sock port=/var/lib/carwatch/demo/obd
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 event code=0x0101 src=replay ring_gen=18e56298c60701ee children=storaged,obdd,analyzed,statusd
+2026-12-09T23:45:41.664Z WARN  supervisor src=replay pid=2776 event_socket_down path=/var/lib/carwatch/demo/events.sock errno=2 (No such file or directory) queued=1
+2026-12-09T23:45:41.664Z INFO  supervisor src=replay pid=2776 event code=0x0102 src=replay name=storaged pid=2777 start=1
+2026-12-09T23:45:41.665Z INFO  supervisor src=replay pid=2776 event code=0x0102 src=replay name=obdd pid=2778 start=1
+2026-12-09T23:45:41.665Z INFO  supervisor src=replay pid=2776 event code=0x0102 src=replay name=analyzed pid=2779 start=1
+2026-12-09T23:45:41.666Z INFO  supervisor src=replay pid=2776 event code=0x0102 src=replay name=statusd pid=2780 start=1
+2026-12-09T23:45:41.666Z INFO  storaged   src=replay pid=2777 start format=CWR1 dir=/var/lib/carwatch/demo/log commit_ms=1000 batch_samples=64
+2026-12-09T23:45:41.666Z INFO  storaged   src=replay pid=2777 clock trusted=1 state=/run/carwatch-clock.state (trusted=1 source=rtc time=2026-12-09T23:34:40Z)
+2026-12-09T23:45:41.666Z INFO  obdd       src=live   pid=2778 start port=/var/lib/carwatch/demo/obd events=/var/lib/carwatch/demo/events.sock
+2026-12-09T23:45:41.666Z INFO  analyzed   src=replay pid=2779 start dir=/var/lib/carwatch/demo/log src=replay once=0
+2026-12-09T23:45:41.667Z INFO  storaged   src=replay pid=2777 event_socket_listening path=/var/lib/carwatch/demo/events.sock
+2026-12-09T23:45:41.667Z INFO  analyzed   src=replay pid=2779 heartbeat rss_kib=1848 events=0 drops=0
+2026-12-09T23:45:41.667Z INFO  analyzed   src=replay pid=2779 caught_up records=0 batches=0 ignored_other_src=0 snapshots=0 skipped=0 scored=0 learned=0 bins_ready=0 alerts=0 clears=0 state=normal
+2026-12-09T23:45:41.668Z INFO  statusd    src=synth  pid=2780 listening on 192.168.4.1:8080
+2026-12-09T23:45:41.668Z INFO  statusd    src=synth  pid=2780 heartbeat rss_kib=1920 events=0 drops=0
+2026-12-09T23:45:41.691Z INFO  storaged   src=replay pid=2777 wal_segment_created path=/var/lib/carwatch/demo/log/log-0000000000000000.cwr
+2026-12-09T23:45:41.703Z INFO  storaged   src=replay pid=2777 wal_open dir=/var/lib/carwatch/demo/log boot_id=1 prev_end=2 next_seq=3
+2026-12-09T23:45:41.715Z INFO  storaged   src=replay pid=2777 draining prev_end=2 skip_obd=0/0
+2026-12-09T23:45:41.716Z INFO  storaged   src=replay pid=2777 heartbeat rss_kib=1760 events=0 drops=0
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event_socket_up path=/var/lib/carwatch/demo/events.sock queued=5
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 heartbeat rss_kib=1852 events=0 drops=0
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event code=0x0105 src=replay name=supervisor pid=2776 utime_ms=0 stime_ms=0 rss_kib=1800
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 child name=storaged state=running pid=2777 starts=1
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event code=0x0105 src=replay name=storaged pid=2777 utime_ms=0 stime_ms=0 rss_kib=1608
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 child name=obdd state=running pid=2778 starts=1
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event code=0x0105 src=replay name=obdd pid=2778 utime_ms=0 stime_ms=0 rss_kib=1476
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 child name=analyzed state=running pid=2779 starts=1
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event code=0x0105 src=replay name=analyzed pid=2779 utime_ms=0 stime_ms=0 rss_kib=1732
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 child name=statusd state=running pid=2780 starts=1
+2026-12-09T23:45:41.766Z INFO  supervisor src=replay pid=2776 event code=0x0105 src=replay name=statusd pid=2780 utime_ms=0 stime_ms=0 rss_kib=1792
+2026-12-09T23:45:41.776Z INFO  storaged   src=replay pid=2777 event_client_connected slot=0
+2026-12-09T23:45:41.869Z INFO  obdd       src=replay pid=2778 event code=0x0201 src=replay adapter="ELM327 v1.5 (carwatch REPLAY)" protocol="AUTO, ISO 15765-4 (CAN 11/500)" voltage=13.7V vin_hash=08e6e5107638
+2026-12-09T23:45:41.869Z INFO  obdd       src=replay pid=2778 event code=0x020e src=replay n=43 pids=01,03,04,05,06,07,0B,0C,0D,0E,0F,10,11,13,15,1C,1F,21,24,2C,2D,2E,2F,30,31,32,33,34,3C,41,42,43,44,45,46,47,49,4A,4C,4D,4E,51,5A
+2026-12-09T23:45:41.876Z INFO  storaged   src=replay pid=2777 event_client_connected slot=1
+2026-12-09T23:45:41.990Z INFO  obdd       src=replay pid=2778 event code=0x0202 src=replay 13=03 1C=03 51=01
+2026-12-09T23:45:41.990Z INFO  obdd       src=replay pid=2778 polling pids=40 fast=2 src=replay
+2026-12-09T23:45:41.990Z INFO  obdd       src=replay pid=2778 heartbeat rss_kib=1732 events=0 drops=0
+2026-12-09T23:45:42.067Z INFO  supervisor src=replay pid=2776 event code=0x0106 src=replay from=booting to=running
+2026-12-09T23:45:45.168Z INFO  analyzed   src=replay pid=2779 event code=0x0405 src=replay from=supported cool=05,0F,46,04,0D airfuel=06,07,0B,10,0C,15,24
+2026-12-09T23:45:45.175Z INFO  storaged   src=replay pid=2777 event_client_connected slot=2
+2026-12-09T23:46:29.977Z INFO  supervisor src=replay pid=2776 event code=0x0103 src=replay name=obdd pid=2778 signal=9 up_ms=48313 restart_ms=1000
+2026-12-09T23:46:29.977Z INFO  supervisor src=replay pid=2776 event code=0x0106 src=replay from=running to=degraded
+2026-12-09T23:46:30.979Z INFO  supervisor src=replay pid=2776 event code=0x0102 src=replay name=obdd pid=2863 start=2
+2026-12-09T23:46:30.979Z INFO  supervisor src=replay pid=2776 event code=0x0106 src=replay from=degraded to=running
+2026-12-09T23:46:30.980Z INFO  obdd       src=live   pid=2863 start port=/var/lib/carwatch/demo/obd events=/var/lib/carwatch/demo/events.sock
+2026-12-09T23:46:31.182Z INFO  obdd       src=replay pid=2863 event code=0x0201 src=replay adapter="ELM327 v1.5 (carwatch REPLAY)" protocol="AUTO, ISO 15765-4 (CAN 11/500)" voltage=13.7V vin_hash=08e6e5107638
+2026-12-09T23:46:31.182Z INFO  obdd       src=replay pid=2863 event code=0x020e src=replay n=43 pids=01,03,04,05,06,07,0B,0C,0D,0E,0F,10,11,13,15,1C,1F,21,24,2C,2D,2E,2F,30,31,32,33,34,3C,41,42,43,44,45,46,47,49,4A,4C,4D,4E,51,5A
+2026-12-09T23:46:31.201Z INFO  storaged   src=replay pid=2777 event_client_connected slot=1
+2026-12-09T23:46:31.303Z INFO  obdd       src=replay pid=2863 event code=0x0202 src=replay 13=03 1C=03 51=01
+2026-12-09T23:46:31.303Z INFO  obdd       src=replay pid=2863 polling pids=40 fast=2 src=replay
+2026-12-09T23:46:31.303Z INFO  obdd       src=replay pid=2863 heartbeat rss_kib=1740 events=0 drops=0
+obdsim: silent=True
+2026-12-09T23:46:49.500Z INFO  obdd       src=replay pid=2863 event code=0x0205 src=replay pid=4E kind=timeout text=-
+2026-12-09T23:46:52.002Z WARN  obdd       src=replay pid=2863 adapter_busy after_ms=2500
+2026-12-09T23:46:52.002Z INFO  obdd       src=replay pid=2863 event code=0x0205 src=replay pid=0C kind=timeout text=-
+2026-12-09T23:46:54.505Z WARN  obdd       src=replay pid=2863 adapter_busy after_ms=2500
+2026-12-09T23:46:54.505Z INFO  obdd       src=replay pid=2863 event code=0x0205 src=replay pid=5A kind=timeout text=-
+2026-12-09T23:46:57.008Z WARN  obdd       src=replay pid=2863 adapter_busy after_ms=2500
+2026-12-09T23:46:57.008Z INFO  obdd       src=replay pid=2863 event code=0x0206 src=replay after=3 result=timeout
+2026-12-09T23:46:57.008Z INFO  obdd       src=replay pid=2863 event code=0x0203 src=replay reason=adapter_deaf
+2026-12-09T23:46:57.521Z INFO  supervisor src=replay pid=2776 event code=0x0106 src=replay from=running to=waiting
+2026-12-09T23:47:02.013Z WARN  obdd       src=replay pid=2863 connect_failed attempt=1 status=timeout retry_ms=1000
+2026-12-09T23:47:08.019Z WARN  obdd       src=replay pid=2863 connect_failed attempt=2 status=timeout retry_ms=2000
+2026-12-09T23:47:15.028Z WARN  obdd       src=replay pid=2863 connect_failed attempt=3 status=timeout retry_ms=4000
+2026-12-09T23:47:24.039Z WARN  obdd       src=replay pid=2863 connect_failed attempt=4 status=timeout retry_ms=8000
+obdsim: silent=False
+2026-12-09T23:47:37.056Z WARN  obdd       src=replay pid=2863 connect_failed attempt=5 status=timeout retry_ms=16000
+2026-12-09T23:47:53.121Z INFO  obdd       src=replay pid=2863 event code=0x0204 src=replay attempts=6
+2026-12-09T23:47:53.283Z INFO  obdd       src=replay pid=2863 event code=0x0201 src=replay adapter="ELM327 v1.5 (carwatch REPLAY)" protocol="AUTO, ISO 15765-4 (CAN 11/500)" voltage=13.7V vin_hash=08e6e5107638
+2026-12-09T23:47:53.284Z INFO  obdd       src=replay pid=2863 event code=0x020e src=replay n=43 pids=01,03,04,05,06,07,0B,0C,0D,0E,0F,10,11,13,15,1C,1F,21,24,2C,2D,2E,2F,30,31,32,33,34,3C,41,42,43,44,45,46,47,49,4A,4C,4D,4E,51,5A
+2026-12-09T23:47:53.405Z INFO  obdd       src=replay pid=2863 event code=0x0202 src=replay 13=03 1C=03 51=01
+2026-12-09T23:47:53.405Z INFO  obdd       src=replay pid=2863 polling pids=40 fast=2 src=replay
+2026-12-09T23:47:53.508Z INFO  supervisor src=replay pid=2776 event code=0x0106 src=replay from=waiting to=running
