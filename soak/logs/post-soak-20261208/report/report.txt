@@ -1,0 +1,31 @@
+soak report: src=live (records of other labels set aside: 0)
+records by label: live=583357; set aside by the reader: torn 0 bytes, uncommitted 0 records
+span: 2026-12-05T16:55:52Z to 2026-12-08T20:32:15Z; 31 sessions, 7.24 running hours
+how each session's predecessor ended: first=1, recovered=30
+lost at recovery: 0 records, 0 bytes; records with an untrusted clock: 0
+samples: 560599
+
+supervisor (mechanism E):
+  analyzed   starts   31  exits    0  storms 0
+  obdd       starts   39  exits    9  storms 1  (signal=9 x2, status=1 x7)
+  statusd    starts   31  exits    0  storms 0
+  storaged   starts   31  exits    0  storms 0
+  box hours: degraded 0.10, running 6.44, waiting 0.17
+obdd events: adapter_reset=1, link_lost=1, mil_on=5, reconnected=1, reply_bad=3
+
+per process (DESIGN 8: RSS slope < 100 KB per running hour; CPU each <= 10 %, all <= 25 %):
+  supervisor   32 readings  rss 1744 -> 1648 KiB (max 1808)  slope -6.9 KB/h met  cpu mean 0.04 % max 0.04 % met
+  storaged     32 readings  rss 1608 -> 1668 KiB (max 1668)  slope -0.2 KB/h met  cpu mean 0.22 % max 0.22 % met
+  obdd         32 readings  rss 1480 -> 1548 KiB (max 1548)  slope -13.0 KB/h met  cpu mean 0.16 % max 0.16 % met
+  analyzed     32 readings  rss 1784 -> 1796 KiB (max 2812)  slope -10.0 KB/h met  cpu mean 0.03 % max 0.03 % met
+  statusd      32 readings  rss 1776 -> 1792 KiB (max 1856)  slope -9.9 KB/h met  cpu mean 0.00 % max 0.00 % met
+  all        cpu mean 0.46 % met
+
+timing (DESIGN 8: capture to durable p50 <= 1200 ms, p99 <= 2500 ms; >= 15 requests/s per drive), from the 5-minute stats:
+  lag        70 intervals  p50 median 655 ms met  p99 median 1048 ms, worst 8388 ms, 17 over 2500 ms MISSED  max 9702 ms
+  requests   19 drives  rate min 10.2/s median 23.2/s MISSED  reply p99 worst 81 ms
+
+verdicts: 2 alerts, 1 clears
+  2026-12-05T17:38:55Z alert area=cooling pid=- score=106.9 src=live
+  2026-12-06T18:00:11Z clear area=cooling pid=- score=119.3 src=live
+  2026-12-06T20:20:22Z alert area=sensor pid=0F score=100.0 src=live

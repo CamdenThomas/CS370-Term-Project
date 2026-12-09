@@ -1,0 +1,4 @@
+wall_utc,wall_s,kind,area,pid,score,secs,src
+2026-12-05T17:38:55Z,1796492335,alert,cooling,-,106.9,15.0,live
+2026-12-06T18:00:11Z,1796580011,clear,cooling,-,119.3,3972.5,live
+2026-12-06T20:20:22Z,1796588422,alert,sensor,0F,100.0,15.0,live
