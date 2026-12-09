@@ -25,8 +25,9 @@ how many trials. Enough for a TA to re-measure.
 | Sanitizers | not on the Pi: its kernel's 39-bit address space is below ASan's fixed allocator address (board `sanitizer`). In the arm64 Linux container (Debian 12, gcc 12.2.0, valgrind 3.19.0) on `9c672a1`, 2026-12-07: `make asan` passes; valgrind on all 27 C test binaries: 0 errors, 0 leaks. `make memcheck` still fails: one assertion in `test_server`'s accept-pause case, which lowers the descriptor limit that valgrind emulates, fails under valgrind only (board `pause`) |
 | Car | 2008 Subaru Forester 2.5X, 140604 mi at the start |
 | Adapter | OBDLink LX (`ELM327 v1.4b`) over RFCOMM (`/dev/obd`, D-019), ISO 15765-4 CAN 11/500, 43 PIDs |
-| Data source per section | live, every section: the soak's log holds 436022 records, all `live` |
-| Load generator | none: the CPU-hog runs were not run (§7) |
+| Data source per section | live for the soak: its log holds 436022 records, all `live`. `replay` for the bench rows (CPU hog, §2 and §3), each marked in its own table |
+| Load generator | the soak: none. The bench (`scripts/exp_hog.sh`, 2026-12-09, `soak/logs/bench-hog-20261209T221019Z/`): 4 copies of `yes > /dev/null`, one per core, for 15 minutes, after a 15-minute idle run |
+| Bench box | Lance's Pi 4 (hostname `carwatch`, 1847 MB, kernel `6.18.65+rpt-rpi-v8`, no RTC), not the soak's Pi, running `obdsim` on a Forester drive from `captures/forester/20261028T220659.957`, built from `main` at `e63cc91` |
 | Soak window | T0 Sat 2026-12-05 09:55 MST to Mon 12-07 09:55 MST; records 16:55:52Z on 12-05 to 18:25:15Z on 12-07; 21 sessions, 5.41 running hours |
 
 Every soak number below comes from `soak/logs/soak-20261205T165558Z/`: the start record
@@ -52,15 +53,19 @@ below is the state the status socket reported.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | capture → durable, every interval | soak, no hog | live | 53 intervals | 655 ms (median of intervals) | not logged | 1048 ms median, 8388 ms worst; 11 over 2.5 s | 9702 ms | ≤ 1.2 s / ≤ 2.5 s (p50 / p99): p50 met, p99 MISSED |
 | capture → durable, after a boot's first 5 min | soak, no hog | live | 42 intervals | 655 ms | not logged | 1048–2097 ms | 3613 ms | p99 met |
-| capture → durable | CPU hog | | | | | | | not run (§7) |
+| capture → durable, bench idle | none | replay | 4 intervals (3 full, 1 partial) | 655 ms (median of intervals) | not logged | 1048 ms | 1050 ms | p50 and p99 met |
+| capture → durable, bench loaded | 4 hogs | replay | 4 intervals (3 full, 1 partial) | 655 ms | not logged | 1048 ms | 1061 ms | p50 and p99 met |
 | `kill -9` → detected | idle | | | | | | | not run (§7); the soak's two kills are in §6.2 |
 
 | Requests | src | Drives | Rate per drive, min / median | Reply p99, worst | Target |
 | --- | --- | --- | --- | --- | --- |
 | obdd's Mode 01 requests | live | 11 | 17.8 / 23.3 per s | 81 ms | ≥ 15/s per drive: met |
+| obdd's requests, bench idle | replay | 1 | 24.8 / 24.8 per s | 40 ms | met |
+| obdd's requests, bench with 4 hogs | replay | 1 | 24.8 / 24.8 per s | 49 ms | met |
 
 Source: the timing block of `report/report.txt` and `report/timing.csv`, from storaged's
-and obdd's stats events, one every 5 minutes. storaged logs each interval's lag p50, p99
+and obdd's stats events, one every 5 minutes; the bench rows from
+`bench-hog-*/{idle,hog}/`. storaged logs each interval's lag p50, p99
 and max, not raw times, and a whole-soak percentile cannot be rebuilt from them. So the
 p99 target is judged on every interval, and p95 was not logged. The lag histogram's
 buckets are coarse: 655, 1048, 1310 and 1835 ms are bucket bounds, not exact times. A
@@ -70,8 +75,15 @@ histogram figure would show those buckets, not the lag's shape, so there is none
 each of the 11 boots that logged stats. In steady running the p99 stayed within
 1048–2097 ms. Why the first minutes are slow is not established. The likely suspects,
 unmeasured, are boot-time I/O and analyzed rebuilding its baseline from the whole log at
-start (DESIGN §3). The soak cannot say whether the target holds under a CPU hog.
-`expbatch` (#165), which would compare batch sizes, was not run (§7).
+start (DESIGN §3).
+
+**Under load, the lag did not move.** With 4 hogs, one per core, the lag's p50 and p99
+buckets were the same as idle (655 and 1048 ms), the worst lag 1061 ms against 1050, the
+request rate 24.8/s in both, and the reply p99 49 ms against 40. Three limits: the
+bench's logs start empty, so analyzed has nothing to rebuild and the boot-time misses
+above are not exercised; the hogs ran at default priority on a replayed drive, not a
+car on the road; and the lag buckets are coarse (655 to 1048 ms is one step), so a shift
+under that step is invisible. `expbatch` (#165) is in §6.3.
 
 ## 3. Resource footprint
 >
@@ -94,8 +106,25 @@ Every heartbeat carries each process's RSS and its `utime` + `stime` from
 | all | | | | 0.46 mean | met |
 
 Targets (DESIGN 8): slope < 100 KB per running hour; CPU each ≤ 10 %, all ≤ 25 %. Copied
-from `report/report.txt` as printed, src `live`, idle (no CPU hog: §7); figure
-`report/rss.png`.
+from `report/report.txt` as printed, src `live`, idle; figure `report/rss.png`.
+
+**The bench, idle and under 4 hogs** (src `replay`, 15 minutes each, read every minute,
+so 14 CPU intervals a run instead of the soak's one):
+
+| Process | RSS idle / hogs (KiB, first = last) | CPU mean idle / hogs (%) | CPU max idle / hogs (%) |
+| --- | --- | --- | --- |
+| supervisor | 1812 / 1744 | 0.05 / 0.02 | 0.07 / 0.03 |
+| storaged | 1580 / 1612 | 0.26 / 0.13 | 0.30 / 0.15 |
+| obdd | 1468 / 1488 | 0.12 / 0.07 | 0.15 / 0.08 |
+| analyzed | 1736 / 1740 | 0.03 / 0.02 | 0.05 / 0.03 |
+| statusd | 1860 / 1852 | 0.00 / 0.00 | 0.02 / 0.02 |
+| all | | 0.47 / 0.24 | |
+
+No process grew in either run (slope +0.0 KB per hour), and every target was met. **Total
+CPU was half as large under the hogs, and why is not established.** Whether the frequency
+governor ramps the clock under load, so the same work costs fewer CPU milliseconds, was
+not checked. Fifteen minutes cannot show a slow leak, so this is a floor on the soak's
+evidence, not a replacement for it.
 
 **Read these as a weak pass.** The supervisor logs each process's RSS and CPU at its
 start and then hourly, and only one session ran past an hour: Sunday's 97.6-minute idle
@@ -320,7 +349,6 @@ not surveyed, and nothing here says how the rule or its thresholds would do on i
 
 | Item | Where | Board |
 | --- | --- | --- |
-| CPU-hog runs | §2 and §3 | |
 | `kill -9` 20 times per child | §6.2 | `expkill` #92 |
 | 50 cable pulls | §6.1 | `expcrash` #60 |
 | Batch-size comparison | §6.3 | `expbatch` #165 |
@@ -335,8 +363,8 @@ fresh starts (§3). analyzed grew 1 MB in that hour, and no run was long enough 
 whether it levels off.
 
 **Slow first minutes.** The capture-to-durable p99 missed 2.5 s only in the first 5
-minutes after each boot (§2). The cause is unmeasured, and nothing was measured under
-load.
+minutes after each boot (§2). The cause is unmeasured. Under 4 CPU hogs the bench's lag
+did not move, but its logs start empty, so it does not exercise the rebuild.
 
 **A deployment bug the soak found.** The login manager's `RemoveIPC` deletes a user's
 shared memory when that user's last session ends. carwatch runs as that user, so an SSH
