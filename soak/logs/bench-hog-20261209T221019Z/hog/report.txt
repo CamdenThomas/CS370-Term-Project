@@ -1,0 +1,29 @@
+soak report: src=replay (records of other labels set aside: 0)
+records by label: replay=23301; set aside by the reader: torn 0 bytes, uncommitted 0 records
+span: 2026-12-09T22:25:20Z to 2026-12-09T22:40:20Z; 1 sessions, 0.25 running hours
+how each session's predecessor ended: first=1
+lost at recovery: 0 records, 0 bytes; records with an untrusted clock: 23301
+samples: 22339
+
+supervisor (mechanism E):
+  analyzed   starts    1  exits    0  storms 0
+  obdd       starts    1  exits    0  storms 0
+  statusd    starts    1  exits    0  storms 0
+  storaged   starts    1  exits    0  storms 0
+  box hours: running 0.25
+obdd events: none
+
+per process (DESIGN 8: RSS slope < 100 KB per running hour; CPU each <= 10 %, all <= 25 %):
+  supervisor   15 readings  rss 1744 -> 1744 KiB (max 1744)  slope +0.0 KB/h met  cpu mean 0.02 % max 0.03 % met
+  storaged     15 readings  rss 1612 -> 1612 KiB (max 1612)  slope +0.0 KB/h met  cpu mean 0.13 % max 0.15 % met
+  obdd         15 readings  rss 1488 -> 1488 KiB (max 1488)  slope +0.0 KB/h met  cpu mean 0.07 % max 0.08 % met
+  analyzed     15 readings  rss 1740 -> 1740 KiB (max 1740)  slope +0.0 KB/h met  cpu mean 0.02 % max 0.03 % met
+  statusd      15 readings  rss 1852 -> 1852 KiB (max 1852)  slope +0.0 KB/h met  cpu mean 0.00 % max 0.02 % met
+  all        cpu mean 0.24 % met
+
+timing (DESIGN 8: capture to durable p50 <= 1200 ms, p99 <= 2500 ms; >= 15 requests/s per drive), from the 5-minute stats:
+  lag        4 intervals  p50 median 655 ms met  p99 median 1048 ms, worst 1048 ms, 0 over 2500 ms met  max 1061 ms
+  requests   1 drives  rate min 24.8/s median 24.8/s met  reply p99 worst 49 ms
+
+verdicts: 0 alerts, 0 clears
+no rss.png: matplotlib is not installed (requirements-analysis.txt)
