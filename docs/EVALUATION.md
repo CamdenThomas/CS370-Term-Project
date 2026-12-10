@@ -18,6 +18,7 @@ Each table says whether its data is **live** (the Forester, through the OBDLink)
 | **Soak** (live) | commit `c46423b`; T0 Sat 2026-12-05 09:55 MST to Mon 12-07 09:55 MST; 21 sessions, 5.41 running hours, 436022 records; `soak/logs/soak-20261205T165558Z/` |
 | **Post-soak** (live) | the same box and build, kept in the car to 2026-12-08: sessions 21–31, 110 more running minutes; `soak/logs/post-soak-20261208/` (#309) |
 | **Bench** (replay) | main `314dd19`, Tue 2026-12-08, the same Pi on a desk; `scripts/exp_kill.sh`, `exp_hog.sh`, `exp_batch.sh`, `exp_pull.sh`; `experiments/pi-20261208/` |
+| **Bench, repeated** (replay) | Lance's Pi 4 (hostname `carwatch`, its own SD card, no clock module), from main `e63cc91`, Wed 2026-12-09: `exp_hog.sh` and `exp_batch.sh` again; `soak/logs/bench-hog-20261209T221019Z/`, `soak/logs/bench-batch-20261209T224645Z/` (§6.4) |
 | Load generator | `exp_hog.sh`: 4 × `yes > /dev/null`, one per core, for the whole loaded run |
 
 The soak's reports are `report/` (`tools/soakreport.py`) and `score/`
@@ -221,6 +222,17 @@ p99 wait to durability reached 2.1 s, and the loss per cut was not measured (§6
 run's first 5-minute interval was its slowest (1 s: `fsync` max 1.96 s and lag p99
 2097 ms, then 47 ms and 1048 ms), the same pattern as the soak's boots (§2). Mechanisms B
 and F were declined (no sensor of our own), so they have no comparison.
+
+### 6.4 The bench repeated on a second Pi
+
+Lance ran `exp_hog.sh` and `exp_batch.sh` again on his own Pi 4 and SD card on 2026-12-09,
+replay, one trial per setting (§1). His runs agree with §2, §3 and §6.3: 24.8 requests/s
+idle and with 4 hogs; capture to durable in the 655 / 1048 ms buckets (p50 / p99) in
+both; total CPU halved under the hogs, 0.47 → 0.24 % against 0.50 → 0.24 %; 82 MB of card
+writes per hour at 1 s; and 75.8×, 14.6× and 3.7× written per byte stored per sample, per
+second and per 10 s, against 76, 15 and 4. The one difference is `fsync` p99 at 1 s:
+14.3–16.4 ms on his card against 41–786 ms on the box's, which points at the card, not
+the method. Two Pis and two cards, one trial each, give the same conclusions.
 
 ## 7. Limitations
 
