@@ -11,11 +11,12 @@ a time.
 CS 370 Operating Systems term project — Camden Thomas & Lance Baron, Colorado State
 University.
 
-> **Status, 2026-12-08:** every daemon runs and is tested: `obdd`, `storaged`,
+> **Status, 2026-12-09:** every daemon runs and is tested: `obdd`, `storaged`,
 > `analyzed`, the supervisor and the phone page's `statusd`. The 48-hour soak ran in the
 > Forester from 2026-12-05 (`soak/`), the bench experiments ran on the Pi on 2026-12-08
 > (`experiments/`), and the results, misses included, are in `docs/EVALUATION.md`. The
-> light was never fitted: the part did not arrive. Every document is indexed in
+> light arrived after both and was fitted on 2026-12-09, on GPIO17 and GPIO27
+> (`LED_PINS=17,27`, `docs/DESIGN.md` §6). Every document is indexed in
 > [`docs/README.md`](docs/README.md); progress is on the board,
 > [`docs/milestones.md`](docs/milestones.md).
 
@@ -91,11 +92,12 @@ except where it says laptop.
 7. **Install the box:**
 
    ```sh
-   RTC=1 LED_PINS=<red>,<green>,<blue> scripts/install.sh
+   RTC=1 LED_PINS=17,27 scripts/install.sh
    ```
 
-   `RTC=1` turns on the PiRTC clock module. `LED_PINS` are the light's GPIO line
-   offsets (`docs/HARDWARE.md`); leave it out and the box runs without a light.
+   `RTC=1` turns on the PiRTC clock module. `LED_PINS` are the light's red and green GPIO
+   lines, 17 and 27 as built (`docs/DESIGN.md` §6); leave it out and the box runs
+   without a light.
    The script builds the daemons, installs `carwatch.service`, starts it, and waits for
    the supervisor's first heartbeat. If it added the clock overlay it says so: then
    `sudo reboot`, and on the laptop run `ssh-copy-id <user>@<host>.local` and then
@@ -123,10 +125,10 @@ that did not work as written.
 ## Reading it
 
 **From a phone:** join the box's own Wi-Fi network (no internet: it has none) and open
-its status page. The page shows status, current verdicts and trends, and a **Download
-report** button returns an HTML report plus a CSV of the same data. It is read-only
-(decisions D-013, D-028). The box is off whenever the car is, so to read it at home, plug
-it into any USB-C charger there.
+its status page, `http://192.168.4.1:8080`. It is read-only (decisions D-013, D-028).
+Its data source is still synthetic, and every row it serves says `src=synth` (board
+`realsrc`); the box's real state is on the control socket below. The box is off whenever
+the car is, so to read it at home, plug it into any USB-C charger there.
 
 **On the box:** the control socket `/run/carwatch/ctl.sock` answers `status` (step 8
 above; decision D-043). The history (`verdicts`, `faults`, `series`) is the page's
@@ -142,7 +144,7 @@ src/                systems core, C17, -Wall -Wextra -Werror clean
   store/            append-only crash-consistent log                     [mechanism D]
   analysis/         binning, baselines, residuals, trends, fault-area rule, state machine
   supervisor/       spawn, restart with backoff, heartbeats, the light  [mechanism E]
-  interface/        statusd: the read-only phone page and report over HTTP (D-013, D-028)
+  interface/        statusd: the read-only phone page over HTTP (D-013, D-028)
   common/           logging and shared helpers
 include/            each subsystem's headers, under the same names as src/
 tests/              C unit tests; tests/tools/ holds the Python tool tests (make test)
@@ -158,12 +160,13 @@ partners/           each partner's PROMPTLOG, REFLECTION, raw transcripts
 
 `fixtures/` holds labeled captures for tests (one `synth` drive so far). `build/` is
 created by `make` and git-ignored; `soak/logs/` holds the soak's raw logs, committed as
-copied (`soak/README.md`).
+copied (`soak/README.md`), and Lance's repeat of two bench experiments on his own Pi
+(`docs/EVALUATION.md` §6.4).
 
 ## The boundary
 
 This product contains no LLM client, no cloud inference, no third-party pretrained model
 and no trained model of any kind: the intelligence is statistics we wrote in C
-(`src/analysis/`), shown as trends on the phone page. The only network activity in the
-shipped tree is serving the read-only status page and its report on the box's own Wi-Fi
-access point, which has no upstream connection. See `CLAUDE.md` §2.
+(`src/analysis/`), logged as verdicts and trends. The only network activity in the
+shipped tree is serving the read-only status page on the box's own Wi-Fi access point,
+which has no upstream connection. See `CLAUDE.md` §2.
