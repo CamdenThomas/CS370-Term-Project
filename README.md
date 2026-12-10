@@ -11,10 +11,12 @@ a time.
 CS 370 Operating Systems term project — Camden Thomas & Lance Baron, Colorado State
 University.
 
-> **Status, 2026-12-02:** every daemon runs and is tested: `obdd`, `storaged`,
-> `analyzed`, the supervisor and the phone page's `statusd`. The 48-hour soak runs in the
-> Forester from 2026-12-04, and its results go in `docs/EVALUATION.md`. Every document is
-> indexed in [`docs/README.md`](docs/README.md); progress is on the board,
+> **Status, 2026-12-08:** every daemon runs and is tested: `obdd`, `storaged`,
+> `analyzed`, the supervisor and the phone page's `statusd`. The 48-hour soak ran in the
+> Forester from 2026-12-05 (`soak/`), the bench experiments ran on the Pi on 2026-12-08
+> (`experiments/`), and the results, misses included, are in `docs/EVALUATION.md`. The
+> light was never fitted: the part did not arrive. Every document is indexed in
+> [`docs/README.md`](docs/README.md); progress is on the board,
 > [`docs/milestones.md`](docs/milestones.md).
 
 ## What it does
@@ -30,10 +32,10 @@ flags something, it names the likely fault area:
 | Sensor or electrical | any sensor against its usual partners; after a long soak, coolant + intake temp + ambient | A dead or unplugged sensor reads a plausible value that no longer agrees with the others. |
 | Unusual, area unknown | all of them | Behavior outside the learned normal that matches no known area is still worth a flag. |
 
-We measure how often it catches faults we induce (a vacuum leak, a cooling restriction,
-an unplugged sensor) and how often it false-alarms, on our two testbed cars: a 2008 Subaru
-Forester and a 2015 Honda CR-V (decision D-022). Every result is labeled with the car it
-came from.
+We measure how often it catches faults we induce and how often it false-alarms (decision
+D-022). The soak measured it on Camden's 2008 Subaru Forester, with an unplugged MAF
+sensor and a small oil-cap leak; Lance's 2015 Honda CR-V was not surveyed. Every result is
+labeled with the car it came from (`docs/EVALUATION.md` §4).
 
 ## Hardware
 
@@ -46,8 +48,8 @@ the storage layer (mechanism D) recovers the log at the next boot. There is no b
 supercapacitor, cooling or sensor of our own: the scope was cut to the engine's own
 sensors on 2026-10-28, with the TA's agreement. The Pi pairs with the dongle and reads it
 over RFCOMM as `/dev/obd` (decision D-019). The Forester publishes 43 Mode 01 sensors over
-CAN, read at about 21 readings a second from a Mac (`captures/forester/`); the Pi's own
-rate is still to be measured.
+CAN; on the Pi, in the soak, `obdd` read a median 23.3 of them a second per drive
+(`docs/EVALUATION.md` §2).
 
 **The light** (decision D-027). Every live state pulses, so a light that is stuck can only
 mean the box is not running:
@@ -56,7 +58,7 @@ mean the box is not running:
 | --- | --- |
 | green, a pulse every second | recording, all systems go |
 | yellow, a blink every 2 s | waiting: the car has gone quiet (engine off, key in ACC) or the dongle is gone |
-| red, fast blink | an issue in the box or in the car; the phone report says which |
+| red, fast blink | a process in the box is down or failing, or storage is falling behind; the car's verdicts are on the phone page, not the light |
 | steady yellow | booting |
 | any other steady light, or dark while the car runs | **not running** |
 | dark while the car is off | normal: the box is off |
@@ -148,6 +150,7 @@ tools/              Python only here: board sync, PID survey, drive logger, simu
                     plots, replay
 scripts/            provision a clean Pi; install the service; capture.sh records a car
 soak/               the 48-hour soak: its runbook, then its raw logs
+experiments/        the bench experiments' raw results, by day of runs (replay)
 captures/           every live capture from a real car, committed whole, by car and time
 docs/               everything written — start at docs/README.md
 partners/           each partner's PROMPTLOG, REFLECTION, raw transcripts

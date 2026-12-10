@@ -17,10 +17,10 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | --- | --- | --- | --- | --- | --- |
 | M0 | Team formed; hardware ordered; repo + CLAUDE.md initialized | 4 | 2026-09-20 | 2–3 | ✅ 9/9 |
 | M1 | Problem memo; each partner's `.jsonl` transcripts copied out | 5 | 2026-09-27 | 3–4 | ✅ 23/23 |
-| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 50/53 |
+| M2 | Design document; both sensors electrically alive; **baseline collection starts** | 6–7 | 2026-10-28 | 8–10 | 🟡 52/53 |
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | ✅ 39/39 |
-| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 28/48 |
-| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 6/13 |
+| M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 32/48 |
+| M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 8/13 |
 | M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/8 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
@@ -155,13 +155,14 @@ by 8 pm 2026-12-07 to end before submission.
       (cut 2026-10-28) `powerspec` <!-- #135 -->
 - [x] M2 docs: power-event state machine and the grace period (cut 2026-10-28) `shutfsm`
       <!-- #136 -->
-- [ ] M2 docs: tri-color light patterns, priority, the boot state and the LED part
-      `ledspec` <!-- #137 -->
+- [x] M2 docs: tri-color light patterns, priority, the boot state and the LED part
+      (DESIGN §6, "The light, as built"; the part never arrived) `ledspec` <!-- #137 -->
 - [x] M2 docs: report contents and format, box fault versus car fault (cut 2026-12-07,
       Camden: the report generator is cut) `reportspec` <!-- #138 -->
 - [ ] M2 docs: real-time clock: part, backup cell, cabin temperature rating `rtcspec` <!--
       #139 -->
-- [ ] M2 docs: boot-time budget and what the first minute of a drive loses `bootbudget`
+- [x] M2 docs: boot-time budget and what the first minute of a drive loses (DESIGN §6:
+      first sample 28.0 s median after the kernel starts, 19 key-ons) `bootbudget`
       <!-- #140 -->
 - [x] M2 docs: box mechanical spec: size, vents, heat-rated plastic, antenna clearance
       (cut 2026-12-07, Camden: no time before the deadline) `enclspec` <!-- #141 -->
@@ -335,13 +336,17 @@ by 8 pm 2026-12-07 to end before submission.
       `suphandover` <!-- #233 -->
 - [x] M4 experiment: interrupt vs polling — latency distribution and CPU, idle and loaded
       (cut 2026-10-28: mechanism B declined, no sensor of our own) `expirq` <!-- #58 -->
-- [ ] M4 experiment: no-drop under CPU contention, proven by sequence accounting `expdrop`
-      <!-- #59 -->
-- [ ] M4 experiment: supervision — kill -9 each child, time detection and recovery
-      `expkill` <!-- #92 -->
-- [ ] M4 experiment: crash consistency — N pulls of the USB-C cable mid-write, engine
-      running `expcrash` <!-- #60 -->
-- [ ] M4 experiment: fsync batch size — per record, 1 s and 10 s: latency, wear, loss
+- [x] M4 experiment: no-drop under CPU contention, proven by sequence accounting (Pi bench
+      2026-12-08, replay: with 4 cores busy obdd wrote 22342 samples, ring_full=0, and
+      storaged committed 22342; EVALUATION §2) `expdrop` <!-- #59 -->
+- [x] M4 experiment: supervision — kill -9 each child, time detection and recovery (Pi
+      bench 2026-12-08, replay: 80 of 80, detected in ≤ 3 ms, no descriptor leak;
+      EVALUATION §6.2) `expkill` <!-- #92 -->
+- [x] M4 experiment: crash consistency — N pulls of the USB-C cable mid-write, engine
+      running (Pi bench 2026-12-08, replay, 20 pulls: 20 recovered, 0 records lost;
+      EVALUATION §6.1) `expcrash` <!-- #60 -->
+- [x] M4 experiment: fsync batch size — per record, 1 s and 10 s: latency, wear, loss
+      (Pi bench 2026-12-08, replay; loss per cut not measured; EVALUATION §6.3)
       `expbatch` <!-- #165 -->
 - [x] M4 tools: `faultlog`: write each induced fault's start and end, and score catch and
       false-alarm rates against analyzed's verdicts `faultlog` <!-- #214 -->
@@ -389,10 +394,10 @@ by 8 pm 2026-12-07 to end before submission.
 
 ## M5 — Final submission: system, soak logs, eval report, process artifacts, transcripts
 
-- [ ] **`docs/EVALUATION.md` written, with an honest limitations section** `evalreport`
+- [x] **`docs/EVALUATION.md` written, with an honest limitations section** `evalreport`
       <!-- #73 -->
 - [x] **Raw unedited soak logs committed** <!-- #124 -->
-- [ ] **`docs/DESIGN.md` as-built, with a changelog of what M2 got wrong** `designfinal`
+- [x] **`docs/DESIGN.md` as-built, with a changelog of what M2 got wrong** `designfinal`
       <!-- #74 -->
 - [ ] **≥ 40 meaningful commits, both partners represented** `commitaudit` <!-- #78 -->
 - [ ] **README verified on a clean Pi by someone who has never built it** `readmecheck`
@@ -440,3 +445,8 @@ own subsystem).
 - [ ] M6 analysis: why MAF runs 2–4 raised no alert and run 1's alert never cleared,
       replaying the soak's log through `analyzed --once` (found 2026-12-07; after the
       deadline, Camden: EVALUATION states the facts only) `quiet` <!-- #296 -->
+- [ ] M6 obd: obdd's lines before the adapter's banner (`start`, `tty_open_failed`,
+      `bench_ring_created`) say `src=live` on the replay bench, since the label comes
+      from the banner; no record carries it. A fix needs a human's choice: take the
+      supervisor's `--src`, or a label for not yet known (found in the bench experiments
+      2026-12-08) `banner` <!-- #307 -->

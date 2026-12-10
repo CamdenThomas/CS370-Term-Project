@@ -20,6 +20,7 @@ has one **source**. When two documents disagree, the source wins: fix the other 
 | The cars' sensors; surveying and logging a car | [`PID_SURVEY.md`](PID_SURVEY.md) | DESIGN §3 |
 | The demo bench and its live faults | [`DEMO.md`](DEMO.md) | `scripts/demo_bench.sh` |
 | The 48-hour soak | [`../soak/README.md`](../soak/README.md) | DESIGN §7 |
+| Bench experiments on the Pi and their raw results | [`../experiments/README.md`](../experiments/README.md) | EVALUATION §2, §3, §6 |
 | The Python tools | [`../tools/README.md`](../tools/README.md) | — |
 | Transcript copy-out | `../partners/<name>/transcripts/README.md` | `CLAUDE.md` §0 |
 | Markdown and spelling rules | [`../.markdownlint.jsonc`](../.markdownlint.jsonc), [`../cspell.json`](../cspell.json) | — |

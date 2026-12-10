@@ -1,0 +1,1 @@
+obdsim: ELM327 on /dev/pts/0 (link /var/lib/carwatch/exp/batch-20261208T225442Z/1s/obd), serving /home/camden/carwatch/captures/forester/20261028T220659.957/drive.jsonl, labeled replay; kill -USR1 21727 toggles silence, -USR2 drops 10. Ctrl-C to stop.
