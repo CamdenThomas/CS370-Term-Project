@@ -28,3 +28,10 @@ and these were too long to read in the session. They are on the Pi under
 (`hog-20261208T214325Z`), which stopped at a sudo prompt after its idle half (#306 fixes
 the script); the reports, which the command above rebuilds; and each run's `obd` link to
 its pseudo-terminal.
+
+## `pi-20261209`: the light on the demo bench, Wednesday 2026-12-09
+
+`light-bench.txt` is the terminal of `LED_PINS=17,27 scripts/demo_bench.sh`, as Camden
+pasted it, from the light's first run: one `pkill -9 -x obdd`, then obdsim silenced and
+brought back. What Camden saw at each `from=… to=…` event is in DESIGN §6 (board
+`ledpins`).
