@@ -42,7 +42,7 @@ actual files, but re-write the plan for step 6 using that instead." I then inter
 that rewrite and chose to skip step 6: "we will just add a dummy download button down
 the line."
 
-**My judgment.**  What made the `.cwr` reading wrong for us, and why
+**My judgment.** What made the `.cwr` reading wrong for us, and why
 cutting step 6 was better than rewriting it a second time?
 
 The biggest problem with reading the `.cwr` wrong was re-doing work. There was not a
@@ -82,7 +82,7 @@ refusal enum value its own HTTP status (`HTTP_BAD` is 400, `HTTP_BAD_METHOD` is 
 `HTTP_TOO_LARGE` is 431). I then rejected the rewritten `http.c` too: "Update the
 hardcoded numbers with the enums for `*status_texts`, then write."
 
-**My judgment.**  What was wrong with the first diff, and why was
+**My judgment.** What was wrong with the first diff, and why was
 the second still not mergeable? What does "a refusal is its own status" buy a reader?
 
 The function as it was written on the first time worked, but would cause a human reader
@@ -185,8 +185,8 @@ focused on SW / firmware. The numbers that I had claude run was just the final n
 the coffin that decided that it would have to be a SW solution.
 
 **Outcome.** This was the final debate with claude that stopped the external HW
-for shutoff protection. Talking with Camden happend in person and was not
-doccumented with claude or git.
+for shutoff protection. Talking with Camden happened in person and was not
+documented with claude or git.
 
 ---
 
@@ -263,7 +263,7 @@ added `draggable='false'` and `user-select:none` so a held click does not highli
 text either. `make test` and `make asan` passed again. It said it had not re-tested the
 drag itself and asked me to.
 
-**My judgment.**  What did my live check find that three green gates
+**My judgment.** What did my live check find that three green gates
 could not, and what does that say about trusting "tests pass" for a page?
 
 I used to be a web developer, so I was familiar with Firefox's headaches with some very
@@ -275,5 +275,61 @@ project, and at the end of the day many services are just people testing them an
 
 **Outcome.** I confirmed "The fix worked", and the fix went in `0dd5a21` with the page.
 Use this episode for REFLECTION's "one bug it introduced that you caught."
+
+---
+
+### E-07 — "Are there not other ideas than a per key basis fix?"
+
+**Milestone:** M3  **Date:** 2026-10-28  **Category:** revised plan (design)
+**Transcript:** `ef45f476-8ddb-4e0c-aeb6-c6de4ae930a7.jsonl`, rows 539–650 and 753
+
+**Context.** `statusd` turns the control socket's text lines into JSON for the page.
+Claude had already committed the `kv` parser (`591718b`) with no quoting, so every value
+was plain text with no type. It listed that as an "open limit". Then, in the breakdown
+for `json.c` (row 627), it chose to write every `kv` value as a JSON string: guessing
+"looks like a number" would make PID `0C` a string and PID `46` a number, so one field
+would change type depending on the car.
+
+**What I asked.** "A fair amount of the stats that we are going to send the webpage are
+going to be numbers, so including doubles and ints make sense, lets look into how we could
+implement that."
+
+**What came back.** Claude added `json_int`, `json_uint`, `json_double`, `json_null` and
+`json_number` to the writer. For turning text into numbers it compared three options:
+guess from the value (rejected, for the PID reason above), a per-key table in `statusd`
+listing the numeric keys such as `rss_kb`, `uptime_s` and `restarts` ("Recommended"),
+and a type marker in the grammar such as `rss_kb#=1840` (rejected: it "changes D-045's
+grammar and clutters what a human types by hand").
+
+**What I questioned.** "Lets look more into the kv text problem. Are there not other
+ideas than a per key basis fix? Like a special character for non-numbers, like how
+normal strings work?"
+
+**What came back next.** "Yes, there is, and it's better than a per-key table. The type
+belongs to the **source** that writes the line, not to a table in `statusd`." Strings are
+quoted. A bare value must be a valid JSON number or `null`, and anything else bare, like
+`pid=0C` or `src=synth`, is rejected as `KV_BAD` at parse time. Forgetting a quote then
+fails loudly instead of silently changing a type. Its table also rejected a "quote only to
+force a string" variant, because forgetting one quote on one PID would change its type.
+
+**My decisions.** "Lets do the quoted-strings grammar. Go ahead and start writing the
+JSON writer." After the writer landed, I limited the work on the parser Claude had
+already committed: "Lets just go straight to the tests, as kv.c is already written.
+Change as little code as possible."
+
+**My judgment.** What was wrong with putting the types in a table
+inside `statusd`, and what did the quoted grammar change about who is responsible for a
+value's type?
+
+Adding a bit of syntax to the parser made sense from a programmer's perspective,
+but I was confused, and truthfully a bit angry about the suggestion to hardcode
+flags with pre-determined types. I think this opens my mind a bit to Claude's
+limits as struggles with *elegant* design solutions. Adding the quotes to determine
+types just seemed like a simple solution to the text vs number problem. It did bring up
+type marker, but didn't recognize the obvious answer. The solution did end up putting
+the types onto the json sender rather than the receiver, so there is no guessing on types.
+
+**Outcome.** `591718b` (the unquoted `kv` parser), `49fba68` (the JSON writer with
+numbers), `852c500` (type `kv` values by quoting strings).
 
 ---
