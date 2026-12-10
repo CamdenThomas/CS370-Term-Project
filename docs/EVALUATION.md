@@ -13,6 +13,26 @@ Each table says whether its data is **live** (the Forester, through the OBDLink)
 | Box | Raspberry Pi 4 (RAM not recorded), one writable ext4 SD card for the OS, the log and the journal (`rofs` cut), PiRTC (DS3231) with a CR1220 cell |
 | OS and kernel | `Linux raspberrypi 6.18.65+rpt-rpi-v8 #1 SMP PREEMPT Debian 1:6.18.65-1+rpt1 (2026-11-27) aarch64`; CPU clock `ondemand`, 600–1800 MHz |
 | Build | `make`: `-std=c17 -Wall -Wextra -Werror -Wshadow -Wconversion -Wvla -O2 -g` |
+| Sanitizers | not on the Pi: its kernel's 39-bit address space is below ASan's fixed allocator address (board `sanitizer`). In the arm64 Linux container (Debian 12, gcc 12.2.0, valgrind 3.19.0) on `9c672a1`, 2026-12-07: `make asan` passes; valgrind on all 27 C test binaries: 0 errors, 0 leaks. `make memcheck` still fails: one assertion in `test_server`'s accept-pause case, which lowers the descriptor limit that valgrind emulates, fails under valgrind only (board `pause`) |
+| Car | 2008 Subaru Forester 2.5X, 140604 mi at the start |
+| Adapter | OBDLink LX (`ELM327 v1.4b`) over RFCOMM (`/dev/obd`, D-019), ISO 15765-4 CAN 11/500, 43 PIDs |
+| Data source per section | live for the soak: its log holds 436022 records, all `live`. `replay` for the bench rows (CPU hog, §2 and §3), each marked in its own table |
+| Load generator | the soak: none. The bench (`scripts/exp_hog.sh`, 2026-12-09, `soak/logs/bench-hog-20261209T221019Z/`): 4 copies of `yes > /dev/null`, one per core, for 15 minutes, after a 15-minute idle run |
+| Bench box | Lance's Pi 4 (hostname `carwatch`, 1847 MB, kernel `6.18.65+rpt-rpi-v8`, no RTC), not the soak's Pi, running `obdsim` on a Forester drive from `captures/forester/20261028T220659.957`, built from `main` at `e63cc91` |
+| Soak window | T0 Sat 2026-12-05 09:55 MST to Mon 12-07 09:55 MST; records 16:55:52Z on 12-05 to 18:25:15Z on 12-07; 21 sessions, 5.41 running hours |
+
+Every soak number below comes from `soak/logs/soak-20261205T165558Z/`: the start record
+(`start.txt`), the raw log (`log/`) and phone notes (`notes.txt`), and what the tools
+derive from them (`report/` by `tools/soakreport.py`, `score/` by `tools/faultscore.py`
+over `faults.csv` from `tools/faultlog.py`). The commands that rebuild them are in
+`soak/README.md`, "Monday morning".
+
+**What the 48 hours were.** The box was powered only while the key was on, so the 48 hours
+hold 5.41 running hours (`sessions.csv`). Saturday 12-05 gave 1.07 h, mostly driving.
+Sunday 12-06 gave 4.09 h with data, mostly idling, parked, around the induced faults.
+Seven later key-ons on Sunday afternoon and evening add 0.25 h with no samples, because
+the adapter had stopped answering (§7). The light (D-027) was never fitted, so "light"
+below is the state the status socket reported.
 | Sanitizers | not on the Pi: its kernel's 39-bit address space is below ASan's fixed allocator address (board `sanitizer`). In the arm64 Linux container (Debian 12, gcc 12.2.0, valgrind 3.19.0) on `9c672a1`, 2026-12-07: `make asan` passes; valgrind on all 27 C test binaries: 0 errors, 0 leaks. `make memcheck` still fails one assertion in `test_server`'s accept-pause case, under valgrind only (board `pause`) |
 | Car, adapter | 2008 Subaru Forester 2.5X, 140604 mi at the start; OBDLink LX (`ELM327 v1.4b`) over RFCOMM (`/dev/obd`, D-019), ISO 15765-4 CAN 11/500, 43 PIDs |
 | **Soak** (live) | commit `c46423b`; T0 Sat 2026-12-05 09:55 MST to Mon 12-07 09:55 MST; 21 sessions, 5.41 running hours, 436022 records; `soak/logs/soak-20261205T165558Z/` |
@@ -40,6 +60,11 @@ per interval. 655, 1048, 1310 and 1835 ms are histogram bucket bounds, not exact
 
 | Path | Load | src | Intervals | p50 (median) | p99 median / worst | Over 2.5 s | max | Target ≤ 1.2 s / ≤ 2.5 s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| capture → durable, every interval | soak, no hog | live | 53 intervals | 655 ms (median of intervals) | not logged | 1048 ms median, 8388 ms worst; 11 over 2.5 s | 9702 ms | ≤ 1.2 s / ≤ 2.5 s (p50 / p99): p50 met, p99 MISSED |
+| capture → durable, after a boot's first 5 min | soak, no hog | live | 42 intervals | 655 ms | not logged | 1048–2097 ms | 3613 ms | p99 met |
+| capture → durable, bench idle | none | replay | 4 intervals (3 full, 1 partial) | 655 ms (median of intervals) | not logged | 1048 ms | 1050 ms | p50 and p99 met |
+| capture → durable, bench loaded | 4 hogs | replay | 4 intervals (3 full, 1 partial) | 655 ms | not logged | 1048 ms | 1061 ms | p50 and p99 met |
+| `kill -9` → detected | idle | | | | | | | not run (§7); the soak's two kills are in §6.2 |
 | capture → durable | soak, in the car | live | 53 | 655 ms | 1048 / 8388 ms | 11 | 9702 ms | p50 met, p99 MISSED |
 | capture → durable | post-soak drives | live | 17 | 655 ms | 1572 / 5242 ms | 6 | 6710 ms | p50 met, p99 MISSED |
 | capture → durable | bench, idle | replay | 3 | 655 ms | 1048 / 2097 ms | 0 | 3396 ms | met |
@@ -47,6 +72,31 @@ per interval. 655, 1048, 1310 and 1835 ms are histogram bucket bounds, not exact
 
 | Requests | src | Runs | Rate min / median | Reply p99 worst | Target ≥ 15/s |
 | --- | --- | --- | --- | --- | --- |
+| obdd's Mode 01 requests | live | 11 | 17.8 / 23.3 per s | 81 ms | ≥ 15/s per drive: met |
+| obdd's requests, bench idle | replay | 1 | 24.8 / 24.8 per s | 40 ms | met |
+| obdd's requests, bench with 4 hogs | replay | 1 | 24.8 / 24.8 per s | 49 ms | met |
+
+Source: the timing block of `report/report.txt` and `report/timing.csv`, from storaged's
+and obdd's stats events, one every 5 minutes; the bench rows from
+`bench-hog-*/{idle,hog}/`. storaged logs each interval's lag p50, p99
+and max, not raw times, and a whole-soak percentile cannot be rebuilt from them. So the
+p99 target is judged on every interval, and p95 was not logged. The lag histogram's
+buckets are coarse: 655, 1048, 1310 and 1835 ms are bucket bounds, not exact times. A
+histogram figure would show those buckets, not the lag's shape, so there is none.
+
+**The misses are all at boot.** The 11 intervals over 2.5 s are the first 5 minutes of
+each of the 11 boots that logged stats. In steady running the p99 stayed within
+1048–2097 ms. Why the first minutes are slow is not established. The likely suspects,
+unmeasured, are boot-time I/O and analyzed rebuilding its baseline from the whole log at
+start (DESIGN §3).
+
+**Under load, the lag did not move.** With 4 hogs, one per core, the lag's p50 and p99
+buckets were the same as idle (655 and 1048 ms), the worst lag 1061 ms against 1050, the
+request rate 24.8/s in both, and the reply p99 49 ms against 40. Three limits: the
+bench's logs start empty, so analyzed has nothing to rebuild and the boot-time misses
+above are not exercised; the hogs ran at default priority on a replayed drive, not a
+car on the road; and the lag buckets are coarse (655 to 1048 ms is one step), so a shift
+under that step is invisible. `expbatch` (#165) is in §6.3.
 | soak drives | live | 11 | 17.8 / 23.3 per s | 81 ms | met |
 | bench idle; 4 cores busy | replay | 1; 1 | 24.8; 24.8 per s | 40; 49 ms | met |
 
@@ -71,6 +121,50 @@ the kernel is not counted.
 
 | Process | Soak (live): RSS first → last (KiB) | Slope (KB per running h) | CPU mean / max | Bench idle CPU (replay) | Bench, 4 cores busy |
 | --- | --- | --- | --- | --- | --- |
+| supervisor | 22 | 1744 → 1648 (max 1808) | −8.6 | 0.04 / 0.04 | met |
+| storaged | 22 | 1608 → 1588 (max 1668) | −0.5 | 0.22 / 0.22 | met |
+| obdd | 22 | 1480 → 1548 (max 1548) | −13.5 | 0.16 / 0.16 | met |
+| analyzed | 22 | 1784 → 1796 (max 2812) | −7.4 | 0.03 / 0.03 | met |
+| statusd | 22 | 1776 → 1856 (max 1856) | −11.8 | 0.00 / 0.00 | met |
+| all | | | | 0.46 mean | met |
+
+Targets (DESIGN 8): slope < 100 KB per running hour; CPU each ≤ 10 %, all ≤ 25 %. Copied
+from `report/report.txt` as printed, src `live`, idle; figure `report/rss.png`.
+
+**The bench, idle and under 4 hogs** (src `replay`, 15 minutes each, read every minute,
+so 14 CPU intervals a run instead of the soak's one):
+
+| Process | RSS idle / hogs (KiB, first = last) | CPU mean idle / hogs (%) | CPU max idle / hogs (%) |
+| --- | --- | --- | --- |
+| supervisor | 1812 / 1744 | 0.05 / 0.02 | 0.07 / 0.03 |
+| storaged | 1580 / 1612 | 0.26 / 0.13 | 0.30 / 0.15 |
+| obdd | 1468 / 1488 | 0.12 / 0.07 | 0.15 / 0.08 |
+| analyzed | 1736 / 1740 | 0.03 / 0.02 | 0.05 / 0.03 |
+| statusd | 1860 / 1852 | 0.00 / 0.00 | 0.02 / 0.02 |
+| all | | 0.47 / 0.24 | |
+
+No process grew in either run (slope +0.0 KB per hour), and every target was met. **Total
+CPU was half as large under the hogs, and why is not established.** Whether the frequency
+governor ramps the clock under load, so the same work costs fewer CPU milliseconds, was
+not checked. Fifteen minutes cannot show a slow leak, so this is a floor on the soak's
+evidence, not a replacement for it.
+
+**Read these as a weak pass.** The supervisor logs each process's RSS and CPU at its
+start and then hourly, and only one session ran past an hour: Sunday's 97.6-minute idle
+around the oil-cap runs (boot 7). So:
+
+- **CPU** is a difference between two readings of the same process, and the only such
+  pair is that hour. Mean and max are both that one hour of idling, not 48 hours and not
+  driving.
+- **The RSS slope** joins 21 sessions end to end. 21 of each process's 22 readings are
+  taken a second after start, so the slope mostly compares fresh starts. It cannot
+  see growth inside a long run, because every key-off resets it.
+- **That one hour shows growth in analyzed:** 1788 → 2812 KiB (+1024 KiB) from 10:44 to
+  11:44 MST on 12-06, while every other process stayed within 30 KiB. Whether analyzed
+  levels off or keeps growing over a longer drive, the soak cannot say (§7).
+
+A flat line here is the whole point. A device that leaks for 48 hours and happens not
+to die has not passed the soak; it has outrun it.
 | supervisor | 1744 → 1648 (max 1808) | −8.6 | 0.04 / 0.04 % | 0.05 / 0.07 % | 0.02 / 0.03 % |
 | storaged | 1608 → 1588 (max 1668) | −0.5 | 0.22 / 0.22 % | 0.27 / 0.33 % | 0.13 / 0.15 % |
 | obdd | 1480 → 1548 (max 1548) | −13.5 | 0.16 / 0.16 % | 0.14 / 0.17 % | 0.07 / 0.08 % |
@@ -223,6 +317,73 @@ and F were declined (no sensor of our own), so they have no comparison.
 
 ## 7. Limitations
 
+> Plainly. Closes the loop on the constraints and substitutions declared in
+> docs/DESIGN.md §7.
+
+"An honest limitations section is worth more at the defense than a suspiciously perfect
+results section, and we notice which one we are reading."
+
+**The adapter went deaf, and the box did not say so.** The last sample is Sunday 14:48:02
+MST, the key-off after the last MAF run, when the adapter was answering every request
+(8155 of 8155 in its last full 5-minute interval). At each of the next 8 key-ons (Sunday
+15:01 through 20:24, Monday 11:25), the Bluetooth link to the OBDLink LX opened but the
+adapter answered no `ATZ`. obdd retried every 30 s for as long as the car was on. Nothing
+was touched between 14:48 and 15:01 (Camden). On Monday, after the 48 hours, Camden
+unplugged the adapter and plugged it back in, and obdd connected on its next retry, at
+11:30:10. The adapter is powered from the OBD port's always-on pin, so a key cycle never
+resets it. The cause is not established: no photo of its lights and no raw replies were
+taken. So:
+
+- the soak's sensor data ends at 14:48 on Sunday, 19 h before its end, and the
+  post-fault drives, when the check-engine light went out, are missing;
+- at every one of those 8 key-ons the box stayed `booting` (steady yellow), a state
+  that means "starting up", not "the adapter is not answering";
+- the log has no record of it at all: obdd's `connect_failed` goes to the journal only,
+  so the gap shows only as sessions with 0 samples (`sessions.csv`, boots 14–21).
+
+A dongle that goes silent *while running* is reported (§5: `link_lost
+reason=adapter_deaf`). One that is silent *from the start* is not. The demo runs the
+soak's build, so this stays as measured. Camden decided on 2026-12-07 to document it with
+no code change before the demo. Reporting it is board `silence`, after the demo.
+
+**Five hours of normal, one car.** The baseline learned from 5.41 running hours, about 1
+of them Saturday's driving and 1.45 before the first fault. That is not the day of normal
+driving the plan asked for, and nowhere near the weeks the trends would need (DESIGN §3
+already keeps trends out of the claim). Every number is from the Forester. The CR-V is
+not surveyed, and nothing here says how the rule or its thresholds would do on it
+(D-022). No number in this report came from replay or synth: every record is `live`.
+
+**The faults were few, small and parked.**
+
+- Cooling was not induced.
+- Air/fuel was induced only as a small oil-cap leak (+1.5 to +4.7 trim points), not a
+  vacuum line.
+- Each area had 4 runs, not 5, all at idle with the car parked.
+- So 0/4 on air/fuel says the rule missed a small leak at idle, not that it misses
+  vacuum leaks.
+- 1/4 on sensor is mostly a question nobody has answered yet: run 1's alert never
+  cleared, and runs 2–4 raised none (board `quiet`).
+
+**What was not run.**
+
+| Item | Where | Board |
+| --- | --- | --- |
+| `kill -9` 20 times per child | §6.2 | `expkill` #92 |
+| 50 cable pulls | §6.1 | `expcrash` #60 |
+| Batch-size comparison | §6.3 | `expbatch` #165 |
+| The failure rows marked "not run" | §5 | |
+
+`docs/PROCESS.md` counts `expcrash` and `expkill` as never-cut, and both stay open on the
+board. The soak's 20 key-offs and 2 kills are partial evidence for D and E, not those
+experiments.
+
+**Thin footprint evidence.** CPU is one hour of idling, and the RSS slope mostly compares
+fresh starts (§3). analyzed grew 1 MB in that hour, and no run was long enough to show
+whether it levels off.
+
+**Slow first minutes.** The capture-to-durable p99 missed 2.5 s only in the first 5
+minutes after each boot (§2). The cause is unmeasured. Under 4 CPU hogs the bench's lag
+did not move, but its logs start empty, so it does not exercise the rebuild.
 **The adapter went deaf, and the box did not say so.** The soak's last sample is Sunday
 14:48:02 MST, at the key-off after the last MAF run, when the adapter was answering every
 request. At each of the next 8 key-ons (Sunday 15:01 to Monday 11:25) the Bluetooth link
