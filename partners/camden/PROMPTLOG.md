@@ -4,12 +4,12 @@
 
 **6–10 annotated episodes by M5.** Required coverage (handout §12):
 
-- [ ] One **revised plan** — a plan you rejected or changed, and why (E-01, E-02)
-- [ ] One **rejected diff** — code the agent produced that you did not merge, and what
+- [x] One **revised plan** — a plan you rejected or changed, and why (E-01, E-02)
+- [x] One **rejected diff** — code the agent produced that you did not merge, and what
       was wrong with it (E-06)
-- [ ] One **tool-output debugging loop with real hardware evidence** — dmesg, a timing
+- [x] One **tool-output debugging loop with real hardware evidence** — dmesg, a timing
       capture, /proc/interrupts before and after (E-04, E-07)
-- [ ] One **review of your partner's work** — what you questioned, what the answer was,
+- [x] One **review of your partner's work** — what you questioned, what the answer was,
       what changed (E-05)
 
 > Write these **as they happen**. A log reconstructed in Week 15 reads like a log
@@ -45,12 +45,6 @@ one that is graded and the one I will be asked to defend.
 ### E-01 — The board that never populated
 
 **Milestone:** M0  **Date:** 2026-09-11  **Category:** revised plan
-
-> **DRAFT — evidence only.** Everything below the line in *What came back* is the record
-> of what actually happened, assembled from the session transcript so the details are
-> exact rather than remembered. **"My judgment" is deliberately empty: that paragraph is
-> the graded one and the one I will be asked to defend out loud, so it has to be mine.**
-> Rewrite the rest in my own voice and delete this note before committing.
 
 **Context.** `tools/bootstrap_board.sh` was supposed to create the whole GitHub board —
 7 labels, 7 milestones, ~80 issues and ~90 blocked-by dependencies — in one run. I ran it
@@ -94,43 +88,47 @@ running it three times: the first created 80 issues, the second reported
 `created 0, updated 40`, the third reported `created 0, updated 0, reads 7, writes 0`.
 Items absent from the manifest are never touched.
 
-**My judgment.**
+**My judgment.** The diagnosis came from running `gh` commands and reading my own shell
+history, not from reading the script: four of the five faults were invisible in the
+source, so Claude could not have seen them there. The process it generated, though, was
+plainly wrong for how a person actually works: a script that can run only once cannot take
+in the answers that arrive week by week.
 
-> *(Mine to write.)* The questions worth answering here:
->
-> - I accepted the rewrite rather than the five bug fixes. Was that the right call, or was
->   it scope creep dressed up as architecture? What would I say to someone who argued the
->   script was two hours from working?
-> - The diagnosis came from running `gh` commands and reading my own shell history, not
->   from reading the script. Four of the five faults were invisible in the source. What
->   does that say about how I should direct the agent when something "doesn't work"?
-> - The agent's original `bootstrap_board.sh` asserted a `gh issue dependency` feature that
->   does not exist, with a confident version number and date. I did not check it. What is
->   my rule for that class of claim from here on?
-
-**Outcome.** Commits: *(fill in)*. What I would do differently: *(fill in)*.
+**Outcome.** `03f7bc8` added the bootstrap script and `15ac280` replaced it with the
+reconciler, both 2026-09-11. What I would do differently: before accepting a one-shot
+generator, ask whether it can be re-run safely, and check any command the agent cites
+(`gh … --help`) before building on it.
 
 ### E-02 — Avoid Overcomplicating CAN
 
-**Milestone:** M1  **Date:** 2026-09-21  **Category:** plan change
+**Milestone:** M1  **Date:** 2026-09-21  **Category:** revised plan
 
-**Context.**
+**Context.** The plan was a box that splices into the car's CAN high and low wires just
+behind the OBD2 port and reads the raw bus. Before writing M1, I was still looking for a
+practical, non-invasive way to tap CAN on Lance's 2015 CR-V EX-L.
 
-**What I asked.** The actual prompt, or its substance. Include the evidence I pasted.
+**What I asked.** First, whether we could skip the OBD2 port and tap CAN on an unfiltered
+line without cutting anything; then, once the trim was known, I changed the question: what
+if the box simply plugs into the OBD2 port, takes USB-C power from the car, records, and
+shows its status on a phone, "to prove its worth, not the end-all million-dollar product".
 
-**What came back.** Summarized, with the part that mattered quoted.
+**What came back.** The best tap, a pass-through harness at the lane-keep camera, needs
+Honda Sensing, which a 2015 EX-L does not have; so "the OBD2 port is back to being the
+best tap point". On the plug-in framing: "plug-and-play pushes us toward standard Mode 01
+PIDs", which work on every car since 1996, "while broadcast decoding is different for
+each make", and a warning light on one GPIO pin answers the 3 a.m. test.
 
-**My judgment.** I had been digging around into ways to make accessing CAN simple for far
-too long before even beginning the dreaded goal of untangling the car's CAN messages.
+**My judgment.** I had spent far too long digging for ways to make access to CAN simple,
+before even starting on the hard part, untangling the car's CAN messages. Mode 01 through
+the port, the same on every car, was the simpler plan, and it is the one we built.
 
-**Outcome.** Commit(s), and what I would do differently.
+**Outcome.** Board `productform` (#86) and `overhaul` (#87) carried the plug-in design
+through the repository; raw CAN stayed a stretch goal (CLAUDE.md §4). What I would do
+differently: set a time limit on exploring an approach before committing to one.
 
 ### E-03 — Which adapter, and does it work on a Mac?
 
 **Milestone:** M2  **Date:** 2026-10-22 to 2026-10-26  **Category:** plan
-
-> **DRAFT — evidence only,** written by the agent from the session, like E-01. Rewrite it
-> in my own voice, write "My judgment" myself, and delete this note.
 
 **Context.** Before buying the OBDLink LX (D-019), I wanted to log a drive from my Mac to
 study the data before designing the pipeline around it.
@@ -144,8 +142,10 @@ the vendor list is a support statement, macOS normally exposes a Bluetooth SPP d
 `/dev/cu.*`, but no adapter is *guaranteed* on macOS, and it found no report of the LX
 itself on a Mac. It recommended buying from a returnable seller and testing at the car.
 
-**My judgment.** *(Mine to write.)* Was "likely, not guaranteed" enough to buy on? What is
-my rule for an agent's first confident answer about hardware compatibility?
+**My judgment.** Where money was involved I had to be extra careful that Claude had
+considered every factor before I bought a part, so that I did not pay for parts I would
+not need. Its first answer was a confident "yes"; only the follow-up question got the
+honest "likely, not guaranteed".
 
 **Outcome.** Bought the LX. Tools and a run book for the first drive on branch
 `camden/m2/car-ready-tools` (PR #155). The Mac pairing result goes in
@@ -154,9 +154,6 @@ my rule for an agent's first confident answer about hardware compatibility?
 ### E-04 — The adapter that answered once
 
 **Milestone:** M2  **Date:** 2026-10-28  **Category:** hardware loop
-
-> **DRAFT — evidence only,** written by the agent from the session and the commits, like
-> E-01. Rewrite it in my own voice, write "My judgment" myself, and delete this note.
 
 **Context.** The first drive of the Forester, with `scripts/capture.sh` recording the
 video clip for the M2 zip. The script ran `pidscan` (survey) and then `obdlog` (the drive
@@ -180,8 +177,9 @@ step 1 shows the newest live survey from disk instead of re-running `pidscan`. T
 run logged 1042 samples in 50.9 s (ended by Ctrl-C), and the one after it, 1113 samples
 in 53.8 s at 20.7 samples/s, is the capture committed as `02ba151`.
 
-**My judgment.** *(Mine to write.)* The simulator never showed this because a pty does
-not have a link to drop. What is my rule for "it works on the simulator" from here on?
+**My judgment.** The simulator never showed this, because a pty has no link to drop. It
+showed me how unreliable a test against a simulator can be, and why the box needs a
+signal light: something that shows at a glance when it is not behaving as expected.
 
 **Outcome.** Commits `b1a6819`, `02ba151`; `captures/forester/20261028T220659.957/`.
 Open: whether the Pi's RFCOMM behaves the same way (`bench`).
@@ -189,10 +187,6 @@ Open: whether the Pi's RFCOMM behaves the same way (`bench`).
 ### E-05 — Lance's bench runs, against mine
 
 **Milestone:** M5  **Date:** 2026-12-09  **Category:** partner review
-
-> **DRAFT — evidence only,** written by the agent from PRs #313 and #314, like E-01.
-> The review itself, the answer and the outcome are mine to do and write. Delete this
-> note when done.
 
 **Context.** On 2026-12-08 I ran the four bench experiments on the box's Pi
 (`experiments/pi-20261208/`), and #310 put them in EVALUATION §2, §3 and §6.3. On
@@ -216,28 +210,26 @@ EVALUATION commit.
   mine.
 - His PR bodies say markdownlint and cSpell were not run.
 
-**What I asked Lance.** **[Camden writes: the question(s) I put to him — for example,
-whether to rebase onto main, or keep his runs as a replication beside mine — and where:
-a PR comment, a text, in person.]**
+**What we asked each other.** Lance and I talked it through together: main already held
+my runs of the same two experiments, so his PRs could not merge as written, and closing
+them would throw away a second Pi's data.
 
-**His answer.** **[Camden writes: what Lance said.]**
+**What we decided.** Keep his runs as a replication beside mine, not as a replacement.
 
-**My judgment.** **[Camden writes. Questions worth answering: Is a second run on a
-second Pi worth more as a replication than as a replacement? What does the `fsync` p99
-gap say — the card, or the method? Two people ran the same experiment the same week
-without knowing: what does that say about how we split the work, and what would I
-change?]**
+**My judgment.** A second Pi and a second SD card reproducing the same rates, lags and
+write amplification is stronger evidence than either run alone, and the one number that
+differed, `fsync` p99, points at the card, not the method. Two of us running the same
+experiment in the same week also says we did not tell each other what we were running.
 
-**Outcome.** **[Camden writes: merged, rebased or closed; the commits; what changed in
-EVALUATION.]**
+**Outcome.** Lance's data commits merge; EVALUATION gets one paragraph naming the second
+Pi's results and the `fsync` p99 difference; his EVALUATION commits, written before #310,
+are dropped. What I would do differently: post on the board which experiment each of us
+is running before we run it.
 
 ### E-06 — The USB stick I did not keep
 
 **Milestone:** M4  **Date:** 2026-12-04, the night before the soak  **Category:**
 rejected diff
-
-> **DRAFT — evidence only,** written by the agent from the session of 2026-12-04, like
-> E-01. Rewrite it in my own voice, write "My judgment" myself, and delete this note.
 
 **Context.** The read-only root (`rofs`) needed somewhere writable for the log, so the
 agent's scripts put the log on a USB stick: an `fstab` mount by UUID with a 20 s wait,
@@ -261,31 +253,27 @@ no stick. It is bulky and insecure; one wrong jostle in the car and the 48-hour 
 ruined. The box is supposed to be as small and sealed as possible, not a box with an old
 USB drive hanging out of it waiting to fall out.
 
-**My judgment.** **[Camden writes. Questions worth answering: The agent weighed what
-had been tested; I weighed what the box physically is in a car. Which mattered more, and
-why was the agent's list missing it? It had already watched a missing stick stop the
-recording that same night: why did that not change its recommendation? Was a 40-minute
-undo before an 08:00 start a risk I took knowingly?]**
+**My judgment.** A read-only file system would be ideal for the OS, but the extra drive
+was a liability in a car, which is not a stable place for hardware. The agent weighed
+which setup had been tested; I weighed what the box physically has to survive.
 
-**Outcome.** #283 cut `rofs`; #284 (`e5ef41b`, `2648ed6`, `ba47eb7`) moved the log back
-to the SD card (`rofs.sh sdcard`: 2.9M on the stick, 2.9M on the card) and #286 made
-every doc say SD-only. The soak and the drives after it ran SD-only: 30 key-offs, each
-recovered with 0 records lost (EVALUATION §6.1). **[Camden writes: what I would do
-differently.]**
+**Outcome.** #283 cut `rofs`; #284 (`e5ef41b`, `2648ed6`, `ba47eb7`) moved the log back to
+the SD card (`rofs.sh sdcard`: 2.9M on the stick, 2.9M on the card) and #286 made every
+doc say SD-only. The soak and the drives after it ran SD-only: 30 key-offs, each recovered
+with 0 records lost (EVALUATION §6.1). What I would do differently: decide what the box
+physically has to survive (a car, no loose parts) before letting the agent build an option
+that adds hardware.
 
 ### E-07 — The light that stayed yellow
 
 **Milestone:** M4  **Date:** 2026-12-09  **Category:** hardware loop
 
-> **DRAFT — evidence only,** written by the agent from the session, like E-01. Rewrite
-> it in my own voice, write "My judgment" myself, and delete this note.
-
 **Context.** The L-59EGW arrived after the soak. With three female-to-female jumpers,
 five resistors and no breadboard, I wired it on the deadline day: a resistor twisted onto
 each outer leg, the middle leg to ground on pin 9, red to GPIO17 (pin 11), green to
-GPIO27 (pin 13), clear of the PiRTC on pins 1–6. That the middle leg is the common
-cathode was the agent's assumption, not read from the datasheet; it said so and made the
-first test the check.
+GPIO27 (pin 13), clear of the PiRTC on pins 1–6. That the part has a common cathode came
+from its datasheet (checked 2026-12-05); that the middle leg is the common one was the
+agent's assumption, which it said, and it made the first test the check.
 
 **What I asked.** First, why only one of three `gpioset` commands ran: I had pasted all
 three at once, and `gpioset` v2.2.1 holds the line until Ctrl-C, so the other two lines
@@ -310,11 +298,10 @@ matched its logged event: `from=booting to=running`, the `pkill -9 -x obdd` givi
 `to=degraded` and `to=running` 1.002 s later, and the silenced dongle giving
 `to=waiting`.
 
-**My judgment.** **[Camden writes. Questions worth answering: "Stuck" looked like a
-wiring fault, and it was a pin state. What made the difference between rewiring and
-measuring? The leg order was a guess, made safe by testing it first: is that an
-acceptable way to use an agent's guess about a part it has never seen? What would I have
-done without `pinctrl`?]**
+**My judgment.** Claude makes some kinds of debugging far easier, especially when I am
+pushing past what I am comfortable experimenting with. "Stuck yellow" looked like a wiring
+fault; one command showed it was a pin state, before I rewired anything.
 
 **Outcome.** `experiments/pi-20261209/light-bench.txt`; DESIGN §6 records the pins;
-PR #315, `ledpins` (#217) closed. **[Camden writes: what I would do differently.]**
+PR #315, `ledpins` (#217) closed. What I would do differently: run one command at a
+time, and read the pins' state (`pinctrl get`) before touching the wiring.
