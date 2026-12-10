@@ -4,41 +4,38 @@
 
 One page, written at M5.
 
-> **DRAFT — the agent put the facts in; every bold bracket is mine to write.** The facts
-> are from the repository, the board and my PROMPTLOG. The opinions, the "why" and the
-> "what changed in me" are mine, and they are what is graded. Delete each bracket and
-> this note when done.
-
 ## Where the agent was most reliable against real hardware
 
-When I pasted the box's own output, it read it closely and asked for the one next
-command that would settle the question, instead of guessing. Instances:
+Claude was most reliable when I was in the thick of the soak and the fault testing and
+had too many things to manage at once. It wrote scripts and answered highly specific
+questions on the fly, and that kept the whole process moving. What made it reliable there
+was that I pasted the box's own output, and it read that closely and asked for the one
+next command that would settle the question, instead of guessing:
 
-- The light (E-07): "stuck yellow" settled by `pinctrl get 17,27` showing both pins
-  driven high, before anything was rewired.
+- The night before the soak (E-06): `Dependency failed for carwatch.service`, read from
+  the journal, with `lsblk` showing the stick arriving after the 20 s mount wait.
 - The first Forester drive (E-04): a survey that worked and a logger stuck at 0 samples
   on the same port, read as macOS dropping the Bluetooth link on close; one open per run
   fixed it, and the next run logged 1113 samples.
-- The night before the soak (E-06): `Dependency failed for carwatch.service`, read from
-  the journal, with `lsblk` showing the stick arriving after the 20 s mount wait.
-
-**[Camden writes: which of these, or another, I trust most, and why: what was it
-about the evidence that made the agent reliable there?]**
+- The light (E-07): "stuck yellow" settled by `pinctrl get 17,27` showing both pins
+  driven high, before anything was rewired.
 
 ## Where it was least reliable
 
-Instances where it was confident about something it could not see:
+The worst was `bootstrap_board.sh` (E-01). It relied on a `gh issue dependency`
+command that it said had "landed 2026-06". The command does not exist in gh 2.100.0, so
+about 90 dependency links would have quietly degraded to plain comments, and nothing in
+the script looked wrong. Running `gh` caught it, not reading the code. My rule since: a
+command or feature the agent cites gets checked, with `--help` or a dry run, before
+anything is built on it.
 
-- `bootstrap_board.sh` (E-01) relied on a `gh issue dependency` command, "landed
-  2026-06", that does not exist.
+Other times it was confident about something it could not see:
+
 - The OBDLink LX on a Mac (E-03): first "yes", corrected to "likely, not guaranteed".
-- The LED's leg order (E-07): it assumed the middle leg is the common cathode without the
+- The LED's leg order (E-07): which leg is the common one was a guess, not read from the
   datasheet. It said it was a guess and made the first test check it.
 - On 2026-10-28 it read the TA's announcement as "M3 is now a short video, with no live
   demo"; I corrected it: M3 was still the live demo, and the video was a preview.
-
-**[Camden writes: name the one instance I count as the worst, say what caught it (an
-instrument, a command, me), and what rule I now follow for that kind of claim.]**
 
 ## One bug it introduced that I caught
 
@@ -49,8 +46,9 @@ then fails the whole pipeline, so a line that was found reads as missing. On the
 PR #279 fixed six sites in four scripts and added `tests/tools/test_pipefail.py`, which
 fails while any remains.
 
-**[Camden writes: how I noticed it was the script and not the box; what changed in my
-workflow afterward.]**
+I caught it because the script's verdict contradicted what I could see: it said there
+was no heartbeat, but the service was clearly running and its heartbeat was in the
+journal, so the script was wrong, not the box.
 
 ## The distance between what I wanted to build and what I built
 
@@ -72,11 +70,17 @@ What changed, from DESIGN §11 and the board:
 - **The claim:** "learns the normal of the car it is installed in … names the likely
   fault area, with measured catch and false-alarm rates", never "predicts failure".
 
-**[Camden writes: the honest accounting. Which cut I would make again and which I
-regret; whether the claim we defend is supported by 1 of 4 and 0 of 4; what the
-smallest version that would still have been worth building is.]**
+Cutting the read-only root was an obvious call once I refused a loose thumb drive,
+though with more time and resources I expect a second attempt at `rofs` would work. What
+I most wish we had achieved is a faster boot, logging from the moment the key turns: the
+first sample arrives a median 28 s after the kernel starts, so every drive loses its
+first half-minute of warm-up, and a cold start is exactly where diagnosis data matters
+most.
 
 ## (Optional) The Reach
 
-**[Camden writes, or delete this section: if the box ran in someone's car for a week,
-what they would do with it and what we would change.]**
+In a week of use, the owner would wish the box did more with all the data it records:
+more of it processed and explained on the page, not only stored. With weeks of a car's
+normal instead of five hours, the same statistics we wrote (per-bin baselines, residuals
+and trends) could flag a developing fault earlier, which is the claim we make, not a
+prediction of failure.
