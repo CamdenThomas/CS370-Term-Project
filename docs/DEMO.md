@@ -14,7 +14,7 @@ product, unchanged.
 
 ```sh
 cd ~/carwatch && make
-LED_PINS=<r,g,b> HTTP_BIND=<ap address> scripts/demo_bench.sh
+LED_PINS=17,27 HTTP_BIND=192.168.4.1 scripts/demo_bench.sh
 ```
 
 The script stops `carwatch.service` if it is running, starts obdsim on the Forester drive
@@ -27,7 +27,7 @@ in a short demo.
 
 | Fault | Command (on the Pi) | What to point at |
 | --- | --- | --- |
-| A process crashes | `pkill -9 -x obdd` (or `storaged`, `analyzed`, `statusd`) | the light goes red, then green within a second; `status` shows `restarts=1` |
+| A process crashes | `pkill -9 -x obdd` (or `storaged`, `analyzed`, `statusd`) | the light goes red, then green about a second later (1.002 s on 2026-12-09); `status` shows `restarts=1` |
 | The dongle goes silent | `kill -USR1 $(cat /var/lib/carwatch/demo/obdsim.pid)`, then the same again | `reply_bad` three times, `adapter_reset`, then `link_lost reason=adapter_deaf`; the light blinks yellow; after the second signal, `reconnected` within the 30 s backoff, and green |
 | A sensor drops out | `kill -USR2 $(cat /var/lib/carwatch/demo/obdsim.pid)`, then the same again | after five `NO DATA` replies, `pid_absent` for 10 (the MAF); after the second signal, `pid_present` at the next once-a-minute retry |
 | Power cut | pull the Pi's USB-C cable, plug it back, run `scripts/demo_bench.sh` again | the next start's boot record says `recovered`, with what it truncated |
