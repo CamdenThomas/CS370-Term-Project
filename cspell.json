@@ -4,6 +4,7 @@
   "ignorePaths": [
     "docs/handout/**",
     "data/**",
+    "experiments/*/**",
     "build/**",
     ".venv/**",
     "node_modules/**",

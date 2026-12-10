@@ -1,0 +1,2 @@
+boot,prev_end,start_utc,end_utc,running_min,samples,bytes_truncated,records_lost,untrusted_wall,src
+1,first,2026-12-09T22:25:20Z,2026-12-09T22:40:20Z,15.0,22339,0,0,23301,replay
