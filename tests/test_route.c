@@ -17,6 +17,7 @@
 
 typedef struct {
     const char *reply;    /* what the source answers with */
+    const char *faults;   /* if not NULL, what it answers a "faults" request with instead */
     ssize_t     force;    /* if not 0, returned instead of a reply */
     char        last[256];
     int         calls;
@@ -27,13 +28,14 @@ static fake_t fake;
 static ssize_t fake_query(void *ctx, const char *request, char *out, size_t cap)
 {
     fake_t *f = ctx;
-    size_t n = strlen(f->reply);
+    const char *reply = (f->faults != NULL && strncmp(request, "faults", 6) == 0) ? f->faults : f->reply;
+    size_t n = strlen(reply);
 
     f->calls++;
     snprintf(f->last, sizeof f->last, "%s", request);
     if (f->force != 0) return f->force;
     if (n + 1 > cap) return -1;
-    memcpy(out, f->reply, n + 1);
+    memcpy(out, reply, n + 1);
     return (ssize_t)n;
 }
 
@@ -333,6 +335,68 @@ static void test_page(void)
           "the cycling colors are marked as a demo, with what replaces them");
 }
 
+/* /report.csv: the verdicts, then the faults, one CSV a phone can save (D-028). */
+static void test_report(void)
+{
+    static const char header[] = "record,id,t_s,end_s,boot,area,pid,score,bin,state,why,kind,"
+                                 "source,code,detail,src\r\n";
+    static const char verdict[] = "verdict,88213,1764703120,1764703168,41,\"airfuel\",,5.3,"
+                                  "\"r0/l0/c2\",\"ended\",\"dwell\",,,,,\"live\"\r\n";
+    static const char fault[] = "fault,,1764703001,,41,,,,,,,\"detection\",\"supervisor\","
+                                "\"child_exit\",\"name=obdd pid=412 signal=9\",\"live\"\r\n";
+    static char many[ROUTE_REPLY_MAX];
+    size_t len = 0;
+
+    use_fake("verdict id=88213 area=\"airfuel\" pid=null score=5.3 bin=\"r0/l0/c2\" state=\"ended\" "
+             "start_s=1764703120 end_s=1764703168 boot=41 why=\"dwell\" src=\"live\"\nok\n");
+    fake.faults = "fault t_s=1764703001 boot=41 kind=\"detection\" source=\"supervisor\" "
+                  "code=\"child_exit\" detail=\"name=obdd pid=412 signal=9\" src=\"live\"\nok\n";
+    CHECK(call("/report.csv") == 200 && strcmp(resp.ctype, "text/csv; charset=utf-8") == 0, "served as CSV");
+    char want[1024];
+    snprintf(want, sizeof want, "%s%s%s", header, verdict, fault);
+    CHECK(strcmp(text, want) == 0,
+          "header, the verdict, then the fault: start_s lands in t_s, null is empty");
+    CHECK(fake.calls == 2 && strcmp(fake.last, "faults") == 0, "two requests: verdicts, then faults");
+
+    use_fake("ok\n");
+    CHECK(call("/report.csv?x=1") == 400 && fake.calls == 0, "the report takes no query");
+    CHECK(call("/report.csv") == 200 && strcmp(text, header) == 0, "no records is the header alone");
+
+    use_fake("fault detail=\"=HYPERLINK\" src=\"live\"\nfault detail=\"-5\" src=\"live\"\nok\n");
+    call("/report.csv");
+    CHECK(has("\"'=HYPERLINK\"") && has("\"'-5\""), "a string a spreadsheet would run as a formula is defanged");
+    use_fake("fault t_s=-5 src=\"live\"\nok\n");
+    call("/report.csv");
+    CHECK(has(",-5,"), "a number keeps its sign");
+
+    use_fake("ok\n");
+    fake.faults = "err unavailable storaged is down\n";
+    CHECK(call("/report.csv") == 503 && strcmp(resp.ctype, "text/plain") == 0 && has("unavailable"),
+          "a source that is down is a 503, not half a file");
+    use_fake("rec a=1\n");
+    CHECK(call("/report.csv") == 500, "a malformed reply is a 500");
+    use_fake("ok\n");
+    fake.force = -1;
+    CHECK(call("/report.csv") == 500, "a reply that did not fit is a 500");
+
+    for (int i = 0; i < 1000 && len + 260 < sizeof many; i++)
+        len += (size_t)snprintf(many + len, sizeof many - len,
+                                "fault t_s=%d boot=1 kind=\"detection\" source=\"obdd\" code=\"link_lost\" "
+                                "detail=\"%080d\" src=\"live\"\n", i, i);
+    snprintf(many + len, sizeof many - len, "ok\n");
+    use_fake(many);
+    CHECK(call_cap("/report.csv", 2000) == 200 && resp.body_len <= 2000, "a long report still fits the body");
+    CHECK(strstr(text, "\r\ntruncated,") != NULL && strcmp(text + strlen(text) - 2, "\r\n") == 0,
+          "and says it was cut, on a whole last row");
+    CHECK(call("/report.csv") == 200 && strstr(text, "truncated,") != NULL, "the full 48 KB body is too small for 300 rows too");
+
+    use_synth();
+    synth_set_time(&syn, NOW);
+    CHECK(call("/report.csv") == 200, "the synthetic source's report");
+    size_t rows = count(text, "\r\n") - 1;
+    CHECK(rows > 0 && count(text, ",\"synth\"\r\n") == rows, "every row says synth (CLAUDE.md 2.7)");
+}
+
 int main(void)
 {
     log_init("test_route", LOG_FATAL);
@@ -342,6 +406,7 @@ int main(void)
     test_conversion();
     test_error_mapping();
     test_request_lines();
+    test_report();
     test_hostile_input_never_reaches_the_source();
     test_capacity();
     return failures == 0 ? 0 : 1;
