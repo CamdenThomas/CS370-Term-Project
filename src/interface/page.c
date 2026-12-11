@@ -59,6 +59,7 @@ const char page_html[] =
     "<p class='mut'>One signal at a time, over a window you pick. Not built yet.</p></section>\n"
     "<section id='faults' class='panel' hidden><h1>Faults</h1>"
     "<p class='mut'>Verdicts, active and past, and the event timeline. Not built yet.</p>"
+    "<p><a href='/report.csv' download='carwatch-report.csv'>Download the report (CSV)</a></p>"
     "</section>\n"
     "<section id='system' class='panel' hidden><h1>System</h1>"
     "<p class='mut'>Processes, rings, links and the data sources. Not built yet.</p>"

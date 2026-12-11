@@ -327,6 +327,9 @@ static void test_page(void)
     CHECK(has("<section id='now' class='panel'>") && !has("<section id='now' class='panel' hidden>"),
           "the first panel shows without scripting");
 
+    CHECK(has("<a href='/report.csv' download='carwatch-report.csv'>"),
+          "the Faults panel links the report, saved under its own name");
+
     CHECK(!has("http://") && !has("https://") && !has("//cdn"),
           "it names no other host: the device is offline");
     CHECK(!has("innerHTML"), "values reach the page as text, never as markup");
