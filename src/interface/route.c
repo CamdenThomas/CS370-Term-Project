@@ -187,6 +187,147 @@ static const char *build_series(const char *query, char *line, size_t cap)
     return NULL;
 }
 
+/* ---------------------------------------------------------------- the report */
+
+/* One column of /report.csv: its header, the key it reads, and a second key to try when the
+ * first is absent (a verdict's start_s is the t_s of its row). The first column is the tag. */
+static const struct { const char *head, *key, *alt; } report_cols[] = {
+    { "record", NULL, NULL },      { "id", "id", NULL },        { "t_s", "t_s", "start_s" },
+    { "end_s", "end_s", NULL },    { "boot", "boot", NULL },    { "area", "area", NULL },
+    { "pid", "pid", NULL },        { "score", "score", NULL },  { "bin", "bin", NULL },
+    { "state", "state", NULL },    { "why", "why", NULL },      { "kind", "kind", NULL },
+    { "source", "source", NULL },  { "code", "code", NULL },    { "detail", "detail", NULL },
+    { "src", "src", NULL },
+};
+#define NREPORT_COLS (sizeof report_cols / sizeof report_cols[0])
+#define REPORT_ROW_MAX    2048u   /* 16 values of at most 96 bytes, quoted, and commas */
+#define REPORT_CUT_MAX    64u     /* room kept for the "truncated" row */
+
+static const kv_field_t *find_field(const kv_line_t *rec, const char *key)
+{
+    for (size_t i = 0; i < rec->nfields; i++)
+        if (strcmp(rec->f[i].key, key) == 0) return &rec->f[i];
+    return NULL;
+}
+
+/* Appends s to row[*len, cap); false, with the row unusable, if it does not fit. */
+static bool row_put(char *row, size_t cap, size_t *len, const char *s)
+{
+    size_t n = strlen(s);
+
+    if (n >= cap - *len) return false;
+    memcpy(row + *len, s, n + 1);
+    *len += n;
+    return true;
+}
+
+/* One record as one CSV row ending in CRLF (RFC 4180). A string is always quoted; kv.h
+ * guarantees it holds no '"'. One that starts with = + - or @ gets a leading ' so a
+ * spreadsheet shows it and does not run it as a formula. A number goes in bare, null and an
+ * absent field as nothing. False if the row does not fit. */
+static bool report_row(const kv_line_t *rec, char *row, size_t cap)
+{
+    size_t len = 0;
+
+    row[0] = '\0';
+    for (size_t c = 0; c < NREPORT_COLS; c++) {
+        const kv_field_t *f = NULL;
+
+        if (c > 0 && !row_put(row, cap, &len, ",")) return false;
+        if (c == 0) {
+            if (!row_put(row, cap, &len, rec->tag)) return false;
+            continue;
+        }
+        f = find_field(rec, report_cols[c].key);
+        if (f == NULL && report_cols[c].alt != NULL) f = find_field(rec, report_cols[c].alt);
+        if (f == NULL || f->type == KV_NULL) continue;
+        if (f->type == KV_NUM) {
+            if (!row_put(row, cap, &len, f->val)) return false;
+            continue;
+        }
+        if (!row_put(row, cap, &len, "\"")) return false;
+        if (strchr("=+-@", f->val[0]) != NULL && f->val[0] != '\0' &&
+            !row_put(row, cap, &len, "'")) return false;
+        if (!row_put(row, cap, &len, f->val) || !row_put(row, cap, &len, "\"")) return false;
+    }
+    return row_put(row, cap, &len, "\r\n");
+}
+
+/* Appends the records of one verb's reply to the body. *cut is set, and the rest of the
+ * reply dropped, when the next row would not leave REPORT_CUT_MAX bytes. */
+static void report_verb(server_response_t *r, const char *reply, size_t n, bool *cut)
+{
+    const char *cur = reply, *end = reply + n;
+    kv_line_t rec;
+    char row[REPORT_ROW_MAX];
+
+    while (!*cut && kv_reply_next(&cur, end, &rec) == KV_RECORD) {
+        if (!report_row(&rec, row, sizeof row) ||
+            r->body_len + strlen(row) + REPORT_CUT_MAX > r->cap) {
+            *cut = true;
+            return;
+        }
+        memcpy(r->body + r->body_len, row, strlen(row));
+        r->body_len += strlen(row);
+    }
+}
+
+/* GET /report.csv: the verdicts, then the faults, as one file a phone can save (D-028).
+ * Both are the source's default window, this boot (API.md §2). A refusal is plain text,
+ * because the link is followed by a browser, not by the page's script. */
+static void route_report(const route_ctx_t *rc, char *reply, server_response_t *r)
+{
+    static const char *const verbs[] = { "verdicts", "faults" };
+    bool cut = false;
+    size_t head = 0;
+
+    for (size_t c = 0; c < NREPORT_COLS; c++) {
+        size_t w = strlen(report_cols[c].head);
+        if (head + w + 3 > r->cap) { set_empty_500(r); return; }
+        memcpy(r->body + head, report_cols[c].head, w);
+        head += w;
+        r->body[head++] = c + 1 < NREPORT_COLS ? ',' : '\r';
+    }
+    r->body[head++] = '\n';
+    r->body_len = head;
+
+    for (size_t v = 0; v < sizeof verbs / sizeof verbs[0]; v++) {
+        ssize_t n = source_query(rc->src, verbs[v], reply, ROUTE_REPLY_MAX);
+        kv_line_t final;
+
+        if (n < 0) {
+            LOG_E("the source's reply to \"%s\" did not fit %u bytes", verbs[v], ROUTE_REPLY_MAX);
+            set_text(r, HTTP_STATUS_INTERNAL_ERROR, "text/plain", "reply did not fit\n");
+            return;
+        }
+        switch (kv_reply_check(reply, (size_t)n, &final)) {
+        case KV_OK:
+            report_verb(r, reply, (size_t)n, &cut);
+            continue;
+        case KV_ERR: {
+            char msg[KV_MAX_CODE + KV_MAX_REASON + 4];
+            snprintf(msg, sizeof msg, "%s %s\n", final.err_code, final.err_reason);
+            set_text(r, status_for_code(final.err_code), "text/plain", msg);
+            return;
+        }
+        case KV_RECORD:
+        case KV_BAD:
+        case KV_INCOMPLETE:
+            break;
+        }
+        LOG_E("the source's reply to \"%s\" is malformed", verbs[v]);
+        set_text(r, HTTP_STATUS_INTERNAL_ERROR, "text/plain", "malformed source reply\n");
+        return;
+    }
+    if (cut) {
+        static const char note[] = "truncated,,,,,,,,,,,,,,\"report cut: body full\",\r\n";
+        memcpy(r->body + r->body_len, note, sizeof note - 1);
+        r->body_len += sizeof note - 1;
+    }
+    r->status = HTTP_STATUS_OK;
+    r->ctype = "text/csv; charset=utf-8";
+}
+
 /* ------------------------------------------------------------------- handler */
 
 void route_handle(void *ctx, const http_request_t *req, server_response_t *resp)
@@ -199,6 +340,11 @@ void route_handle(void *ctx, const http_request_t *req, server_response_t *resp)
     if (strcmp(req->path, "/") == 0) {
         if (req->query[0] != '\0') set_text(resp, HTTP_STATUS_BAD_REQUEST, "text/plain", "bad request\n");
         else set_text(resp, HTTP_STATUS_OK, "text/html; charset=utf-8", page_html);
+        return;
+    }
+    if (strcmp(req->path, "/report.csv") == 0) {
+        if (req->query[0] != '\0') set_text(resp, HTTP_STATUS_BAD_REQUEST, "text/plain", "bad request\n");
+        else route_report(rc, rc->reply, resp);
         return;
     }
     if (strncmp(req->path, "/api/", 5) != 0) {

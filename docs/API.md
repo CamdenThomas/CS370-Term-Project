@@ -34,6 +34,26 @@ closes the connection. `statusd` turns each reply into JSON (`include/interface/
 `WHEN` is `now`, a relative `-<n>s|m|h`, or Unix seconds, exactly as the synthetic source
 parses it today. `since` defaults to the start of the current boot.
 
+### 2.1 The report file (D-028)
+
+`GET /report.csv` is not a verb: `statusd` asks the source for `verdicts`, then
+`faults`, with the default window above, and joins the two replies into one file, which
+the Faults panel offers as a download. It takes no query; one is a 400. Added
+2026-12-11 beside the signed verbs; it changes none of them.
+
+- **Columns,** in order: `record`, `id`, `t_s`, `end_s`, `boot`, `area`, `pid`,
+  `score`, `bin`, `state`, `why`, `kind`, `source`, `code`, `detail`, `src`. `record`
+  is the reply's tag, `verdict` or `fault`. A verdict's `start_s` fills `t_s`. A cell
+  is empty when the field is `null` or the record does not have it.
+- **Format:** `text/csv`; each row ends in a carriage return and a line feed. A string
+  is always in quotes; one that starts with `=`, `+`, `-` or `@` gets a leading `'`, so
+  a spreadsheet shows it and does not run it. A number is bare.
+- **Label:** every row carries `src=live|replay|synth` (CLAUDE.md §2.7).
+- **Size:** the body is at most 48 KB. A report that would not fit ends, on a whole row,
+  with a `truncated` row.
+- **Refusals** are plain text, not JSON, because a browser follows the link: `503` if
+  the source is down, `500` for a reply that is malformed or too large.
+
 ## 3. Time
 
 Wall time is trusted only when the clock module (a DS3231) has kept it across the power

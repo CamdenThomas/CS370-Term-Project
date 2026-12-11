@@ -8,10 +8,16 @@
  *   /api/faults            faults
  *   /api/series?pid=&from=&to=
  *                          series pid="..." from=... to=...
+ *   /report.csv            verdicts, then faults, as one CSV file (D-028)
  *
  * Success is 200 with {"ok":true,"records":[{"tag":"proc","name":"obdd","pid":102,...}]},
  * each field typed as the source typed it (kv.h). Every refusal under /api/ is JSON too,
  * {"ok":false,"code":"usage","reason":"..."}, so the page can always parse a body.
+ *
+ * The report is text/csv: a header row, then one row per record from each verb, in the
+ * columns of report_cols (route.c), every row carrying src. It takes no query. Its
+ * refusals are plain text, not JSON, because a browser follows the link, not the page's
+ * script. When the body would overflow it ends with a "truncated" row, never mid-row.
  *
  * Whatever the URL carries is untrusted, and a request line is built from it. So query
  * keys are checked against a fixed list, each value must be 1 to 24 bytes of
