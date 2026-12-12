@@ -22,7 +22,7 @@
 # REPLAY, so every record is labeled replay (CLAUDE.md 2.7). The supervisor's own output
 # goes to $DIR/supervisor.out. LED_PINS (default 17,27) and HTTP_BIND (default the access
 # point's 192.168.4.1 when wlan0 has it, else 0.0.0.0) pass through to demo_bench.sh.
-# cspell:words setsid
+# cspell:words setsid demoview logcapture obdpos
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)

@@ -21,6 +21,7 @@ NO DATA (SIGUSR1 and SIGUSR2 to obdsim, docs/DEMO.md), q stops. It returns 0 at 
 the drive or on q; demo.sh then stops the bench and runs --recap, which reads the whole
 log: every session, how it ended, and what each recovery kept, cut and lost.
 """
+# cspell:words demoview mmss obdpos SIGUSR TCSADRAIN tcgetattr tcsetattr
 import argparse
 import datetime as dt
 import os

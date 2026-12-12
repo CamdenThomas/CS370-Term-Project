@@ -1,4 +1,5 @@
 """obdsim: a fake ELM327 on a pty. Everything it says is synthetic."""
+# cspell:words obdpos
 import json
 import os
 import select

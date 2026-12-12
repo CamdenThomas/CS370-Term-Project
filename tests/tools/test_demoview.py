@@ -1,4 +1,5 @@
 """demoview: the demo window's banner, lines and recap, from a log written as storaged does."""
+# cspell:words demoview getpid SIGUSR
 import datetime as dt
 import os
 import struct

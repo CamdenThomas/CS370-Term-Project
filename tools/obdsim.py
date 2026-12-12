@@ -23,7 +23,7 @@ leaves the old position or the new one, never a torn one; the next start with th
 --pos-file and no --start goes on from there, so the demo bench resumes the drive after
 a USB-C pull. --start sets the position by hand, in seconds.
 """
-# cspell:words NOCTTY RDWR REPLAYCARWATCH SIGUSR getpid
+# cspell:words NOCTTY RDWR REPLAYCARWATCH SIGUSR getpid CREAT WRONLY
 import argparse
 import bisect
 import json
