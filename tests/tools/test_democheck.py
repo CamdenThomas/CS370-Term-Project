@@ -1,4 +1,5 @@
 """democheck: the probe's decoders and the panel, without a Pi."""
+# cspell:words democheck GPIOINFO lladdr
 import os
 import tempfile
 import unittest

@@ -26,6 +26,7 @@ On the Pi, `--probe` only reads (CLAUDE.md 2.5: none of this is product code):
   * the last faults and the open alerts from the log, the bench's last ERROR lines, and
     whether obdsim is running, silenced or dropping the MAF
 """
+# cspell:words bavail democheck demoview frsize gpioinfo nmcli segs statvfs strerror
 import argparse
 import datetime as dt
 import json
