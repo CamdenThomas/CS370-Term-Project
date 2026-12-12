@@ -112,7 +112,7 @@ def gpio_holders(text, lines=GPIO_LINES):
     return out
 
 
-def neighbours(text):
+def neighbors(text):
     """Devices wlan0 has heard from lately, from `ip -4 neigh show dev wlan0`."""
     return sum(1 for row in (text or "").splitlines()
                if re.search(r"\b(REACHABLE|STALE|DELAY|PROBE)\b", row))
@@ -234,7 +234,7 @@ def probe_once(log_cache):
             "log": log.summary(), "bench": bench_lines(DEMO_DIR),
             "wifi": {"active": [r.split(":")[0] for r in nm.splitlines()
                                 if r.endswith(":wlan0")],
-                     "neighbours": neighbours(run(["ip", "-4", "neigh", "show", "dev",
+                     "neighbors": neighbors(run(["ip", "-4", "neigh", "show", "dev",
                                                    "wlan0"]))},
             "statusd": statusd_answers()}
 
@@ -374,7 +374,7 @@ def render(d, mac_now, down_since=None, color=True):
     w = d.get("wifi", {})
     ap = "carwatch-ap" in w.get("active", [])
     out.append(p(f"  wlan0: {', '.join(w.get('active', [])) or 'no connection'}"
-                 f"{' (the access point)' if ap else ''}; {w.get('neighbours', 0)} devices "
+                 f"{' (the access point)' if ap else ''}; {w.get('neighbors', 0)} devices "
                  "seen lately", "ok" if ap else "warn"))
     sd = d.get("statusd")
     out.append(p(f"  phone page: /api/status answers on {sd}" if sd

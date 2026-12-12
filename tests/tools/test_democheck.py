@@ -28,7 +28,7 @@ HEALTHY = {
             "last_boot": {"boot": 2, "prev_end": "recovered", "cut": 312, "lost": 7},
             "faults": [], "alerts": []},
     "bench": {"errors": [], "silent": False, "dropping": False, "obdsim": True},
-    "wifi": {"active": ["carwatch-ap"], "neighbours": 2}, "statusd": "192.168.4.1:8080",
+    "wifi": {"active": ["carwatch-ap"], "neighbors": 2}, "statusd": "192.168.4.1:8080",
 }
 
 
@@ -44,10 +44,10 @@ class Decoders(unittest.TestCase):
     def test_gpio_holders(self):
         self.assertEqual(democheck.gpio_holders(GPIOINFO), {17: "carwatch", 27: None})
 
-    def test_neighbours_count_only_live_entries(self):
+    def test_neighbors_count_only_live_entries(self):
         text = ("192.168.4.20 lladdr aa:bb REACHABLE\n192.168.4.21 lladdr cc:dd STALE\n"
                 "192.168.4.22 FAILED\n")
-        self.assertEqual(democheck.neighbours(text), 2)
+        self.assertEqual(democheck.neighbors(text), 2)
 
     def test_rtc_missing_or_unreadable(self):
         with tempfile.TemporaryDirectory() as d:
