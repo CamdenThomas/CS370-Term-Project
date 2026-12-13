@@ -24,6 +24,7 @@ Logging alone needs only `requirements.txt`; `obdlog --gps` needs `requirements-
 | Tool | Does |
 | --- | --- |
 | `obdsim.py` | The fake OBD2 port: an ELM327 emulator on a pty, serving a scripted drive (`synth`) or a recorded one (`--capture`, `replay`), with faults on cue for the demo (`docs/DEMO.md`). Never the soak's data source (D-023). |
+| `logcapture.py` | A stretch of one boot of storaged's log as a capture `obdsim --capture` serves byte for byte, label unchanged; refuses a stretch with an alert in it. |
 
 Replaying a capture through the real pipeline is C, not a tool: `make replay FIX=...`
 (`obdd --replay`, `scripts/replay.sh`).

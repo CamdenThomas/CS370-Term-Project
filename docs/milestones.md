@@ -21,7 +21,7 @@ no owner: any of them is for whoever is free (D-026). Ticked lines keep their `@
 | M3 | Checkpoint demo: sensors through pipeline into storage; ≥1 menu mechanism working | 8–10 | 2026-11-01 | 25–30 | ✅ 39/39 |
 | M4 | Feature freeze; 48-hour soak begins | 11–14 | 2026-12-04 | 30–40 | 🟡 33/48 |
 | M5 | Final submission: system, soak logs, eval report, process artifacts, transcripts | 15 | 2026-12-09 | 10–14 | 🟡 8/13 |
-| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/9 |
+| M6 | Demo day: live demo, fault injection, individual defenses (date verified, D-008) | 15–16 | 2026-12-14 | — | 🟡 3/13 |
 
 <sub>Edit Deliverable, Week, Due and hours by hand; sync fills Progress and sets the GitHub
 milestone due dates. Dates verified against the syllabus 2026-09-21 (D-008); M2 moved to
@@ -438,6 +438,17 @@ own subsystem).
 - [ ] M6 demo: full rehearsal with surprise fault injection `demorehearse` <!-- #80 -->
 - [ ] M6 demo: live-modification practice `livemod` <!-- #81 -->
 - [ ] M6 demo: cross-boundary quiz `crossquiz` <!-- #82 -->
+- [ ] M6 tools: a 15-minute stretch of a soak drive cut from storaged's log into an
+      obdsim capture, so the demo replays real driving without looping `drivecut`
+      <!-- #322 -->
+- [ ] M6 tools: `scripts/demo.sh` prints a line every 2 s read back from the log, the
+      product's events, a recovery banner after a power pull, and takes fault hotkeys
+      `demoscript` <!-- #323 -->
+- [ ] M6 tools: `tools/democheck.py`, a read-only health panel on the laptop during the
+      demo: processes, clock and clock module, power, light, storage, Wi-Fi, faults
+      `democheck` <!-- #324 -->
+- [ ] M6 docs: DEMO.md runs the demo with `scripts/demo.sh` and `tools/democheck.py`
+      `demorunbook` <!-- #325 -->
 - [ ] M6 obd: a deaf adapter is named, not hidden: obdd logs repeated connect timeouts as
       an event, and the box leaves `booting` for a state the light and page show (found
       in the soak 2026-12-07; after the demo, Camden: the demo runs the soak's build)
