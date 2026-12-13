@@ -1,5 +1,7 @@
 # tools/ — the Python, none of it in the product
 
+<!-- cspell:words democheck demoview logcapture -->
+
 The product is C (`src/`). Python lives only here and in its tests, `tests/tools/`
 (CLAUDE.md §2.5), and no graded mechanism hides in it. Every record a tool writes carries
 its `src`: `live` only for `pidscan` and `obdlog` talking to a real car, otherwise
@@ -24,6 +26,8 @@ Logging alone needs only `requirements.txt`; `obdlog --gps` needs `requirements-
 | Tool | Does |
 | --- | --- |
 | `obdsim.py` | The fake OBD2 port: an ELM327 emulator on a pty, serving a scripted drive (`synth`) or a recorded one (`--capture`, `replay`), with faults on cue for the demo (`docs/DEMO.md`). Never the soak's data source (D-023). |
+| `demoview.py` | The demo's window (`scripts/demo.sh`): a line every 2 s read back from the log, the product's events in plain words, the recovery banner after a power pull, fault keys, and a recap. |
+| `democheck.py` | The demo's health panel on the laptop: one SSH connection to its own `--probe` on the Pi, a read-only reading every 3 s (processes, clock module, power, light, storage, Wi-Fi, faults). |
 | `logcapture.py` | A stretch of one boot of storaged's log as a capture `obdsim --capture` serves byte for byte, label unchanged; refuses a stretch with an alert in it. |
 
 Replaying a capture through the real pipeline is C, not a tool: `make replay FIX=...`
