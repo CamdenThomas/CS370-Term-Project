@@ -17,8 +17,13 @@ for the soak (D-023).
 serial port, instead of making a pty. Faults on cue, for the demo: SIGUSR1 toggles
 silence (the adapter stops answering, as a dongle pulled out would), and SIGUSR2 toggles
 NO DATA for the --drop-pid PIDs (default 10, the MAF, like the soak's unplugged sensor).
+
+--pos-file saves how far into the drive it is, once a second, written so a power cut
+leaves the old position or the new one, never a torn one; the next start with the same
+--pos-file and no --start goes on from there, so the demo bench resumes the drive after
+a USB-C pull. --start sets the position by hand, in seconds.
 """
-# cspell:words NOCTTY RDWR REPLAYCARWATCH SIGUSR getpid
+# cspell:words NOCTTY RDWR REPLAYCARWATCH SIGUSR getpid CREAT WRONLY
 import argparse
 import bisect
 import json
@@ -276,13 +281,41 @@ class Simulator:
         return found
 
 
+def save_position(path, t):
+    """Write t (seconds into the drive) to path: a temporary file, fsync, rename, then
+    fsync the directory, so a power cut leaves the old position or the new one."""
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    try:
+        os.write(fd, f"{t:.3f}\n".encode("ascii"))
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp, path)
+    dfd = os.open(os.path.dirname(os.path.abspath(path)), os.O_RDONLY)
+    try:
+        os.fsync(dfd)
+    finally:
+        os.close(dfd)
+
+
+def load_position(path):
+    """The position save_position wrote, or 0.0 when there is none or it does not read."""
+    try:
+        with open(path) as f:
+            return max(0.0, round(float(f.read().strip()), 3))
+    except (OSError, ValueError):
+        return 0.0
+
+
 class PtyServer:
     """Serve a Simulator on a pty, optionally behind a symlink (as /dev/obd is, D-019), or
     on an existing serial device."""
 
     def __init__(self, link=None, latency=0.04, speed=1.0, two_ecu=(), capture=None,
-                 drop=(), device=None):
+                 drop=(), device=None, start=0.0):
         self.link, self.latency, self.speed, self.device = link, latency, speed, device
+        self.start = start
         self.sim = Simulator(two_ecu, capture, drop)
         self._stop = threading.Event()
 
@@ -303,6 +336,10 @@ class PtyServer:
         self._thread = threading.Thread(target=self._serve, daemon=True)
         self._thread.start()
         return self
+
+    def position(self):
+        """Seconds into the drive: where it started plus the time since, scaled."""
+        return self.start + (time.monotonic() - self._t0) * self.speed
 
     def __exit__(self, *exc):
         self._stop.set()
@@ -329,7 +366,7 @@ class PtyServer:
                     continue
                 if self.latency and not cmd.strip().upper().startswith("AT"):
                     time.sleep(self.latency)
-                t = (time.monotonic() - self._t0) * self.speed
+                t = self.position()
                 try:
                     os.write(self.master, self.sim.handle(cmd, t).encode("ascii"))
                 except OSError:
@@ -349,14 +386,21 @@ def main():
     ap.add_argument("--device", help="serve on this serial device instead of a new pty")
     ap.add_argument("--drop-pid", default="10",
                     help="hex PIDs SIGUSR2 turns to NO DATA, e.g. 10 or 10,0F")
+    ap.add_argument("--start", type=float,
+                    help="seconds into the drive to start at (default: --pos-file's, or 0)")
+    ap.add_argument("--pos-file", help="save the drive's position here once a second")
     args = ap.parse_args()
+    start = args.start
+    if start is None:
+        start = load_position(args.pos_file) if args.pos_file else 0.0
     two = [int(p, 16) for p in args.two_ecu.split(",") if p.strip()]
     drop = [int(p, 16) for p in args.drop_pid.split(",") if p.strip()]
     capture = Capture(args.capture) if args.capture else None
     link = None if args.device else args.link
     if link:
         os.makedirs(os.path.dirname(link) or ".", exist_ok=True)
-    with PtyServer(link, args.latency, args.speed, two, capture, drop, args.device) as srv:
+    with PtyServer(link, args.latency, args.speed, two, capture, drop, args.device,
+                   start) as srv:
         def toggle(sig, _frame):
             if sig == signal.SIGUSR1:
                 srv.sim.silent = not srv.sim.silent
@@ -371,10 +415,16 @@ def main():
                 if capture else "a scripted drive, labeled synth")
         print(f"obdsim: ELM327 on {srv.path}" + (f" (link {link})" if link else "") +
               f", serving {what}; kill -USR1 {os.getpid()} toggles silence, -USR2 drops "
-              f"{args.drop_pid}. Ctrl-C to stop.", file=sys.stderr)
+              f"{args.drop_pid}. Ctrl-C to stop." +
+              (f" Starting {start:.1f} s into the drive." if start else ""), file=sys.stderr)
         try:
             while True:
                 time.sleep(1)
+                if args.pos_file:
+                    try:
+                        save_position(args.pos_file, srv.position())
+                    except OSError as e:
+                        print(f"obdsim: cannot save the position: {e}", file=sys.stderr)
         except KeyboardInterrupt:
             pass
     return 0

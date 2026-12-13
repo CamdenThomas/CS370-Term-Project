@@ -14,6 +14,9 @@
 # runs in the foreground: Ctrl-C stops it, and obdsim with it. The faults to inject are
 # printed at start; docs/DEMO.md is the runbook. BENCH_DIR moves the bench's directory and
 # HEARTBEAT_S the supervisor's CPU and RSS reading from hourly, for scripts/exp_*.sh.
+# POS_FILE has obdsim save the drive's position there and resume from it, for
+# scripts/demo.sh. When the directory is already there and ours, and carwatch.service is
+# not running, it calls no sudo at all, so a rerun after a power cut asks no password.
 # cspell:words sendall
 set -euo pipefail
 
@@ -33,9 +36,13 @@ if systemctl is-active --quiet carwatch.service 2>/dev/null; then
     echo "demo_bench: stopping carwatch.service for the bench"
     sudo systemctl stop carwatch.service
 fi
-sudo install -d -m 0755 -o "$(id -un)" -g "$(id -un)" "$DIR" "$DIR/log"
+if [ ! -O "$DIR" ] || [ ! -O "$DIR/log" ]; then
+    sudo install -d -m 0755 -o "$(id -un)" -g "$(id -un)" "$DIR" "$DIR/log"
+fi
 
-python3 "$REPO/tools/obdsim.py" --capture "$CAP" --link "$LINK" --speed "${SPEED:-1}" &
+SIM_ARGS=(--capture "$CAP" --link "$LINK" --speed "${SPEED:-1}")
+[ -z "${POS_FILE:-}" ] || SIM_ARGS+=(--pos-file "$POS_FILE")
+python3 "$REPO/tools/obdsim.py" "${SIM_ARGS[@]}" &
 SIM=$!
 echo "$SIM" > "$DIR/obdsim.pid"
 trap 'kill "$SIM" 2>/dev/null || true; rm -f "$DIR/obdsim.pid"' EXIT

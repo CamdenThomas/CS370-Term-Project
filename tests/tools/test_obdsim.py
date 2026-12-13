@@ -1,4 +1,5 @@
 """obdsim: a fake ELM327 on a pty. Everything it says is synthetic."""
+# cspell:words obdpos
 import json
 import os
 import select
@@ -159,6 +160,33 @@ class PtyServer(unittest.TestCase):
                 finally:
                     port.close()
             self.assertFalse(os.path.lexists(link), "link is removed when the sim stops")
+
+    def test_start_offsets_the_drive_and_speed_scales_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            with obdsim.PtyServer(link=os.path.join(d, "obd"), speed=2.0,
+                                  start=300.0) as srv:
+                t = srv.position()
+        self.assertGreaterEqual(t, 300.0)
+        self.assertLess(t, 301.0)
+
+
+class Position(unittest.TestCase):
+    def test_saved_position_reads_back(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "obdpos")
+            obdsim.save_position(path, 123.4567)
+            self.assertEqual(obdsim.load_position(path), 123.457)
+            obdsim.save_position(path, 124.0)
+            self.assertEqual(obdsim.load_position(path), 124.0)
+            self.assertEqual(os.listdir(d), ["obdpos"], "no temporary file left behind")
+
+    def test_a_missing_or_unreadable_position_is_the_start(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "obdpos")
+            self.assertEqual(obdsim.load_position(path), 0.0)
+            with open(path, "w") as f:
+                f.write("garbage")
+            self.assertEqual(obdsim.load_position(path), 0.0)
 
 
 FORESTER = os.path.join(os.path.dirname(__file__), "..", "..", "captures", "forester",

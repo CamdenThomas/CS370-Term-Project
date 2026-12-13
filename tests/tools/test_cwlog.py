@@ -79,5 +79,49 @@ class Read(unittest.TestCase):
         self.assertEqual([r.sample()[2] for r in recs], [1.0, 2.0])
 
 
+class Follow(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.seg = os.path.join(self.dir.name, "log-0000000000000000.cwr")
+        self.w = Writer(self.seg)
+        self.f = cwlog.Follower(self.dir.name)
+
+    def values(self):
+        return [r.sample()[2] for r in self.f.poll() if r.kind == SAMPLE]
+
+    def test_each_poll_returns_only_what_was_committed_since(self):
+        self.assertEqual(self.values(), [])
+        self.w.batch([sample(0x0C, 1.0), sample(0x0C, 2.0)])
+        self.assertEqual(self.values(), [1.0, 2.0])
+        self.assertEqual(self.values(), [])
+        self.w.batch([sample(0x0C, 3.0)])
+        self.assertEqual(self.values(), [3.0])
+
+    def test_a_half_written_batch_is_read_whole_later(self):
+        self.w.batch([sample(0x0C, 1.0)])
+        self.w.batch([sample(0x0C, 2.0)], commit=False)
+        self.assertEqual(self.values(), [1.0])
+        with open(self.seg, "ab") as f:      # its COMMIT lands
+            f.write(self.w.rec(cwlog.COMMIT, struct.pack("<QII", 1, 1, 0)))
+        self.assertEqual(self.values(), [2.0])
+
+    def test_after_recovery_cuts_a_torn_tail_it_reads_on(self):
+        self.w.batch([sample(0x0C, 1.0)])
+        good = os.path.getsize(self.seg)
+        with open(self.seg, "ab") as f:
+            f.write(b"CWR1 torn")
+        self.assertEqual(self.values(), [1.0])
+        os.truncate(self.seg, good)          # what storaged's recovery does
+        self.w.batch([sample(0x0C, 5.0)])
+        self.assertEqual(self.values(), [5.0])
+
+    def test_a_new_segment_is_followed(self):
+        self.w.batch([sample(0x0C, 1.0)])
+        Writer(os.path.join(self.dir.name, "log-0000000000000009.cwr")).batch(
+            [sample(0x0C, 2.0)])
+        self.assertEqual(self.values(), [1.0, 2.0])
+
+
 if __name__ == "__main__":
     unittest.main()

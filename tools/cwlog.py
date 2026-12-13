@@ -93,11 +93,10 @@ def encode(kind, body, seq, mono_ns, wall_ns, src, boot, flags=0):
     return h + body + CRC.pack(zlib.crc32(h + body))
 
 
-def read_segment(path):
-    """(committed records, torn bytes, uncommitted records) of one segment."""
-    with open(path, "rb") as f:
-        data = f.read()
-    out, pending, off = [], None, 0
+def _parse(data):
+    """(committed records, offset just past the last COMMIT, offset where reading stopped,
+    uncommitted record count) of a segment's bytes from a batch boundary on."""
+    out, pending, off, done = [], None, 0, 0
     while off + HDR.size <= len(data):
         magic, kind, n, seq, mono, wall, src, flags, _res, boot = HDR.unpack_from(data, off)
         end = off + HDR.size + n
@@ -112,11 +111,49 @@ def read_segment(path):
         elif kind == COMMIT:
             out += pending or []
             pending = None
+            done = off
         elif pending is not None:
             pending.append(rec)
         else:
             pending = [rec]   # outside a batch: not committed until a COMMIT says so
-    return out, len(data) - off, len(pending or [])
+    return out, done, off, len(pending or [])
+
+
+def read_segment(path):
+    """(committed records, torn bytes, uncommitted records) of one segment."""
+    with open(path, "rb") as f:
+        data = f.read()
+    out, _done, off, uncommitted = _parse(data)
+    return out, len(data) - off, uncommitted
+
+
+class Follower:
+    """Reads a log directory as storaged writes it: each poll() returns the records
+    committed since the last poll, oldest first, CRC-checked as read_dir checks them.
+
+    It remembers, per segment, the offset just past the last COMMIT it read, and reads
+    on from there, so a batch half-written when it looks is read whole on a later poll,
+    never in part. storaged's recovery truncates only after the last COMMIT, so that
+    offset stays valid across a power cut and restart.
+    """
+
+    def __init__(self, path):
+        self.path, self.offsets = path, {}
+
+    def poll(self):
+        out = []
+        for seg in sorted(glob.glob(os.path.join(self.path, "log-*.cwr"))):
+            off = self.offsets.get(seg, 0)
+            try:
+                with open(seg, "rb") as f:
+                    f.seek(off)
+                    data = f.read()
+            except OSError:
+                continue
+            recs, done, _stop, _uncommitted = _parse(data)
+            self.offsets[seg] = off + done
+            out += recs
+        return out
 
 
 def read_dir(path):
