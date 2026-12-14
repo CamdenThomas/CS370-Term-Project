@@ -240,7 +240,7 @@ static void test_usage_errors(void)
         { "--port", "", NULL },    { "--port", "80x", NULL },   { "--port", NULL },
         { "--bind", "999.1.1.1", NULL }, { "--bind", "localhost", NULL }, { "--bind", NULL },
         { "--heartbeat-s", "0", NULL }, { "--heartbeat-s", "x", NULL }, { "--heartbeat-s", "86401", NULL },
-        { "--nope", NULL }, { "stray", NULL },
+        { "--log-dir", NULL }, { "--nope", NULL }, { "stray", NULL },
     };
     proc_t p;
 
@@ -348,6 +348,37 @@ static void test_heartbeat_at_start(void)
     finish(&p);
 }
 
+/* --log-dir: faults and trends come from the log, the rest stays synthetic, and a log that
+ * cannot be read costs the page nothing but those two. */
+static void test_log_dir(void)
+{
+    char dir[] = "/tmp/test_statusd.XXXXXX";
+    proc_t p;
+
+    if (mkdtemp(dir) == NULL) { perror("mkdtemp"); exit(2); }
+    const char *good[] = { "--log-dir", dir, NULL };
+    uint16_t port = start_listening(&p, good);
+    CHECK(wait_for(&p, "log_caught_up", 3000), "it reads the log once, and says how long it took");
+    CHECK(fetch(port, "/api/trends") == 200 && strstr(resp, "\"records\":[]") != NULL,
+          "an empty log has no trends");
+    CHECK(fetch(port, "/api/faults") == 200 && strstr(resp, "\"records\":[]") != NULL,
+          "and no faults: the synthetic ones are not mixed in");
+    CHECK(fetch(port, "/api/status") == 200 && strstr(resp, "\"src\":\"synth\"") != NULL,
+          "the other verbs are still synthetic, and say so");
+    finish(&p);
+
+    const char *missing[] = { "--log-dir", "/nonexistent/carwatch-log", NULL };
+    port = start_listening(&p, missing);
+    CHECK(wait_for(&p, "log_unreadable", 3000), "a log that cannot be read is logged");
+    CHECK(fetch(port, "/api/trends") == 200 && fetch(port, "/") == 200,
+          "and the server carries on");
+    kill(p.pid, SIGTERM);
+    CHECK(wait_exit(&p, 2000) == 0, "and stops cleanly");
+    finish(&p);
+
+    if (rmdir(dir) != 0) perror(dir);
+}
+
 static void test_other_signals(void)
 {
     proc_t p;
@@ -384,6 +415,7 @@ int main(void)
     test_port_taken_is_exit_1();
     test_lifecycle();
     test_heartbeat_at_start();
+    test_log_dir();
     test_other_signals();
     return failures == 0 ? 0 : 1;
 }
