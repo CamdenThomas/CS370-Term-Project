@@ -29,6 +29,7 @@ closes the connection. `statusd` turns each reply into JSON (`include/interface/
 | `verdicts since=WHEN` | `/api/verdicts` | every alert analyzed raised, active or ended |
 | `faults since=WHEN` | `/api/faults` | detection, degradation and recovery events from every daemon |
 | `series pid="0C" from=WHEN to=WHEN` | `/api/series` | one sensor's readings in a window of at most an hour |
+| `trends` | `/api/trends` | each fault area's newest cross-drive trend, once it has one; see 4.6 |
 | `baseline pid="0C"` | none | the learned normal of one sensor; see 4.5 |
 
 `WHEN` is `now`, a relative `-<n>s|m|h`, or Unix seconds, exactly as the synthetic source
@@ -103,7 +104,7 @@ alert and 100 stands for a sensor fault.
 **Changes from the synthetic source:** `air_fuel` becomes `airfuel`, the name analyzed
 logs. `residual` becomes `score`. `sensors="ltft,maf"` becomes `pid` plus `bin`, because
 the area rule names a group, not a pair. Trends (Theil–Sen) are shown, not claimed
-(2026-12-02), and are left out of this verb.
+(2026-12-02), and are left out of this verb; `trends` (4.6) carries them.
 
 ### 4.3 `faults`
 
@@ -143,6 +144,21 @@ Proposed: **not served for the final submission**, and `err unavailable` as toda
 Analyzed rebuilds its baselines from the log and serves no queries, so serving this would
 need a fourth socket for a view the claim does not depend on.
 
+### 4.6 `trends`
+
+```text
+trend area="cooling" slope_per_day=0.12 mean=1.4 drives=6 boot=41 wall_s=1764703120 src="live"
+ok
+```
+
+Added 2026-12-14 (Lance, so the Trends tab has a source). One record per area that has a
+trend, the newest one analyzed logged (event `0x0406`, `EV_ANA_TREND`): `slope_per_day`
+is the Theil–Sen slope of the area's per-drive mean d²/k, `mean` the drive that just
+ended, `drives` how many drives the slope used, `boot` and `wall_s` that drive's boot and
+end time. An area with fewer than `TREND_MIN_DRIVES` drives, or whose drives had no
+trusted wall time, has no record, so a fresh box answers just `ok`. `area` is as in 4.2.
+Trends are shown, not claimed; no threshold calls a slope good or bad.
+
 ## 5. Who answers: option B, chosen 2026-12-02
 
 D-043 has the supervisor answer `status` and forward the history verbs to query sockets
@@ -152,7 +168,7 @@ committed log (2026-12-02), which opens a simpler route.
 | | A: D-043 as drafted | B: the reader reads the log (recommended) |
 | --- | --- | --- |
 | `status` | supervisor | supervisor, on `ctl.sock` |
-| `verdicts`, `faults`, `series` | storaged, through the supervisor | `statusd`'s source follows the committed log itself with `src/analysis/logread.c`, as analyzed does, keeping every verdict and fault event (a few per drive) and the last hour of samples in memory |
+| `verdicts`, `faults`, `series`, `trends` | storaged, through the supervisor | `statusd`'s source follows the committed log itself with `src/analysis/logread.c`, as analyzed does, keeping every verdict and fault event (a few per drive) and the last hour of samples in memory |
 | New sockets | three (supervisor, storaged, analyzed) | one (supervisor) |
 | Risk | storaged, the process mechanism D depends on, parses requests and reads while it writes | `statusd` holds about 1.5 MB more; D-043's rule "only the holder reads it" is bent, as D-031 already bends it for analyzed |
 | Who builds what | Camden: three servers; Lance: a socket client | Camden: `status` on `ctl.sock`; Lance: the log-following source, reusing `logread` |
