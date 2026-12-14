@@ -6,10 +6,13 @@
  * depends on a sibling being alive, so a kill -9 of any other daemon changes nothing here.
  *
  * It serves only the box's own access-point address, never every interface: --bind has no
- * default but loopback. Until the real source exists it answers from the synthetic one,
- * and says so on every log line (src=synth).
+ * default but loopback. It answers from the synthetic source and says so on every log line
+ * (src=synth). With --log-dir it follows storaged's committed log instead for `faults` and
+ * `trends` (include/interface/log_source.h); every other verb stays synthetic until the
+ * rest of board item realsrc is built, and each record says which it is.
  */
 #include "common/log.h"
+#include "interface/log_source.h"
 #include "interface/route.h"
 #include "interface/server.h"
 #include "interface/synth_source.h"
@@ -27,11 +30,14 @@
 #define DEFAULT_PORT         8080u
 #define DEFAULT_HEARTBEAT_S  3600u
 #define MAX_HEARTBEAT_S      86400u
+#define LOG_POLL_MS          500u    /* how often a log source looks for newly committed batches */
+#define LOG_RETRY_MS         5000u   /* and how long it waits after the log cannot be read */
 
 typedef struct {
     const char *bind;
     uint16_t    port;
     unsigned    heartbeat_s;
+    const char *log_dir;     /* NULL: no log, every verb synthetic */
 } args_t;
 
 typedef enum { ARGS_OK, ARGS_HELP, ARGS_USAGE } args_result_t;
@@ -48,10 +54,12 @@ static void on_signal(int sig)
 static void usage(FILE *to)
 {
     fprintf(to,
-            "usage: statusd [--bind ADDR] [--port N] [--heartbeat-s N]\n"
+            "usage: statusd [--bind ADDR] [--port N] [--heartbeat-s N] [--log-dir DIR]\n"
             "  --bind ADDR       IPv4 address to serve on (default " DEFAULT_BIND ")\n"
             "  --port N          TCP port, 0 for any free one (default %u)\n"
             "  --heartbeat-s N   seconds between heartbeat log lines, 1 to %u (default %u)\n"
+            "  --log-dir DIR     serve faults and trends from storaged's log in DIR\n"
+            "                    (default: none, all synthetic)\n"
             "exit status: 0 stopped by SIGTERM or SIGINT, 1 could not run, 2 bad arguments\n",
             DEFAULT_PORT, MAX_HEARTBEAT_S, DEFAULT_HEARTBEAT_S);
 }
@@ -72,6 +80,7 @@ static args_result_t parse_args(int argc, char **argv, args_t *a)
     a->bind = DEFAULT_BIND;
     a->port = (uint16_t)DEFAULT_PORT;
     a->heartbeat_s = DEFAULT_HEARTBEAT_S;
+    a->log_dir = NULL;
 
     for (int i = 1; i < argc; i++) {
         const char *flag = argv[i];
@@ -82,7 +91,8 @@ static args_result_t parse_args(int argc, char **argv, args_t *a)
             return ARGS_HELP;
         }
         if (i + 1 >= argc || (strcmp(flag, "--bind") != 0 && strcmp(flag, "--port") != 0 &&
-                              strcmp(flag, "--heartbeat-s") != 0)) {
+                              strcmp(flag, "--heartbeat-s") != 0 &&
+                              strcmp(flag, "--log-dir") != 0)) {
             fprintf(stderr, "statusd: %s: %s\n", flag,
                     i + 1 >= argc && strncmp(flag, "--", 2) == 0 ? "needs a value" : "unknown argument");
             usage(stderr);
@@ -103,6 +113,8 @@ static args_result_t parse_args(int argc, char **argv, args_t *a)
                 return ARGS_USAGE;
             }
             a->port = (uint16_t)n;
+        } else if (strcmp(flag, "--log-dir") == 0) {
+            a->log_dir = value;
         } else {
             if (!parse_number(value, MAX_HEARTBEAT_S, &n) || n == 0) {
                 fprintf(stderr, "statusd: --heartbeat-s: %s is not 1 to %u\n", value, MAX_HEARTBEAT_S);
@@ -180,6 +192,8 @@ static int install_signals(void)
 static server_t      srv;
 static route_ctx_t   rc;
 static live_source_t live;
+static logsrc_t      logs;      /* about 25 KB, and logread's 1 MB read buffer is malloc'd */
+static source_t      log_seam;
 
 int main(int argc, char **argv)
 {
@@ -202,13 +216,44 @@ int main(int argc, char **argv)
     live.outer = (source_t){ .query = clocked_query, .ctx = &live };
     rc.src = &live.outer;
 
+    if (args.log_dir != NULL) {
+        if (logsrc_open(&logs, args.log_dir, live.outer) < 0) return 1;
+        log_seam = logsrc_source(&logs);
+        rc.src = &log_seam;
+        LOG_I("log_source dir=%s: faults and trends from the log, the rest synthetic",
+              args.log_dir);
+    }
+
     if (server_open(&srv, args.bind, args.port, route_handle, &rc) < 0) return 1;
 
     uint64_t every_ms = (uint64_t)args.heartbeat_s * 1000u;
     uint64_t next_heartbeat = mono_ms() + every_ms;
 
     log_heartbeat(server_served(&srv), server_drops(&srv));   /* alive, from the first second */
+    uint64_t next_poll = 0;
+    bool caught_up = false, log_down = false;
     while (!g_stop) {
+        if (args.log_dir != NULL && mono_ms() >= next_poll) {
+            uint64_t began = mono_ms();
+            long got = logsrc_poll(&logs);
+            if (got < 0) {
+                if (!log_down) LOG_W("log_unreadable dir=%s: retrying every %u s", args.log_dir,
+                                     LOG_RETRY_MS / 1000u);
+                log_down = true;
+                next_poll = mono_ms() + LOG_RETRY_MS;
+            } else {
+                log_down = false;
+                next_poll = mono_ms() + LOG_POLL_MS;
+                if (!caught_up) {   /* the first poll reads the whole log: say how long it took */
+                    caught_up = true;
+                    LOG_I("log_caught_up dir=%s batches=%llu records=%llu faults=%llu ms=%llu",
+                          args.log_dir, (unsigned long long)logs.r.batches,
+                          (unsigned long long)logs.r.records,
+                          (unsigned long long)logs.faults_seen,
+                          (unsigned long long)(mono_ms() - began));
+                }
+            }
+        }
         if (server_step(&srv, 1000) < 0) {
             LOG_E("the server failed; exiting");
             status = 1;
@@ -222,5 +267,6 @@ int main(int argc, char **argv)
 
     if (g_stop) LOG_I("signal %d: stopping", (int)g_stop);
     server_close(&srv);
+    if (args.log_dir != NULL) logsrc_close(&logs);
     return status;
 }
