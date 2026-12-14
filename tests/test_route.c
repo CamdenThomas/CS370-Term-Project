@@ -129,9 +129,9 @@ static void test_paths(void)
 
 static void test_end_to_end(void)
 {
-    static const char *routes[] = { "/api/status", "/api/verdicts", "/api/faults",
+    static const char *routes[] = { "/api/status", "/api/verdicts", "/api/faults", "/api/trends",
                                     "/api/series?pid=0C", "/api/series?pid=probe&from=-1h" };
-    static const char *verbs[] = { "status", "verdicts", "faults", "series pid=\"0C\"",
+    static const char *verbs[] = { "status", "verdicts", "faults", "trends", "series pid=\"0C\"",
                                    "series pid=\"probe\" from=\"-1h\"" };
     static char reply[ROUTE_REPLY_MAX];
 
@@ -159,6 +159,10 @@ static void test_end_to_end(void)
     CHECK(has("\"restarts\":2") && has("\"time_trusted\":1"), "numbers");
     call("/api/verdicts");
     CHECK(has("\"end_s\":null") && has("\"sensors\":\"coolant,intake\""), "null, and a list string");
+    call("/api/trends");
+    CHECK(has("\"tag\":\"trend\",\"area\":\"cooling\",\"slope_per_day\":0.12") &&
+          has("\"slope_per_day\":-0.03") && has("\"drives\":6") && count(text, "\"tag\":\"trend\"") == 2,
+          "a trend per area that has one, a slope that falls keeping its sign");
     call("/api/series?pid=0C");
     CHECK(has("\"pid\":\"0C\"") && has("\"t_s\":18") && !has("\"t_s\":\""), "a PID is a string, a time a number");
     call("/api/series?pid=probe&from=-1h");
@@ -230,6 +234,7 @@ static void test_request_lines(void)
         { "/api/status", "status" },
         { "/api/verdicts", "verdicts" },
         { "/api/faults", "faults" },
+        { "/api/trends", "trends" },
         { "/api/series", "series" },
         { "/api/series?pid=0C&from=-5m&to=now", "series pid=\"0C\" from=\"-5m\" to=\"now\"" },
         { "/api/series?to=now&from=-5m&pid=0C", "series pid=\"0C\" from=\"-5m\" to=\"now\"" },
@@ -264,7 +269,7 @@ static void test_hostile_input_never_reaches_the_source(void)
         "/api/series?foo=1", "/api/series?pid=1&pid=2", "/api/series?PID=1", "/api/series?pid=1&",
         "/api/series?&pid=1", "/api/series?pid=1&&to=2", "/api/series?=1", "/api/series?pi=1",
         "/api/series?pids=1", "/api/series?pid=1&from=1&from=2", "/api/series?pid=1&to=1&to=2",
-        "/api/status?x=1", "/api/verdicts?a", "/api/faults?since=-1h",
+        "/api/status?x=1", "/api/verdicts?a", "/api/faults?since=-1h", "/api/trends?x=1",
     };
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
         use_fake("ok\n");
