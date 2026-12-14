@@ -16,6 +16,7 @@ static const struct { const char *path, *verb; } api[] = {
     { "/api/status",   "status" },
     { "/api/verdicts", "verdicts" },
     { "/api/faults",   "faults" },
+    { "/api/trends",   "trends" },
     { "/api/series",   "series" },
 };
 #define NAPI (sizeof api / sizeof api[0])

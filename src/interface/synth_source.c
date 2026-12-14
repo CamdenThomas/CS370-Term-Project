@@ -141,6 +141,18 @@ static void reply_faults(const synth_t *s, out_t *o)
     outf(o, "ok\n");
 }
 
+/* ---------------------------------------------------------------- trends */
+
+/* Two areas have a trend; the others do not yet, as on a box with a few drives. */
+static void reply_trends(const synth_t *s, out_t *o)
+{
+    outf(o, "trend area=\"cooling\" slope_per_day=0.1200 mean=1.400 drives=6 boot=3 "
+            "wall_s=%llu src=\"synth\"\n", (ull)ago(s->now_s, 3600));
+    outf(o, "trend area=\"airfuel\" slope_per_day=-0.0300 mean=0.900 drives=6 boot=3 "
+            "wall_s=%llu src=\"synth\"\n", (ull)ago(s->now_s, 3600));
+    outf(o, "ok\n");
+}
+
 /* ---------------------------------------------------------------- series */
 
 static const struct {
@@ -238,6 +250,8 @@ static ssize_t synth_query(void *ctx, const char *request, char *out, size_t cap
         reply_verdicts(s, &o);
     else if (strcmp(req.tag, "faults") == 0)
         reply_faults(s, &o);
+    else if (strcmp(req.tag, "trends") == 0)
+        reply_trends(s, &o);
     else if (strcmp(req.tag, "series") == 0)
         reply_series(s, &req, &o);
     else if (strcmp(req.tag, "baseline") == 0)

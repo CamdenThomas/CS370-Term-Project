@@ -6,6 +6,7 @@
  *   /api/status            status
  *   /api/verdicts          verdicts
  *   /api/faults            faults
+ *   /api/trends            trends
  *   /api/series?pid=&from=&to=
  *                          series pid="..." from=... to=...
  *   /report.csv            verdicts, then faults, as one CSV file (D-028)
