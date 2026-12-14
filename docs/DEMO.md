@@ -75,6 +75,30 @@ drive resumes from where it was cut.
 NOW`. Time stays trusted until the next boot, because the clock was set from the module
 at boot (`scripts/clock_boot.sh`).
 
+## The page's faults and trends, from the log
+
+The `statusd` inside the bench answers from made-up data. A second `statusd`, started by
+hand, can follow the bench's own log instead (board item `realsrc`, in part): its `faults`
+and `trends` come from the log, with the log's own `src` on every record, and the rest of
+the page stays synthetic, so the page's banner still says so. It only reads the log, so it
+is safe beside the bench. In a third window on the Pi, once window 1 is running:
+
+```sh
+cd ~/carwatch && build/bin/statusd --bind 192.168.4.1 --port 8081 \
+    --log-dir /var/lib/carwatch/demo/log
+```
+
+A phone on the `carwatch` network opens `http://192.168.4.1:8081`. Its first line says how
+many records it read and how long that took (`log_caught_up`). Press `k` in window 1: a
+`child_exit` and, a second later, a `child_start` appear on the Faults tab and in
+`/report.csv`, labeled `replay`.
+
+The Trends tab stays empty here: a trend needs at least three drives with a trusted clock,
+and the bench replays one. It says so ("Not enough drives yet"). For a populated tab, copy
+a soak log to the Pi and point `--log-dir` at it. The soak's logs are Camden's Forester,
+labeled `live`: say whose car it is. The report's two verdict rows are still synthetic and
+say `synth`. None of this has been rehearsed on the Pi.
+
 ## Ten minutes
 
 | Minute | Do | Say |
